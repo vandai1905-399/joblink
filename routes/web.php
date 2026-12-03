@@ -1,5 +1,4 @@
 <?php
-// routes/web.php - Hệ thống định tuyến URL cho ứng dụng JobLink (6 Controllers)
 
 require_once __DIR__ . '/../helpers/functions.php';
 
@@ -18,7 +17,6 @@ class Router {
         $method = $_SERVER['REQUEST_METHOD'];
         $rawUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
 
-        // Lấy route nếu truyền qua query param ?r=... hoặc ?action=...
         $queryRoute = $_GET['r'] ?? $_GET['route'] ?? null;
         if ($queryRoute) {
             $uri = '/' . trim($queryRoute, '/');
@@ -37,9 +35,6 @@ class Router {
             if ($uri === '//' || $uri === '') $uri = '/';
         }
 
-        // ====================================================================
-        // TỰ ĐỘNG PHỤC VỤ FILE TĨNH (CSS, JS, IMAGES) NẾU LỌT VÀO ROUTER
-        // ====================================================================
         $ext = strtolower(pathinfo($uri, PATHINFO_EXTENSION));
         if (in_array($ext, ['css', 'js', 'png', 'jpg', 'jpeg', 'svg', 'webp', 'woff', 'woff2', 'ttf', 'ico'])) {
             $cleanAsset = ltrim($uri, '/');
@@ -113,9 +108,7 @@ class Router {
     }
 }
 
-// ==========================================
 // 1. PUBLIC và JOB POSTS (JobPostController)
-// ==========================================
 Router::get('/', 'JobPostController@index');
 Router::get('/about', 'JobPostController@about');
 Router::get('/jobs', 'JobPostController@search');
@@ -125,9 +118,7 @@ Router::get('/employers/{id}', 'JobPostController@employerDetail');
 Router::get('/test-db', function() { require __DIR__ . '/../config/test_db.php'; exit; });
 Router::get('/test_db.php', function() { require __DIR__ . '/../config/test_db.php'; exit; });
 
-// ==========================================
 // 2. AUTHENTICATION và PROFILES (AuthController)
-// ==========================================
 Router::get('/auth/login', 'AuthController@showLogin');
 Router::post('/auth/login', 'AuthController@handleLogin');
 Router::get('/auth/register', 'AuthController@showRegister');
@@ -175,6 +166,7 @@ Router::get('/admin/staffs', 'AuthController@adminStaffs');
 Router::get('/admin/employers', 'AuthController@adminEmployers');
 Router::post('/admin/employers/verify/{id}', 'AuthController@verifyEmployer');
 Router::get('/admin/support', 'AuthController@adminSupport');
+Router::get('/admin/ai-studio', 'AuthController@adminAiStudio');
 Router::get('/admin/ai-settings', 'AuthController@adminAiSettings');
 Router::post('/admin/ai-settings/update', 'AuthController@updateAiSettings');
 Router::get('/admin/ai-analytics', 'AuthController@adminAiAnalytics');
@@ -193,9 +185,7 @@ Router::get('/api/geo/popular-locations', 'JobPostController@apiSuggestLocations
 Router::get('/api/jobs/salary-benchmark', 'JobPostController@apiSalaryBenchmark');
 Router::post('/api/jobs/salary-benchmark', 'JobPostController@apiSalaryBenchmark');
 
-// ==========================================
 // 3. JOB POSTS MANAGEMENT (JobPostController)
-// ==========================================
 Router::get('/employer/jobs', 'JobPostController@employerJobs');
 Router::get('/employer/jobs/create', 'JobPostController@create');
 Router::post('/employer/jobs/store', 'JobPostController@store');
@@ -208,9 +198,7 @@ Router::post('/admin/job-posts/approve/{id}', 'JobPostController@approve');
 Router::post('/admin/job-posts/reject/{id}', 'JobPostController@reject');
 Router::post('/admin/job-posts/delete/{id}', 'JobPostController@adminDelete');
 
-// ==========================================
 // 4. JOB REQUESTS và SAVED (JobRequestController)
-// ==========================================
 Router::get('/seeker/applied-jobs', 'JobRequestController@getAppliedJobs');
 Router::get('/seeker/apply/{id}', 'JobRequestController@apply');
 Router::get('/jobs/{id}/apply', 'JobRequestController@apply');
@@ -234,9 +222,7 @@ Router::post('/seeker/applications/remind/{id}', 'JobRequestController@remindEmp
 Router::post('/employer/applications/delete/{id}', 'JobRequestController@delete');
 Router::get('/api/ai/suggest-meeting-slots', 'JobRequestController@apiSuggestMeetingSlots');
 
-// ==========================================
 // 5. CANDIDATE MEETINGS (MeetingController)
-// ==========================================
 Router::get('/seeker/meetings', 'MeetingController@seekerMeetings');
 Router::post('/seeker/meetings/reschedule/{id}', 'MeetingController@seekerRequestReschedule');
 Router::get('/employer/meetings', 'MeetingController@employerMeetings');
@@ -245,9 +231,7 @@ Router::post('/employer/meetings/schedule-from-chat', 'MeetingController@schedul
 Router::post('/employer/meetings/update/{id}', 'MeetingController@updateStatus');
 Router::post('/employer/meetings/delete/{id}', 'MeetingController@delete');
 
-// ==========================================
 // 6. MESSAGES và CHAT MESSENGER (MessageController)
-// ==========================================
 Router::get('/seeker/messages', 'MessageController@seekerMessages');
 Router::get('/employer/messages', 'MessageController@employerMessages');
 Router::post('/employer/messages/send', 'MessageController@send');
@@ -257,9 +241,7 @@ Router::get('/api/messages/thread', 'MessageController@getThreadAjax');
 Router::get('/api/messages/conversations', 'MessageController@getConversationsAjax');
 Router::post('/api/messages/send-ajax', 'MessageController@sendAjax');
 
-// ==========================================
 // 7. REVIEWS và CRITERIA (ReviewController)
-// ==========================================
 Router::get('/seeker/reviews', 'ReviewController@seekerReviews');
 Router::post('/seeker/reviews/create', 'ReviewController@createReview');
 Router::get('/employer/candidate-reviews', 'ReviewController@employerReviews');
@@ -269,9 +251,7 @@ Router::post('/admin/reviews/moderate/{id}', 'ReviewController@moderateReview');
 Router::post('/admin/reviews/delete/{id}', 'ReviewController@deleteReview');
 Router::get('/admin/review-criteria', 'ReviewController@reviewCriteria');
 
-// ==========================================
 // 8. HỢP ĐỒNG ĐIỆN TỬ, CHỮ KÝ SỐ và ỦY QUYỀN PHÁP LÝ
-// ==========================================
 Router::get('/admin/contracts', 'AuthController@adminContracts');
 Router::post('/admin/contracts/create', 'AuthController@createContract');
 Router::post('/admin/contracts/sign/{id}', 'AuthController@adminSignContract');
@@ -282,9 +262,7 @@ Router::get('/admin/authorizations', 'AuthController@adminAuthorizations');
 Router::post('/admin/authorizations/verify/{id}', 'AuthController@verifyAuthorization');
 Router::post('/employer/authorizations/create', 'AuthController@createAuthorization');
 
-// ==========================================
 // 9. THIẾT LẬP RIÊNG CHO TỪNG VAI TRÒ (ROLE SETTINGS)
-// ==========================================
 // Admin Settings router::get('/admin/settings', 'AuthController@adminSettings');
 Router::post('/admin/settings/mail-test', 'AuthController@testMail');
 Router::post('/admin/settings/mail-update', 'AuthController@updateMailSettings');

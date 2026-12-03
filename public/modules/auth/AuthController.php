@@ -2226,30 +2226,23 @@ class AuthController {
         require_once __DIR__ . '/../admin/admin_support.php';
     }
 
+    public function adminAiStudio() {
+        self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        $pageTitle = 'Gemini API & Google AI Studio - JobLink Admin';
+        require_once __DIR__ . '/../admin/admin_ai_studio.php';
+    }
+
     public function adminAiSettings() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $pageTitle = 'Cấu hình động cơ AI - JobLink Admin';
-        require_once __DIR__ . '/../admin/admin_ai_settings.php';
+        header('Location: ' . url('/admin/ai-studio'));
+        exit();
     }
 
     public function updateAiSettings() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $engineMode = trim($_POST['ai_engine_mode'] ?? 'local');
-            $apiKey = trim($_POST['gemini_api_key'] ?? '');
-            $model = trim($_POST['gemini_model'] ?? 'gemini-2.0-flash');
-            $isActive = trim($_POST['gemini_is_active'] ?? '1');
-
-            AIConfig::set('ai_engine_mode', $engineMode, 'Chế độ hoạt động của AI (local: Local AI Engine, cloud: Google Gemini Cloud)');
-            AIConfig::set('gemini_api_key', $apiKey, 'Khóa bảo mật Google Gemini API Key');
-            AIConfig::set('gemini_model', $model, 'Model Gemini sử dụng');
-            AIConfig::set('gemini_is_active', $isActive, 'Trạng thái kích hoạt Động cơ AI');
-            AIConfig::set('gemini_temperature', '0.2', 'Độ sáng tạo nhiệt độ AI (Mặc định chuẩn)');
-
-            $_SESSION['flash_msg'] = 'Lưu thông số cấu hình AI thành công! Hệ thống đang hoạt động ở chế độ: ' . ($engineMode === 'local' ? 'Local AI Engine (Nội bộ)' : 'Google Gemini Cloud AI');
-            $_SESSION['flash_type'] = 'success';
-        }
-        header('Location: ' . url('/admin/ai-settings'));
+        $_SESSION['flash_msg'] = 'API Key và Model Gemini được cấu hình tự động trong mã nguồn (chọn phiên bản lớn nhất khả dụng).';
+        $_SESSION['flash_type'] = 'info';
+        header('Location: ' . url('/admin/ai-studio'));
         exit();
     }
 
@@ -2257,18 +2250,7 @@ class AuthController {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
         header('Content-Type: application/json; charset=UTF-8');
 
-        $engineMode = trim($_POST['ai_engine_mode'] ?? '');
-        $apiKey = trim($_POST['api_key'] ?? '');
-        $model = trim($_POST['model'] ?? 'gemini-2.0-flash');
-
-        if ($engineMode === 'local' || ($apiKey === '' && AIConfig::isLocalMode())) {
-            $result = AIService::testApiKey('local');
-        } else {
-            if (empty($apiKey)) {
-                $apiKey = AIConfig::getApiKey();
-            }
-            $result = AIService::testApiKey($apiKey, $model);
-        }
+        $result = AIService::testApiKey(AIConfig::getApiKey(), null);
 
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
         exit();
@@ -2278,12 +2260,7 @@ class AuthController {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
         header('Content-Type: application/json; charset=UTF-8');
 
-        $apiKey = trim($_POST['api_key'] ?? '');
-        if (empty($apiKey)) {
-            $apiKey = AIConfig::getApiKey();
-        }
-
-        $result = AIService::fetchModelsFromApiKey($apiKey);
+        $result = AIService::fetchModelsFromApiKey(AIConfig::getApiKey());
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
         exit();
     }

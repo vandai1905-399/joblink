@@ -428,11 +428,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         </span>
                         <span class="nav-link-text">Báo cáo và huấn luyện AI</span>
                     </a></li>
-                    <li><a href="<?= url('/admin/ai-settings') ?>" class="sidebar-link workspace-nav-link" data-title="Cấu hình model Gemini">
+                    <li><a href="<?= url('/admin/ai-studio') ?>" class="sidebar-link workspace-nav-link" data-title="AI Studio & API Usage">
                         <span class="nav-avatar-box nav-avatar-ai-settings">
                             <?= icon('nav_gemini_star', '', 18) ?>
                         </span>
-                        <span class="nav-link-text">Cấu hình model Gemini</span>
+                        <span class="nav-link-text">AI Studio &amp; API Usage</span>
                     </a></li>
                 </ul>
 
@@ -797,7 +797,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     'cskh và khiếu nại': 'CSKH',
                     'trung tâm cskh': 'CSKH',
                     'báo cáo và huấn luyện ai': 'Huấn luyện AI',
-                    'cấu hình model gemini': 'Model Gemini',
+                    'ai studio & api usage': 'AI Studio',
                     'đổi mật khẩu admin': 'Đổi mật khẩu',
                     'đổi mật khẩu': 'Đổi mật khẩu',
                     'hồ sơ ứng tuyển': 'Ứng tuyển',
@@ -816,7 +816,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                 if (lower.includes('tài khoản')) return 'Tài khoản';
                 if (lower.includes('nhân viên')) return 'Nhân viên';
                 if (lower.includes('cskh') || lower.includes('khiếu nại')) return 'CSKH';
-                if (lower.includes('gemini')) return 'Model Gemini';
+                if (lower.includes('gemini') || lower.includes('ai studio')) return 'AI Studio';
                 if (lower.includes('huấn luyện')) return 'Huấn luyện AI';
                 if (lower.includes('ứng tuyển')) return 'Ứng tuyển';
                 if (lower.includes('hồ sơ')) return 'Hồ sơ';

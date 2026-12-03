@@ -20,7 +20,7 @@ $activeTab = $_GET['tab'] ?? 'mail';
         <?= icon('certificate', '', 16) ?> <span>2. chữ ký số Sàn (Root CA)</span>
     </a>
     <a href="?tab=ai" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'ai' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'ai' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'ai' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('zap', '', 16) ?> <span>3. Cấu hình AI (Gemini)</span>
+        <?= icon('zap', '', 16) ?> <span>3. Trạng thái AI &amp; API</span>
     </a>
     <a href="?tab=binding" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'binding' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'binding' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'binding' ? '#0d9488' : '#64748b' ?>;">
         <?= icon('scale', '', 16) ?> <span>4. Điểm uy tín và Ràng buộc NLĐ</span>
@@ -153,45 +153,38 @@ $activeTab = $_GET['tab'] ?? 'mail';
         </form>
     </div>
 <?php elseif ($activeTab === 'ai'): ?>
-    <!-- TAB 3: AI GEMINI -->
+    <!-- TAB 3: TRẠNG THÁI AI & API TỰ ĐỘNG -->
+    <?php $aiRuntime = AIConfig::getRuntimeInfo(false); ?>
     <div class="card">
-        <div style="margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
-            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Cấu hình Google Gemini AI và Chatbot trợ lý sàn</h3>
-            <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
-                Tích hợp AI đề xuất việc làm thông minh và Chatbot hướng dẫn sử dụng web 24/7.
-            </p>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
+            <div>
+                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Thông tin API &amp; Động cơ AI đang chạy</h3>
+                <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
+                    API Key được tích hợp sẵn trong mã nguồn và tự động chọn phiên bản model Gemini lớn nhất khả dụng.
+                </p>
+            </div>
+            <a href="<?= url('/admin/ai-studio') ?>" class="btn btn-primary" style="font-weight: 700;">
+                <?= icon('chart', '', 15) ?> Mở AI Studio &amp; Usage
+            </a>
         </div>
 
-        <form action="<?= url('/admin/ai-settings/update') ?>" method="POST" style="display: flex; flex-direction: column; gap: 1.2rem;">
-            <div>
-                <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Khóa Google Gemini API Key *</label>
-                <input type="text" name="gemini_api_key" class="form-control" required value="<?= htmlspecialchars($settings['gemini_api_key'] ?? '') ?>" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid #cbd5e1; font-family: monospace;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #64748b;">AI ĐANG CHẠY</div>
+                <div style="font-weight: 800; color: #0f766e; margin-top: 0.25rem;"><?= htmlspecialchars($aiRuntime['provider']) ?></div>
             </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">mô hình (Model)</label>
-                    <select name="gemini_model" class="form-control" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid #cbd5e1;">
-                        <option value="gemini-3.7-flash" <?= ($settings['gemini_model'] ?? '') === 'gemini-3.7-flash' ? 'selected' : '' ?>>gemini-3.7-flash (Khuyên dùng - Siêu nhanh và Thông minh)</option>
-                        <option value="gemini-2.0-flash" <?= ($settings['gemini_model'] ?? '') === 'gemini-2.0-flash' ? 'selected' : '' ?>>gemini-2.0-flash</option>
-                        <option value="gemini-1.5-flash" <?= ($settings['gemini_model'] ?? '') === 'gemini-1.5-flash' ? 'selected' : '' ?>>gemini-1.5-flash</option>
-                    </select>
-                </div>
-                <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Trạng thái AI</label>
-                    <select name="gemini_is_active" class="form-control" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid #cbd5e1;">
-                        <option value="1" <?= ($settings['gemini_is_active'] ?? '1') === '1' ? 'selected' : '' ?>>Đang bật</option>
-                        <option value="0" <?= ($settings['gemini_is_active'] ?? '1') === '0' ? 'selected' : '' ?>>Tạm tắt</option>
-                    </select>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #64748b;">MODEL &amp; VERSION HIỆN TẠI</div>
+                <div style="font-weight: 800; color: #0369a1; margin-top: 0.25rem;">
+                    <?= htmlspecialchars($aiRuntime['active_model']) ?>
+                    <span style="font-weight: 600; font-size: 0.8rem; color: #64748b;">(<?= htmlspecialchars($aiRuntime['active_version']) ?>)</span>
                 </div>
             </div>
-
-            <div style="text-align: right; border-top: 1px solid #e2e8f0; padding-top: 1.25rem;">
-                <button type="submit" class="btn btn-primary" style="font-weight: 700; padding: 0.75rem 1.75rem;">
-                    Lưu cấu hình Gemini AI
-                </button>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #64748b;">API KEY NHÚNG SẴN</div>
+                <div style="font-family: monospace; font-weight: 700; color: #0f172a; margin-top: 0.25rem;"><?= htmlspecialchars($aiRuntime['masked_key']) ?></div>
             </div>
-        </form>
+        </div>
     </div>
 <?php else: ?>
     <!-- TAB 4: QUY CHẾ và ĐIỂM UY TÍN NLĐ -->

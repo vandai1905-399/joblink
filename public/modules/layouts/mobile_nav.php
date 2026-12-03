@@ -235,9 +235,9 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
             <div class="jbn-icon"><?= icon('list', '', 20) ?></div>
             <span class="jbn-label">Duyệt tin</span>
         </a>
-        <a href="<?= url('/admin/ai-settings') ?>" class="jbn-item workspace-nav-link" data-tab="ai" data-title="Cài đặt AI">
+        <a href="<?= url('/admin/ai-studio') ?>" class="jbn-item workspace-nav-link" data-tab="ai" data-title="AI Studio & API">
             <div class="jbn-icon"><?= icon('ai', '', 20) ?></div>
-            <span class="jbn-label">Cài đặt AI</span>
+            <span class="jbn-label">AI Studio</span>
         </a>
     <?php endif; ?>
 </nav>
@@ -460,9 +460,9 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <?= icon('staffs', '', 18) ?> <span>Quản lý nhân viên CSKH</span>
                 </a>
 
-                <div class="jmd-group-title">Cấu hình và kỹ thuật</div>
-                <a href="<?= url('/admin/ai-settings') ?>" class="jmd-link workspace-nav-link" data-title="Cấu hình AI">
-                    <?= icon('ai', '', 18) ?> <span>Cấu hình mô hình AI</span>
+                <div class="jmd-group-title">Giám sát và kỹ thuật</div>
+                <a href="<?= url('/admin/ai-studio') ?>" class="jmd-link workspace-nav-link" data-title="AI Studio & API Usage">
+                    <?= icon('ai', '', 18) ?> <span>AI Studio &amp; API Usage</span>
                 </a>
                 <a href="<?= url('/admin/settings') ?>" class="jmd-link workspace-nav-link" data-title="Cài đặt hệ thống">
                     <?= icon('settings', '', 18) ?> <span>Cài đặt máy chủ và root CA</span>

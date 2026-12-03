@@ -8,39 +8,216 @@
 require_once __DIR__ . '/Database.php';
 
 class AIConfig {
-    // Chế độ AI mặc định: 'cloud' (Google Gemini AI Cloud kết hợp CSDL JobLink)
+    // Chế độ AI mặc định: 'cloud' (Google Gemini AI Cloud với API Key tích hợp sẵn trong code)
     public const DEFAULT_ENGINE_MODE = 'cloud';
     public const GOOGLE_API_KEY      = '';
-    public const GEMINI_MODEL        = 'gemini-3.5-flash-lite';
+    public const GEMINI_MODEL        = 'gemini-4-hydrogen';
     public const API_BASE_URL        = 'https://generativelanguage.googleapis.com/v1beta/models/';
     public const REQUEST_TIMEOUT     = 20;
+    public const PROJECT_NAME        = 'DoAnTotNghiep';
+    public const BILLING_TIER        = 'Free tier';
+    private const MODEL_CACHE_TTL    = 3600; // Làm mới danh sách model từ Google mỗi 1 giờ
 
     private static $cachedSettings = null;
+    private static $cachedAutoModels = null;
 
     /**
-     * Danh sách các model Gemini được hỗ trợ khi bật chế độ Gemini ngoài
+     * Danh sách fallback mặc định sắp xếp từ phiên bản lớn nhất xuống thấp hơn
+     */
+    public static function getDefaultCandidateModels() {
+        return [
+            'gemini-4-hydrogen',
+            'gemini-4-neon',
+            'gemini-4-carbon',
+            'gemini-3.8-flash',
+            'gemini-3.7-flash',
+            'gemini-3.6-flash',
+            'gemini-3.5-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-3.1-pro-preview',
+            'gemini-3.1-flash-lite',
+            'gemini-3-flash-preview',
+            'gemini-2.5-pro',
+            'gemini-2.5-flash-lite',
+            'gemini-flash-latest',
+        ];
+    }
+
+    /**
+     * Trích xuất điểm phiên bản từ tên model Gemini để tự động ưu tiên phiên bản lớn nhất
+     */
+    public static function getModelVersionScore($modelId) {
+        $id = strtolower(trim((string)$modelId));
+        $major = 0.0;
+        if (preg_match('/gemini-(\d+(?:\.\d+)?)/', $id, $m)) {
+            $major = (float)$m[1];
+        } elseif (strpos($id, 'flash-latest') !== false) {
+            $major = 2.95;
+        } elseif (strpos($id, 'pro-latest') !== false) {
+            $major = 2.94;
+        } elseif (strpos($id, 'flash-lite-latest') !== false) {
+            $major = 2.93;
+        }
+
+        // Ưu tiên phiên bản ổn định hơn preview, ưu tiên flagship/pro/flash trước flash-lite
+        $tier = 50;
+        if (strpos($id, 'hydrogen') !== false) $tier = 90;
+        elseif (strpos($id, 'carbon') !== false) $tier = 85;
+        elseif (strpos($id, 'neon') !== false) $tier = 80;
+        elseif (strpos($id, '-pro') !== false) $tier = 75;
+        elseif (strpos($id, 'flash-lite') !== false) $tier = 55;
+        elseif (strpos($id, 'flash') !== false) $tier = 70;
+
+        $stability = (strpos($id, 'preview') !== false || strpos($id, 'exp') !== false) ? -5 : 5;
+        return ($major * 1000) + $tier + $stability;
+    }
+
+    /**
+     * Lọc các model text/chat phù hợp (loại bỏ model TTS, tạo ảnh, transcribe, robotics...)
+     */
+    public static function isTextChatModel($modelId) {
+        $id = strtolower(trim((string)$modelId));
+        if (strpos($id, 'gemini') === false) return false;
+        $excluded = ['tts', 'image', 'nano-banana', 'transcribe', 'robotics', 'computer-use', 'customtools', 'embedding', 'aqa', 'argon'];
+        foreach ($excluded as $kw) {
+            if (strpos($id, $kw) !== false) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Tự động quét & xếp hạng các model từ Google Gemini API (ưu tiên phiên bản lớn nhất)
+     */
+    public static function resolveAutoModels($forceRefresh = false) {
+        if (!$forceRefresh && self::$cachedAutoModels !== null) {
+            return self::$cachedAutoModels;
+        }
+
+        $apiKey = self::getApiKey();
+        if (empty($apiKey)) {
+            self::$cachedAutoModels = self::getDefaultCandidateModels();
+            return self::$cachedAutoModels;
+        }
+
+        // Kiểm tra cache trong DB để tránh gọi /models trên mỗi request
+        if (!$forceRefresh) {
+            $cacheRaw = self::get('ai_auto_models_cache', '');
+            $cacheTs = (int)self::get('ai_auto_models_cached_at', 0);
+            if (!empty($cacheRaw) && (time() - $cacheTs) < self::MODEL_CACHE_TTL) {
+                $decoded = json_decode($cacheRaw, true);
+                if (is_array($decoded) && !empty($decoded)) {
+                    self::$cachedAutoModels = $decoded;
+                    return self::$cachedAutoModels;
+                }
+            }
+        }
+
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' . urlencode($apiKey);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $resolved = [];
+        $metaList = [];
+        if ($httpCode === 200 && !empty($response)) {
+            $data = json_decode($response, true);
+            foreach ($data['models'] ?? [] as $m) {
+                $methods = $m['supportedGenerationMethods'] ?? [];
+                if (!in_array('generateContent', $methods, true)) continue;
+                $cleanId = str_replace('models/', '', (string)($m['name'] ?? ''));
+                if (!self::isTextChatModel($cleanId)) continue;
+
+                $resolved[] = $cleanId;
+                $metaList[$cleanId] = [
+                    'id'                 => $cleanId,
+                    'display_name'       => $m['displayName'] ?? $cleanId,
+                    'version'            => $m['version'] ?? '',
+                    'description'        => $m['description'] ?? '',
+                    'input_token_limit'  => $m['inputTokenLimit'] ?? null,
+                    'output_token_limit' => $m['outputTokenLimit'] ?? null,
+                    'score'              => self::getModelVersionScore($cleanId),
+                ];
+            }
+        }
+
+        if (!empty($resolved)) {
+            usort($resolved, function ($a, $b) {
+                return self::getModelVersionScore($b) <=> self::getModelVersionScore($a);
+            });
+            $resolved = array_values(array_unique($resolved));
+            self::set('ai_auto_models_cache', json_encode($resolved, JSON_UNESCAPED_UNICODE), 'Danh sách model Gemini tự động sắp xếp theo phiên bản lớn nhất');
+            self::set('ai_auto_models_meta_cache', json_encode($metaList, JSON_UNESCAPED_UNICODE), 'Metadata các model Gemini từ Google API');
+            self::set('ai_auto_models_cached_at', (string)time(), 'Thời điểm cache model tự động');
+            self::$cachedAutoModels = $resolved;
+            return $resolved;
+        }
+
+        self::$cachedAutoModels = self::getDefaultCandidateModels();
+        return self::$cachedAutoModels;
+    }
+
+    /**
+     * Lấy danh sách candidate model để gọi theo thứ tự phiên bản lớn nhất -> thấp hơn
+     */
+    public static function getCandidateModels($forceRefresh = false) {
+        $models = self::resolveAutoModels($forceRefresh);
+        $defaults = self::getDefaultCandidateModels();
+        return array_values(array_unique(array_merge($models, $defaults)));
+    }
+
+    /**
+     * Lấy metadata các model đã quét từ Google API
+     */
+    public static function getResolvedModelsMeta($forceRefresh = false) {
+        self::resolveAutoModels($forceRefresh);
+        $raw = self::get('ai_auto_models_meta_cache', '');
+        $decoded = !empty($raw) ? json_decode($raw, true) : [];
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Lưu tên model vừa phản hồi thành công gần nhất
+     */
+    public static function setLastActiveModel($modelId, $modelVersion = '') {
+        if (empty($modelId)) return;
+        self::set('ai_last_active_model', (string)$modelId, 'Model Gemini phản hồi thành công gần nhất');
+        if (!empty($modelVersion)) {
+            self::set('ai_last_active_version', (string)$modelVersion, 'Phiên bản model thực tế từ Google API');
+        }
+        self::set('ai_last_active_at', date('Y-m-d H:i:s'), 'Thời điểm phản hồi thành công gần nhất');
+    }
+
+    /**
+     * Lấy danh sách các model Gemini (tương thích ngược)
      */
     public static function getSupportedModels() {
+        $meta = self::getResolvedModelsMeta();
+        if (!empty($meta)) {
+            uasort($meta, function ($a, $b) {
+                return ($b['score'] ?? 0) <=> ($a['score'] ?? 0);
+            });
+            $out = [];
+            foreach ($meta as $id => $info) {
+                $out[$id] = [
+                    'name'  => ($info['display_name'] ?? $id) . " ({$id})",
+                    'desc'  => $info['description'] ?? 'Model Google Gemini',
+                    'badge' => 'Auto Latest',
+                ];
+            }
+            return $out;
+        }
         return [
-            'gemini-3.5-flash-lite' => [
-                'name' => 'Gemini 3.5 Flash-Lite (Google AI - Khuyên dùng, Ổn Định nhất)',
-                'desc' => 'Tốc độ siêu tốc, ổn định tuyệt đối, phản hồi chuẩn xác cho tìm việc, đề xuất CSDL và chatbot hỗ trợ.',
-                'badge' => 'Google Gemini • Khuyên dùng'
-            ],
-            'gemini-flash-latest' => [
-                'name' => 'Gemini Flash latest (Google AI - Bản mới nhất)',
-                'desc' => 'Phiên bản Gemini Flash mới nhất phát hành từ Google AI.',
-                'badge' => 'mới nhất'
-            ],
-            'gemini-3.7-flash' => [
-                'name' => 'Gemini 3.7 Flash (Google AI - Suy luận nâng cao)',
-                'desc' => 'Tích hợp khả năng suy luận sâu và phân tích dữ liệu tuyển dụng quy mô lớn.',
-                'badge' => 'Nâng cao'
-            ],
-            'local-engine' => [
-                'name' => 'JobLink Local AI Engine (Chạy nội bộ Dự phòng)',
-                'desc' => 'Tự động chạy cục bộ 100%, phản hồi < 5ms khi không có kết nối Internet.',
-                'badge' => 'Dự phòng nội bộ'
+            self::GEMINI_MODEL => [
+                'name'  => 'Gemini 4 Hydrogen (Auto Latest)',
+                'desc'  => 'Tự động chọn phiên bản Gemini cao nhất khả dụng.',
+                'badge' => 'Google Gemini • Auto',
             ]
         ];
     }
@@ -100,25 +277,22 @@ class AIConfig {
     }
 
     /**
-     * Lấy chế độ chạy AI: 'local' (chạy nội bộ) hoặc 'gemini' (API Google ngoài)
+     * Lấy chế độ chạy AI: luôn sử dụng Google Gemini Cloud với API Key tích hợp sẵn trong code
      */
     public static function getEngineMode() {
-        return self::get('ai_engine_mode', self::DEFAULT_ENGINE_MODE);
+        return self::DEFAULT_ENGINE_MODE;
     }
 
     /**
      * Kiểm tra xem hệ thống có đang ở chế độ Local engine không
+     * Khi API Key được nhúng sẵn trong code thì luôn chạy Cloud (Local chỉ làm fallback khi mất mạng/API lỗi)
      */
     public static function isLocalMode() {
-        $mode = self::getEngineMode();
-        if ($mode === 'local') return true;
-        $key = self::getApiKey();
-        // Nếu không có API Key thì tự động chạy chế độ Local
-        return empty($key);
+        return empty(self::getApiKey());
     }
 
     /**
-     * Lưu một thiết lập vào CSDL
+     * Lưu một thiết lập/cache nội bộ vào CSDL
      */
     public static function set($key, $value, $description = '') {
         try {
@@ -149,24 +323,63 @@ class AIConfig {
     }
 
     /**
-     * Lấy API Key đang hoạt động (Ưu tiên DB, tiếp đến ENV, tiếp đến hằng số)
+     * Lấy API Key trực tiếp từ hằng số nhúng sẵn trong code (không lấy từ DB hay ENV)
      */
     public static function getApiKey() {
-        $dbKey = self::get('gemini_api_key');
-        if (!empty($dbKey)) return trim($dbKey);
-
-        $envKey = getenv('GEMINI_API_KEY') ?: (getenv('GOOGLE_API_KEY') ?: ($_ENV['GEMINI_API_KEY'] ?? ($_ENV['GOOGLE_API_KEY'] ?? '')));
-        if (!empty($envKey)) return trim($envKey);
-
         return trim(self::GOOGLE_API_KEY);
     }
 
     /**
-     * Lấy model Gemini đang cấu hình
+     * Trả về API Key dạng che bớt ký tự giữa để hiển thị an toàn trên UI
+     */
+    public static function getMaskedApiKey() {
+        $key = self::getApiKey();
+        if (strlen($key) <= 14) return $key;
+        return substr($key, 0, 9) . str_repeat('•', 12) . substr($key, -6);
+    }
+
+    /**
+     * Tự động lấy model Gemini có phiên bản lớn nhất khả dụng
      */
     public static function getModel() {
-        $model = self::get('gemini_model');
-        return !empty($model) ? trim($model) : self::GEMINI_MODEL;
+        $candidates = self::resolveAutoModels();
+        return !empty($candidates[0]) ? $candidates[0] : self::GEMINI_MODEL;
+    }
+
+    /**
+     * Lấy thông tin tổng quan API & AI đang vận hành thực tế
+     */
+    public static function getRuntimeInfo($forceRefresh = false) {
+        $candidates = self::resolveAutoModels($forceRefresh);
+        $meta = self::getResolvedModelsMeta($forceRefresh);
+        $highestModel = $candidates[0] ?? self::GEMINI_MODEL;
+        $lastActiveModel = self::get('ai_last_active_model', '') ?: $highestModel;
+        $lastActiveVer = self::get('ai_last_active_version', '');
+        if (empty($lastActiveVer) && isset($meta[$lastActiveModel]['version'])) {
+            $lastActiveVer = $meta[$lastActiveModel]['version'];
+        }
+        if (empty($lastActiveVer) && isset($meta[$highestModel]['version'])) {
+            $lastActiveVer = $meta[$highestModel]['version'];
+        }
+
+        return [
+            'provider'           => 'Google Gemini Cloud AI',
+            'fallback_engine'    => 'JobLink Local AI Engine',
+            'project_name'       => self::PROJECT_NAME,
+            'billing_tier'       => self::BILLING_TIER,
+            'endpoint'           => self::API_BASE_URL,
+            'key_source'         => 'Embedded in code (config/AIConfig.php)',
+            'masked_key'         => self::getMaskedApiKey(),
+            'highest_model'      => $highestModel,
+            'highest_display'    => $meta[$highestModel]['display_name'] ?? $highestModel,
+            'active_model'       => $lastActiveModel,
+            'active_display'     => $meta[$lastActiveModel]['display_name'] ?? $lastActiveModel,
+            'active_version'     => $lastActiveVer ?: 'v1beta (Auto Latest)',
+            'last_active_at'     => self::get('ai_last_active_at', ''),
+            'candidate_models'   => $candidates,
+            'models_meta'        => $meta,
+            'total_models_found' => count($meta),
+        ];
     }
 
     /**
@@ -178,18 +391,8 @@ class AIConfig {
 
     /**
      * Kiểm tra xem AI đã sẵn sàng hoạt động hay chưa
-     * Ở chế độ Local engine: Luôn luôn sẵn sàng 100%, không cần bất kỳ API Key nào!
      */
     public static function isConfigured() {
-        $isActive = self::get('gemini_is_active', '1');
-        if ($isActive === '0' || $isActive === false || $isActive === 0) return false;
-
-        // Chế độ Local: Sẵn sàng 100% không cần API Key từ ngoài!
-        if (self::isLocalMode()) {
-            return true;
-        }
-
-        $key = self::getApiKey();
-        return !empty($key);
+        return !empty(self::getApiKey());
     }
 }

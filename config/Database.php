@@ -1,8 +1,4 @@
 <?php
-/**
- * config/Database.php
- * File DUY NHẤT cấu hình và khởi tạo kết nối PDO MySQL cho toàn bộ hệ thống JobLink
- */
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -10,24 +6,19 @@ if (session_status() === PHP_SESSION_NONE) {
 
 class Database {
 
-    // =========================================================================
-    // THÔNG SỐ KẾT NỐI CSDL:
-    // Khi chạy trên hosting (cPanel/DirectAdmin), host mặc định là 'localhost' hoặc '127.0.0.1'
-    // =========================================================================
     private static $host     = "localhost";           // Hostname: 'localhost' trên hosting / 127.0.0.1
     private static $port     = 3306;                  // Cổng MySQL (3306)
-    private static $db_name  = "";    // Tên CSDL (ví dụ: wjatahed_joblink hoặc joblink)
-    private static $username = "";    // Tên user MySQL
-    private static $password = "";          // Mật khẩu MySQL
-    private static $charset  = "utf8mb4";             // Bảng mã tiếng Việt
-    // =========================================================================
+    private static $db_name  = "";    
+    private static $username = "";    
+    private static $password = "";          
+    private static $charset  = "utf8mb4";             
 
     private static $cachedConn = null;
     private static $connectionAttempted = false;
     private static $lastError = null;
 
     /**
-     * Khởi tạo kết nối PDO MySQL tức thì (Dùng cơ chế Singleton và Tự nhận diện môi trường)
+    * Lấy kết nối PDO đến cơ sở dữ liệu MySQL
      * @return PDO|null
      */
     public static function getConnection() {
@@ -46,7 +37,7 @@ class Database {
         $password = "";
         $port     = 3306;
 
-        // TỰ ĐỘNG ƯU TIÊN HOST CHÍNH XÁC ĐỂ KẾT NỐI TỨC THÌ (< 15MS)
+        // TỰ ĐỘNG ƯU TIÊN HOST CHÍNH XÁC ĐỂ KẾT NỐI TỨC THÌ
         $isWindows = (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN');
 
         if ($isWindows) {

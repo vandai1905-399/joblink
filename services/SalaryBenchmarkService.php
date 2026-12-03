@@ -1,5 +1,4 @@
 <?php
-// services/SalaryBenchmarkService.php - Dịch vụ tính toán mức lương phổ biến dựa trên CSDL và hệ số tiêu chí động
 
 require_once __DIR__ . '/../config/Database.php';
 

@@ -20,6 +20,7 @@ class AIService {
     private static $cachedApplied = [];
     private static $cachedSaved = [];
     private static $cachedFits = [];
+    private static $lastSuccessfulModel = null;
 
     // Trọng số các yếu tố đánh giá độ tương thích (Local engine)
     private const WEIGHT_SKILLS     = 0.40; // 40% Kỹ năng và Chức danh chuyên môn
@@ -36,36 +37,86 @@ class AIService {
     }
 
     /**
+     * Đọc danh sách cooldown tạm thời của các model vừa lỗi 404/429/503 để tránh lặp lại độ trễ
+     */
+    private static function getModelCooldowns() {
+        $raw = AIConfig::get('ai_model_cooldowns', '');
+        $decoded = !empty($raw) ? json_decode($raw, true) : [];
+        if (!is_array($decoded)) return [];
+        $now = time();
+        return array_filter($decoded, function ($until) use ($now) {
+            return (int)$until > $now;
+        });
+    }
+
+    /**
+     * Đánh dấu cooldown tạm thời cho model khi gặp 404/429/503
+     */
+    private static function markModelCooldown($model, $httpCode) {
+        $ttl = 0;
+        if ($httpCode === 404) $ttl = 86400;      // Model không còn tồn tại -> bỏ qua 24h
+        elseif ($httpCode === 429) $ttl = 3600;   // Hết quota / limit: 0 -> thử lại sau 1 giờ
+        elseif ($httpCode === 503 || $httpCode === 0) $ttl = 120; // Quá tải / timeout -> thử lại sau 2 phút
+        if ($ttl <= 0) return;
+
+        $cooldowns = self::getModelCooldowns();
+        $cooldowns[$model] = time() + $ttl;
+        AIConfig::set('ai_model_cooldowns', json_encode($cooldowns), 'Cooldown tạm thời cho model lỗi');
+    }
+
+    /**
+     * Trích xuất phần text trả lời chính từ candidates của Gemini (bỏ qua thought parts)
+     */
+    private static function extractGeminiReplyText($result) {
+        $parts = $result['candidates'][0]['content']['parts'] ?? [];
+        if (!is_array($parts)) return null;
+        $texts = [];
+        foreach ($parts as $part) {
+            if (!empty($part['thought'])) continue;
+            if (isset($part['text']) && $part['text'] !== '') {
+                $texts[] = $part['text'];
+            }
+        }
+        if (empty($texts) && !empty($parts[0]['text'])) {
+            return $parts[0]['text'];
+        }
+        return !empty($texts) ? implode("\n", $texts) : null;
+    }
+
+    /**
      * Gửi yêu cầu phân tích/tạo nội dung tới Google Gemini API
+     * Tự động dùng API Key nhúng sẵn trong AIConfig và ưu tiên phiên bản model lớn nhất
      * @param string $prompt
      * @param bool $jsonResponse Yêu cầu Gemini trả về JSON thuần túy
      * @return array|string|null
      */
-    public static function callGeminiAPI($prompt, $jsonResponse = true, $customKey = null, $customModel = null) {
-        if (AIConfig::isLocalMode() && empty($customKey)) {
-            return null; // Chế độ Local AI Engine nội bộ -> Bỏ qua gọi mạng ngoài
-        }
-
+    public static function callGeminiAPI($prompt, $jsonResponse = true, $customKey = null, $customModel = null, $caller = 'general') {
         $apiKey = !empty($customKey) ? trim($customKey) : AIConfig::getApiKey();
         if (empty($apiKey)) {
-            return null; // Chưa cấu hình API Key -> Dùng engine nội bộ
+            return null; // Dự phòng nếu không có API Key
         }
 
-        $primaryModel = !empty($customModel) ? trim($customModel) : AIConfig::getModel();
-        $candidateModels = [$primaryModel];
-        if (empty($customModel)) {
-            $candidateModels[] = 'gemini-3.5-flash-lite';
-            $candidateModels[] = 'gemini-3-flash-preview';
-            $candidateModels[] = 'gemini-flash-latest';
-            $candidateModels = array_values(array_unique($candidateModels));
+        if (!empty($customModel)) {
+            $candidateModels = [trim($customModel)];
+        } else {
+            $allCandidates = AIConfig::getCandidateModels();
+            $cooldowns = self::getModelCooldowns();
+            $healthy = array_values(array_filter($allCandidates, function ($m) use ($cooldowns) {
+                return !isset($cooldowns[$m]);
+            }));
+            $candidateModels = !empty($healthy) ? array_slice($healthy, 0, 12) : array_slice($allCandidates, 0, 12);
         }
 
         $temperature = floatval(AIConfig::get('gemini_temperature', 0.2));
-        $timeout = intval(AIConfig::get('gemini_timeout', AIConfig::REQUEST_TIMEOUT));
-        if ($timeout < 15) $timeout = 20;
+        $timeout = min(10, max(6, intval(AIConfig::get('gemini_timeout', 8))));
+        $loopStart = microtime(true);
 
         foreach ($candidateModels as $model) {
+            if ((microtime(true) - $loopStart) > 22) {
+                break; // Tránh chờ quá lâu nếu nhiều model cùng lỗi/timeout
+            }
             $url = AIConfig::API_BASE_URL . $model . ':generateContent?key=' . urlencode($apiKey);
+            $reqStart = microtime(true);
 
             $payload = [
                 'contents' => [
@@ -94,20 +145,43 @@ class AIService {
                     'Content-Type: application/json'
                 ],
                 CURLOPT_TIMEOUT        => $timeout,
-                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_CONNECTTIMEOUT => 6,
                 CURLOPT_SSL_VERIFYPEER => false, // Chạy ổn định trên Windows / Laragon / Hosting
             ]);
 
             $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curlError = curl_error($ch);
             curl_close($ch);
+            $latencyMs = (int)round((microtime(true) - $reqStart) * 1000);
 
-            if ($httpCode === 200 && !empty($response)) {
-                $result = json_decode($response, true);
-                $rawText = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
+            $result = !empty($response) ? json_decode($response, true) : null;
+            $usageMeta = $result['usageMetadata'] ?? [];
+            $inTokens = (int)($usageMeta['promptTokenCount'] ?? 0);
+            $outTokens = (int)($usageMeta['candidatesTokenCount'] ?? 0);
+            $totalTokens = (int)($usageMeta['totalTokenCount'] ?? ($inTokens + $outTokens));
 
-                if ($rawText) {
+            if ($httpCode === 200 && is_array($result)) {
+                $rawText = self::extractGeminiReplyText($result);
+                if ($rawText !== null) {
+                    $actualVersion = $result['modelVersion'] ?? $model;
+                    self::$lastSuccessfulModel = $model;
+                    AIConfig::setLastActiveModel($model, $actualVersion);
+
+                    self::logApiUsage([
+                        'model_id'      => $model,
+                        'endpoint'      => 'generateContent',
+                        'http_code'     => 200,
+                        'status_text'   => 'OK',
+                        'error_reason'  => null,
+                        'input_tokens'  => $inTokens,
+                        'output_tokens' => $outTokens,
+                        'total_tokens'  => $totalTokens,
+                        'latency_ms'    => $latencyMs,
+                        'success'       => 1,
+                        'caller'        => $caller,
+                    ]);
+
                     if ($jsonResponse) {
                         $cleanJson = trim($rawText);
                         if (strpos($cleanJson, '```json') !== false) {
@@ -121,9 +195,27 @@ class AIService {
                     }
                     return $rawText;
                 }
-            } else {
-                error_log("[AIService::callGeminiAPI Error] Model: $model - HTTP $httpCode - Error: $curlError");
             }
+
+            $errStatus = $result['error']['status'] ?? ($curlError ? 'NETWORK_ERROR' : 'HTTP_' . $httpCode);
+            $errMsg = $result['error']['message'] ?? ($curlError ?: "HTTP {$httpCode}");
+            self::logApiUsage([
+                'model_id'      => $model,
+                'endpoint'      => 'generateContent',
+                'http_code'     => $httpCode,
+                'status_text'   => $errStatus,
+                'error_reason'  => mb_substr((string)$errMsg, 0, 250, 'UTF-8'),
+                'input_tokens'  => $inTokens,
+                'output_tokens' => $outTokens,
+                'total_tokens'  => $totalTokens,
+                'latency_ms'    => $latencyMs,
+                'success'       => 0,
+                'caller'        => $caller,
+            ]);
+            if (in_array($httpCode, [0, 404, 429, 503], true)) {
+                self::markModelCooldown($model, $httpCode);
+            }
+            error_log("[AIService::callGeminiAPI Error] Model: $model - HTTP $httpCode - Error: $errMsg");
         }
 
         return null;
@@ -132,16 +224,18 @@ class AIService {
 
 
     /**
-     * Kiểm tra kết nối và tính hợp lệ của Google Gemini API Key
-     * @param string $apiKey
+     * Kiểm tra kết nối và tự động chọn phiên bản Gemini cao nhất đang khả dụng
+     * @param string|null $apiKey
      * @param string|null $model
      * @return array
      */
-    public static function testApiKey($apiKey, $model = null) {
+    public static function testApiKey($apiKey = null, $model = null) {
         $apiKey = trim((string)$apiKey);
+        if (empty($apiKey) || $apiKey === 'auto') {
+            $apiKey = AIConfig::getApiKey();
+        }
 
-        // Kiểm tra chế độ Local engine
-        if ($apiKey === 'local' || $apiKey === '__local__' || (empty($apiKey) && AIConfig::isLocalMode())) {
+        if ($apiKey === 'local' || $apiKey === '__local__') {
             $startTime = microtime(true);
             try {
                 $db = Database::getInstance()->getConnection();
@@ -154,98 +248,134 @@ class AIService {
                 'success' => true,
                 'latency' => max(1, $latency),
                 'latency_ms' => max(1, $latency),
-                'model' => 'joblink-local-v1.0 (Embedded rule và Semantic engine)',
+                'model' => 'joblink-local-v1.0',
                 'provider' => 'JobLink Local AI Engine',
-                'reply' => 'JobLink Local AI Engine OK: Hệ thống hoạt động độc lập nội bộ, đối soát ứng viên và chatbot siêu tốc không cần API Key ngoài!',
-                'message' => 'JobLink Local AI Engine đang hoạt động xuất sắc! Động cơ nội bộ đã sẵn sàng 100% cho toàn bộ hệ thống.'
+                'reply' => 'JobLink Local AI Engine OK.',
+                'message' => 'JobLink Local AI Engine đang hoạt động.'
             ];
         }
 
         if (empty($apiKey)) {
             return [
                 'success' => false,
-                'message' => 'Vui lòng nhập API Key để kiểm tra.'
+                'message' => 'Không tìm thấy API Key trong cấu hình.'
             ];
         }
 
-        $model = !empty($model) ? trim($model) : AIConfig::getModel();
-        $model = str_replace('models/', '', $model);
-        $startTime = microtime(true);
-        $url = AIConfig::API_BASE_URL . $model . ':generateContent?key=' . urlencode($apiKey);
+        // Xóa cooldown cũ và làm mới danh sách model từ Google API để kiểm tra ver cao nhất thực tế
+        AIConfig::set('ai_model_cooldowns', '{}', 'Reset cooldown khi kiểm tra API');
+        $candidates = !empty($model)
+            ? [str_replace('models/', '', trim($model))]
+            : array_slice(AIConfig::getCandidateModels(true), 0, 12);
 
-        $prompt = "Chào Gemini, hãy phản hồi ngắn: 'JobLink AI Connection OK' và kèm theo tên model của bạn.";
-        $payload = [
-            'contents' => [
-                [
-                    'parts' => [
-                        ['text' => $prompt]
-                    ]
-                ]
-            ],
-            'generationConfig' => [
-                'maxOutputTokens' => 60,
-                'temperature' => 0.1
-            ]
-        ];
+        $prompt = "Reply concisely: 'JobLink AI Connection OK'";
+        $lastError = 'Không nhận được phản hồi từ Google Gemini API.';
+        $lastHttpCode = 0;
 
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode($payload),
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-            CURLOPT_TIMEOUT        => 10,
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlError = curl_error($ch);
-        curl_close($ch);
-
-        $latency = round((microtime(true) - $startTime) * 1000);
-
-        if ($curlError) {
-            return [
-                'success' => false,
-                'latency' => $latency,
-                'message' => "Lỗi kết nối mạng: $curlError"
+        foreach ($candidates as $candModel) {
+            $startTime = microtime(true);
+            $url = AIConfig::API_BASE_URL . $candModel . ':generateContent?key=' . urlencode($apiKey);
+            $payload = [
+                'contents' => [['parts' => [['text' => $prompt]]]],
+                'generationConfig' => ['maxOutputTokens' => 120, 'temperature' => 0.1]
             ];
+
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => json_encode($payload),
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+                CURLOPT_TIMEOUT        => 8,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_SSL_VERIFYPEER => false,
+            ]);
+
+            $response = curl_exec($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlError = curl_error($ch);
+            curl_close($ch);
+
+            $latency = (int)round((microtime(true) - $startTime) * 1000);
+            $lastHttpCode = $httpCode;
+
+            if ($curlError) {
+                $lastError = "Lỗi kết nối mạng: $curlError";
+                self::logApiUsage([
+                    'model_id' => $candModel, 'endpoint' => 'generateContent', 'http_code' => 0,
+                    'status_text' => 'NETWORK_ERROR', 'error_reason' => $curlError,
+                    'input_tokens' => 0, 'output_tokens' => 0, 'total_tokens' => 0,
+                    'latency_ms' => $latency, 'success' => 0, 'caller' => 'health_check'
+                ]);
+                self::markModelCooldown($candModel, 0);
+                continue;
+            }
+
+            $result = json_decode($response, true);
+            $usageMeta = $result['usageMetadata'] ?? [];
+            $inTok = (int)($usageMeta['promptTokenCount'] ?? 0);
+            $outTok = (int)($usageMeta['candidatesTokenCount'] ?? 0);
+            $totTok = (int)($usageMeta['totalTokenCount'] ?? ($inTok + $outTok));
+
+            if ($httpCode === 200 && is_array($result)) {
+                $reply = self::extractGeminiReplyText($result);
+                if ($reply !== null) {
+                    $actualVer = $result['modelVersion'] ?? $candModel;
+                    AIConfig::setLastActiveModel($candModel, $actualVer);
+                    self::logApiUsage([
+                        'model_id' => $candModel, 'endpoint' => 'generateContent', 'http_code' => 200,
+                        'status_text' => 'OK', 'error_reason' => null,
+                        'input_tokens' => $inTok, 'output_tokens' => $outTok, 'total_tokens' => $totTok,
+                        'latency_ms' => $latency, 'success' => 1, 'caller' => 'health_check'
+                    ]);
+                    return [
+                        'success' => true,
+                        'latency' => $latency,
+                        'model' => $candModel,
+                        'model_version' => $actualVer,
+                        'provider' => 'Google Gemini Cloud AI',
+                        'input_tokens' => $inTok,
+                        'output_tokens' => $outTok,
+                        'reply' => trim($reply),
+                        'message' => "Kết nối thành công model {$candModel} ({$latency}ms)!"
+                    ];
+                }
+            }
+
+            $errStatus = $result['error']['status'] ?? ('HTTP_' . $httpCode);
+            $lastError = $result['error']['message'] ?? "Lỗi phản hồi (Mã HTTP: $httpCode)";
+            self::logApiUsage([
+                'model_id' => $candModel, 'endpoint' => 'generateContent', 'http_code' => $httpCode,
+                'status_text' => $errStatus, 'error_reason' => mb_substr((string)$lastError, 0, 250, 'UTF-8'),
+                'input_tokens' => $inTok, 'output_tokens' => $outTok, 'total_tokens' => $totTok,
+                'latency_ms' => $latency, 'success' => 0, 'caller' => 'health_check'
+            ]);
+            if (in_array($httpCode, [0, 404, 429, 503], true)) {
+                self::markModelCooldown($candModel, $httpCode);
+            }
         }
 
-        $result = json_decode($response, true);
-
-        if ($httpCode === 200 && isset($result['candidates'][0]['content']['parts'][0]['text'])) {
-            $reply = trim($result['candidates'][0]['content']['parts'][0]['text']);
-            return [
-                'success' => true,
-                'latency' => $latency,
-                'model' => $model,
-                'reply' => $reply,
-                'message' => "Kết nối thành công! Phản hồi sau {$latency}ms."
-            ];
-        }
-
-        $errorMsg = $result['error']['message'] ?? "Lỗi phản hồi (Mã HTTP: $httpCode)";
         return [
             'success' => false,
-            'latency' => $latency,
-            'http_code' => $httpCode,
-            'message' => "Kết nối không thành công: " . $errorMsg
+            'http_code' => $lastHttpCode,
+            'message' => "Kết nối không thành công: " . $lastError
         ];
     }
 
     /**
-     * Lấy danh sách toàn bộ các Model khả dụng từ Google API Key
-     * @param string $apiKey
+     * Lấy danh sách toàn bộ các Model khả dụng từ Google API Key (xếp theo phiên bản lớn nhất)
+     * @param string|null $apiKey
      * @return array
      */
-    public static function fetchModelsFromApiKey($apiKey) {
-        $apiKey = trim($apiKey);
+    public static function fetchModelsFromApiKey($apiKey = null) {
+        $apiKey = trim((string)$apiKey);
+        if (empty($apiKey)) {
+            $apiKey = AIConfig::getApiKey();
+        }
         if (empty($apiKey)) {
             return [
                 'success' => false,
-                'message' => 'Vui lòng nhập API Key để lấy danh sách model.'
+                'message' => 'Không tìm thấy API Key trong cấu hình.'
             ];
         }
 
@@ -275,45 +405,34 @@ class AIService {
         if ($httpCode === 200 && isset($result['models']) && is_array($result['models'])) {
             $geminiModels = [];
             foreach ($result['models'] as $m) {
-                // Lọc các model hỗ trợ generateContent
                 $methods = $m['supportedGenerationMethods'] ?? [];
-                if (!in_array('generateContent', $methods)) {
-                    continue;
+                if (!in_array('generateContent', $methods, true)) {
+                    self::markModelCooldown($candModel, 0);
+                continue;
                 }
 
                 $rawName = $m['name'] ?? '';
                 $cleanId = str_replace('models/', '', $rawName);
 
-                // Lọc các model thuộc họ Gemini
-                if (stripos($cleanId, 'gemini') === false) {
-                    continue;
+                if (!AIConfig::isTextChatModel($cleanId)) {
+                    self::markModelCooldown($candModel, 0);
+                continue;
                 }
-
-                $displayName = $m['displayName'] ?? $cleanId;
-                $description = $m['description'] ?? '';
 
                 $geminiModels[] = [
                     'id' => $cleanId,
                     'raw_name' => $rawName,
-                    'display_name' => $displayName,
-                    'description' => $description,
+                    'display_name' => $m['displayName'] ?? $cleanId,
+                    'version' => $m['version'] ?? '',
+                    'description' => $m['description'] ?? '',
                     'input_token_limit' => $m['inputTokenLimit'] ?? null,
                     'output_token_limit' => $m['outputTokenLimit'] ?? null,
+                    'version_score' => AIConfig::getModelVersionScore($cleanId),
                 ];
             }
 
-            // Sắp xếp ưu tiên: 3.7 -> 2.0 -> 2.5 -> 1.5-flash -> 1.5-pro
             usort($geminiModels, function($a, $b) {
-                $priority = function($id) {
-                    if (strpos($id, '3.7') !== false) return 100;
-                    if (strpos($id, '2.0-flash') !== false) return 90;
-                    if (strpos($id, '2.5') !== false) return 85;
-                    if (strpos($id, '2.0') !== false) return 80;
-                    if (strpos($id, '1.5-flash') !== false) return 70;
-                    if (strpos($id, '1.5-pro') !== false) return 60;
-                    return 50;
-                };
-                return $priority($b['id']) - $priority($a['id']);
+                return ($b['version_score'] ?? 0) <=> ($a['version_score'] ?? 0);
             });
 
             return [
@@ -2390,9 +2509,10 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             $finalReply = $fallbackRes['reply'] ?? '';
             $suggestions = $fallbackRes['suggestions'] ?? self::generateSuggestionsByContext($msg, $finalReply, $userRole, $queryContext, $pageContext);
         } else {
-            // Gọi Gemini AI Cloud
-            $modelUsed = AIConfig::getModel();
-            $aiReply = self::callGeminiAPI($fullPrompt, false);
+            // Gọi Gemini AI Cloud (tự động chọn phiên bản lớn nhất khả dụng)
+            self::$lastSuccessfulModel = null;
+            $aiReply = self::callGeminiAPI($fullPrompt, false, null, null, 'chatbot');
+            $modelUsed = self::$lastSuccessfulModel ?: AIConfig::getModel();
 
             if (!empty($aiReply) && is_string($aiReply)) {
                 $rawText = trim($aiReply);
@@ -2948,9 +3068,9 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             } elseif (strpos($lower, 'ai') !== false || strpos($lower, 'gemini') !== false || strpos($lower, 'huấn luyện') !== false || strpos($lower, 'báo cáo') !== false) {
                 $reply = "Chào {$userSalutation}, về **Hệ thống AI JobLink**:\n\n"
                        . "• **Báo cáo và huấn luyện**: Vào `Báo cáo và huấn luyện AI` để xem quy luật tuyển dụng và lịch sử hội thoại.\n"
-                       . "• **Cấu hình Model**: Vào `Cấu hình Model Gemini` để đổi model hoặc kiểm tra API Key.\n"
+                       . "• **Giám sát API**: Vào `AI Studio & API Usage` để xem model/ver đang chạy, token tiêu thụ và nhật ký API.\n"
                        . "• **Xuất dữ liệu**: Bấm **Xuất JSON** để tải bộ dữ liệu học tập chuẩn.";
-                $suggestions = ['Xem báo cáo và huấn luyện AI', 'Cấu hình Model Gemini AI', 'Xuất dữ liệu học tập'];
+                $suggestions = ['Xem báo cáo và huấn luyện AI', 'Xem AI Studio & API Usage', 'Xuất dữ liệu học tập'];
             } else {
                 $reply = "Chào {$userSalutation}! Mình là **Joby** - người bạn trợ lý quản trị và điều hành hệ thống JobLink cùng bạn:\n\n"
                        . "• **Kiểm duyệt**: Hỗ trợ duyệt tin tuyển dụng và xác minh GPKD doanh nghiệp.\n"
@@ -3190,7 +3310,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         // 5. Chủ đề AI / báo cáo / huấn luyện
         elseif (preg_match('/(ai|gemini|huấn luyện|báo cáo|dữ liệu)/ui', $text)) {
             $suggestions[] = 'Xem báo cáo và huấn luyện AI';
-            $suggestions[] = 'Cấu hình Model Gemini AI';
+            $suggestions[] = 'Xem AI Studio & API Usage';
             $suggestions[] = 'Xuất dữ liệu học tập';
         }
         // 6. Chủ đề hỏi ngày giờ / thời gian
@@ -3750,5 +3870,253 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         } catch (Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Đảm bảo bảng lưu telemetry từng lần gọi Google Gemini API tồn tại
+     */
+    private static function ensureApiUsageTable($db) {
+        if (!$db) return false;
+        static $checked = false;
+        if ($checked) return true;
+        try {
+            $db->exec("CREATE TABLE IF NOT EXISTS `ai_api_usage_logs` (
+                `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                `model_id` VARCHAR(100) NOT NULL,
+                `endpoint` VARCHAR(60) NOT NULL DEFAULT 'generateContent',
+                `http_code` INT NOT NULL DEFAULT 200,
+                `status_text` VARCHAR(60) NULL,
+                `error_reason` VARCHAR(255) NULL,
+                `input_tokens` INT NOT NULL DEFAULT 0,
+                `output_tokens` INT NOT NULL DEFAULT 0,
+                `total_tokens` INT NOT NULL DEFAULT 0,
+                `latency_ms` INT NOT NULL DEFAULT 0,
+                `success` TINYINT(1) NOT NULL DEFAULT 1,
+                `caller` VARCHAR(60) NULL DEFAULT 'general',
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX `idx_usage_created` (`created_at`),
+                INDEX `idx_usage_model` (`model_id`),
+                INDEX `idx_usage_http` (`http_code`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+            $checked = true;
+            return true;
+        } catch (Throwable $e) {
+            error_log("[ensureApiUsageTable Error] " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Ghi nhận telemetry một lần gọi Gemini API (input/output tokens, HTTP status, latency)
+     */
+    public static function logApiUsage(array $data) {
+        $db = Database::getConnection();
+        if (!self::ensureApiUsageTable($db)) return false;
+        try {
+            $stmt = $db->prepare("
+                INSERT INTO ai_api_usage_logs
+                (model_id, endpoint, http_code, status_text, error_reason, input_tokens, output_tokens, total_tokens, latency_ms, success, caller, created_at)
+                VALUES
+                (:model_id, :endpoint, :http_code, :status_text, :error_reason, :input_tokens, :output_tokens, :total_tokens, :latency_ms, :success, :caller, NOW())
+            ");
+            return $stmt->execute([
+                ':model_id'      => substr((string)($data['model_id'] ?? 'unknown'), 0, 100),
+                ':endpoint'      => substr((string)($data['endpoint'] ?? 'generateContent'), 0, 60),
+                ':http_code'     => (int)($data['http_code'] ?? 0),
+                ':status_text'   => substr((string)($data['status_text'] ?? ''), 0, 60),
+                ':error_reason'  => !empty($data['error_reason']) ? substr((string)$data['error_reason'], 0, 255) : null,
+                ':input_tokens'  => (int)($data['input_tokens'] ?? 0),
+                ':output_tokens' => (int)($data['output_tokens'] ?? 0),
+                ':total_tokens'  => (int)($data['total_tokens'] ?? 0),
+                ':latency_ms'    => (int)($data['latency_ms'] ?? 0),
+                ':success'       => (int)($data['success'] ?? 0),
+                ':caller'        => substr((string)($data['caller'] ?? 'general'), 0, 60),
+            ]);
+        } catch (Throwable $e) {
+            error_log("[logApiUsage Error] " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Tổng hợp dữ liệu Usage, Errors, Rate Limits & Logs theo phong cách Google AI Studio
+     * @param int $days 7 | 28 | 90 | 0 (All)
+     * @return array
+     */
+    public static function getApiUsageDashboardData($days = 28) {
+        $db = Database::getConnection();
+        $days = (int)$days;
+        $rangeDays = ($days > 0) ? $days : 28;
+
+        $result = [
+            'days'                => $days,
+            'total_input_tokens'  => 0,
+            'total_output_tokens' => 0,
+            'total_tokens'        => 0,
+            'total_requests'      => 0,
+            'success_requests'    => 0,
+            'error_requests'      => 0,
+            'success_rate'        => 100.0,
+            'avg_latency_ms'      => 0,
+            'rpm_current'         => 0,
+            'tpm_current'         => 0,
+            'rpd_current'         => 0,
+            'daily_series'        => [],
+            'model_breakdown'     => [],
+            'recent_logs'         => [],
+            'error_summary'       => [
+                '404' => 0,
+                '429' => 0,
+                '503' => 0,
+                'other' => 0,
+            ],
+        ];
+
+        // Khởi tạo chuỗi ngày liên tục cho biểu đồ Overview
+        $seriesMap = [];
+        for ($i = $rangeDays - 1; $i >= 0; $i--) {
+            $dKey = date('Y-m-d', strtotime("-{$i} days"));
+            $seriesMap[$dKey] = [
+                'date'         => $dKey,
+                'label'        => date('M j', strtotime($dKey)),
+                'short_vn'     => date('d/m', strtotime($dKey)),
+                'requests'     => 0,
+                'success'      => 0,
+                'success_rate' => null,
+                'err_404'      => 0,
+                'err_429'      => 0,
+                'err_503'      => 0,
+                'err_other'    => 0,
+                'errors_total' => 0,
+            ];
+        }
+
+        if (!$db || !self::ensureApiUsageTable($db)) {
+            $result['daily_series'] = array_values($seriesMap);
+            return $result;
+        }
+
+        try {
+            $whereDate = ($days > 0) ? "WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL " . ($days - 1) . " DAY)" : "";
+
+            // 1. KPI tổng hợp
+            $kpi = $db->query("
+                SELECT
+                    COUNT(*) as total_requests,
+                    COALESCE(SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END), 0) as success_requests,
+                    COALESCE(SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END), 0) as error_requests,
+                    COALESCE(SUM(input_tokens), 0) as total_input_tokens,
+                    COALESCE(SUM(output_tokens), 0) as total_output_tokens,
+                    COALESCE(SUM(total_tokens), 0) as total_tokens,
+                    COALESCE(AVG(NULLIF(latency_ms, 0)), 0) as avg_latency_ms
+                FROM ai_api_usage_logs
+                {$whereDate}
+            ")->fetch(PDO::FETCH_ASSOC);
+
+            if ($kpi) {
+                $result['total_requests']      = (int)$kpi['total_requests'];
+                $result['success_requests']    = (int)$kpi['success_requests'];
+                $result['error_requests']      = (int)$kpi['error_requests'];
+                $result['total_input_tokens']  = (int)$kpi['total_input_tokens'];
+                $result['total_output_tokens'] = (int)$kpi['total_output_tokens'];
+                $result['total_tokens']        = (int)$kpi['total_tokens'];
+                $result['avg_latency_ms']      = (int)round((float)$kpi['avg_latency_ms']);
+                $result['success_rate']        = $result['total_requests'] > 0
+                    ? round(($result['success_requests'] / $result['total_requests']) * 100, 1)
+                    : 100.0;
+            }
+
+            // 2. Chuỗi theo ngày cho Total API Requests & Total API Errors
+            $dailyRows = $db->query("
+                SELECT
+                    DATE(created_at) as d,
+                    COUNT(*) as reqs,
+                    SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as succ,
+                    SUM(CASE WHEN success = 0 AND http_code = 404 THEN 1 ELSE 0 END) as e404,
+                    SUM(CASE WHEN success = 0 AND http_code = 429 THEN 1 ELSE 0 END) as e429,
+                    SUM(CASE WHEN success = 0 AND http_code = 503 THEN 1 ELSE 0 END) as e503,
+                    SUM(CASE WHEN success = 0 AND http_code NOT IN (404, 429, 503) THEN 1 ELSE 0 END) as eother
+                FROM ai_api_usage_logs
+                {$whereDate}
+                GROUP BY DATE(created_at)
+                ORDER BY d ASC
+            ")->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($dailyRows as $row) {
+                $dKey = $row['d'];
+                if (!isset($seriesMap[$dKey])) {
+                    $seriesMap[$dKey] = [
+                        'date' => $dKey,
+                        'label' => date('M j', strtotime($dKey)),
+                        'short_vn' => date('d/m', strtotime($dKey)),
+                        'requests' => 0, 'success' => 0, 'success_rate' => null,
+                        'err_404' => 0, 'err_429' => 0, 'err_503' => 0, 'err_other' => 0, 'errors_total' => 0,
+                    ];
+                }
+                $reqs = (int)$row['reqs'];
+                $succ = (int)$row['succ'];
+                $e404 = (int)$row['e404'];
+                $e429 = (int)$row['e429'];
+                $e503 = (int)$row['e503'];
+                $eoth = (int)$row['eother'];
+
+                $seriesMap[$dKey]['requests']     = $reqs;
+                $seriesMap[$dKey]['success']      = $succ;
+                $seriesMap[$dKey]['success_rate'] = $reqs > 0 ? round(($succ / $reqs) * 100, 1) : null;
+                $seriesMap[$dKey]['err_404']      = $e404;
+                $seriesMap[$dKey]['err_429']      = $e429;
+                $seriesMap[$dKey]['err_503']      = $e503;
+                $seriesMap[$dKey]['err_other']    = $eoth;
+                $seriesMap[$dKey]['errors_total'] = $e404 + $e429 + $e503 + $eoth;
+
+                $result['error_summary']['404']   += $e404;
+                $result['error_summary']['429']   += $e429;
+                $result['error_summary']['503']   += $e503;
+                $result['error_summary']['other'] += $eoth;
+            }
+            $result['daily_series'] = array_values($seriesMap);
+
+            // 3. Thống kê theo từng model
+            $result['model_breakdown'] = $db->query("
+                SELECT
+                    model_id,
+                    COUNT(*) as requests,
+                    SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as success_count,
+                    COALESCE(SUM(input_tokens), 0) as input_tokens,
+                    COALESCE(SUM(output_tokens), 0) as output_tokens,
+                    COALESCE(AVG(NULLIF(latency_ms, 0)), 0) as avg_latency_ms,
+                    MAX(created_at) as last_used_at
+                FROM ai_api_usage_logs
+                {$whereDate}
+                GROUP BY model_id
+                ORDER BY requests DESC, last_used_at DESC
+            ")->fetchAll(PDO::FETCH_ASSOC);
+
+            // 4. Rate limit tức thời (1 phút gần nhất & hôm nay)
+            $rpmRow = $db->query("
+                SELECT COUNT(*) as rpm, COALESCE(SUM(total_tokens), 0) as tpm
+                FROM ai_api_usage_logs
+                WHERE created_at >= DATE_SUB(NOW(), INTERVAL 1 MINUTE)
+            ")->fetch(PDO::FETCH_ASSOC);
+            $rpdCount = (int)$db->query("
+                SELECT COUNT(*) FROM ai_api_usage_logs WHERE DATE(created_at) = CURDATE()
+            ")->fetchColumn();
+            $result['rpm_current'] = (int)($rpmRow['rpm'] ?? 0);
+            $result['tpm_current'] = (int)($rpmRow['tpm'] ?? 0);
+            $result['rpd_current'] = $rpdCount;
+
+            // 5. Nhật ký request gần đây (Logs)
+            $result['recent_logs'] = $db->query("
+                SELECT id, model_id, endpoint, http_code, status_text, error_reason,
+                       input_tokens, output_tokens, total_tokens, latency_ms, success, caller, created_at
+                FROM ai_api_usage_logs
+                ORDER BY id DESC
+                LIMIT 50
+            ")->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            error_log("[getApiUsageDashboardData Error] " . $e->getMessage());
+        }
+
+        return $result;
     }
 }
