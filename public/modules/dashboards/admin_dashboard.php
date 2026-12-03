@@ -10,7 +10,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
             Chào mừng, <?= htmlspecialchars($currentUser['display_name'] ?? $currentUser['username'] ?? 'Quản trị viên') ?>
         </h1>
         <p class="workspace-page-subtitle">
-            Trung tâm giám sát vận hành, kiểm duyệt nội dung & hỗ trợ người dùng toàn hệ thống JobLink.
+            Trung tâm giám sát vận hành, kiểm duyệt nội dung và hỗ trợ người dùng toàn hệ thống JobLink.
         </p>
     </div>
 </div>
@@ -99,7 +99,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         </div>
     </a>
 
-    <!-- Card 3: doanh nghiệp & GPKD -->
+    <!-- Card 3: doanh nghiệp và GPKD -->
     <a href="<?= url('/admin/employers') ?>" class="kpi-card">
         <div>
             <div class="kpi-header">
@@ -123,11 +123,11 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         </div>
     </a>
 
-    <!-- Card 4: đánh giá & CSKH -->
+    <!-- Card 4: đánh giá và CSKH -->
     <a href="<?= url('/admin/reviews') ?>" class="kpi-card">
         <div>
             <div class="kpi-header">
-                <span class="kpi-title">đánh giá & Khiếu nại</span>
+                <span class="kpi-title">đánh giá và Khiếu nại</span>
                 <div class="kpi-icon-wrap kpi-icon-indigo">
                     <?= icon('reviews', '', 17) ?>
                 </div>
@@ -152,7 +152,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
     <div class="quick-actions-header">
         <div class="quick-actions-title">
             <span style="color: #0d9488;"><?= icon('zap', '', 18) ?></span>
-            <span>Tác vụ & Phím tắt nhanh</span>
+            <span>Tác vụ và Phím tắt nhanh</span>
         </div>
         <span style="font-size: 0.8rem; color: #94a3b8;">Thao tác nhanh các module quan trọng</span>
     </div>
@@ -191,9 +191,9 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
             <span>Đội ngũ quản trị</span>
         </a>
 
-        <a href="<?= url('/admin/messages') ?>" class="action-btn-card">
+        <a href="<?= url('/admin/messages') ?>" class="action-btn-card broadcast-action-card">
             <div class="action-icon" style="color: #8b5cf6;"><?= icon('messages', '', 17) ?></div>
-            <span>Gửi thông báo</span>
+            <span>Gửi thông báo chung</span>
         </a>
     </div>
 </div>
@@ -345,14 +345,14 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
     </div>
 </div>
 
-<!-- 5. ANALYTICS & DISTRIBUTION WIDGETS -->
+<!-- 5. ANALYTICS và DISTRIBUTION WIDGETS -->
 <div class="admin-analytics-grid">
     <!-- Widget 1: Tỷ lệ phân bổ nền tảng -->
     <div class="card">
         <div class="admin-card-header" style="padding: 0 0 1rem 0; margin-bottom: 1.25rem;">
             <h3 class="admin-card-title">
                 <?= icon('dashboard', '', 18) ?>
-                <span>Phân bổ tài khoản & Tuyển dụng</span>
+                <span>Phân bổ tài khoản và Tuyển dụng</span>
             </h3>
         </div>
 
@@ -395,7 +395,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
 
             <div class="dist-bar-wrap">
                 <div class="dist-bar-label">
-                    <span>Đội ngũ quản trị & vận hành</span>
+                    <span>Đội ngũ quản trị và vận hành</span>
                     <strong><?= $adminCount ?> (<?= $adminPct ?>%)</strong>
                 </div>
                 <div class="dist-progress">
@@ -441,12 +441,12 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         </div>
     </div>
 
-    <!-- Widget 2: Tin nhắn & hỗ trợ CSKH mới nhất -->
+    <!-- Widget 2: Tin nhắn và hỗ trợ CSKH mới nhất -->
     <div class="card">
         <div class="admin-card-header" style="padding: 0 0 1rem 0; margin-bottom: 1rem;">
             <h3 class="admin-card-title">
                 <?= icon('support', '', 18) ?>
-                <span>Yêu cầu hỗ trợ & CSKH mới nhất</span>
+                <span>Yêu cầu hỗ trợ và CSKH mới nhất</span>
             </h3>
             <a href="<?= url('/admin/support') ?>" class="btn btn-outline btn-sm">Vào CSKH</a>
         </div>

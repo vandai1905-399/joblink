@@ -4,11 +4,11 @@
     <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
         <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin: 0;">đánh giá nơi làm việc sau ca</h1>
         <span class="badge" style="background: linear-gradient(135deg, #ecfdf5, #f0fdfa); color: #047857; border: 1px solid #6ee7b7; font-weight: 800; font-size: 0.72rem; padding: 0.2rem 0.55rem; display: inline-flex; align-items: center; gap: 0.25rem;">
-            <?= icon('sparkle', '', 11) ?> Dành riêng cho Part-time & thời vụ
+            <?= icon('sparkle', '', 11) ?> Dành riêng cho Part-time và thời vụ
         </span>
     </div>
     <p style="color: var(--slate-500); font-size: 0.95rem; margin: 0;">
-        Cơ chế đánh giá 2 chiều minh bạch dành riêng cho các ca làm việc Bán thời gian (Part-time) & Thời vụ sau khi hoàn thành ca làm.
+        Cơ chế đánh giá 2 chiều minh bạch dành riêng cho các ca làm việc Bán thời gian (Part-time) và Thời vụ sau khi hoàn thành ca làm.
     </p>
 </div>
 
@@ -17,7 +17,7 @@
     <div style="font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem;">
         <?= icon('info', '', 15) ?> Quy định phạm vi đánh giá ca làm việc:
     </div>
-    Tính năng này <strong>chỉ dành riêng cho các ca làm việc Part-time & Thời vụ</strong> mà bạn đã được nhà tuyển dụng chấp thuận nhận việc. Các công việc <strong>Toàn thời gian (Full-time)</strong> được quản lý theo hợp đồng lao động chuẩn của doanh nghiệp nên không áp dụng hình thức đánh giá sau ca này.
+    Tính năng này <strong>chỉ dành riêng cho các ca làm việc Part-time và Thời vụ</strong> mà bạn đã được nhà tuyển dụng chấp thuận nhận việc. Các công việc <strong>Toàn thời gian (Full-time)</strong> được quản lý theo hợp đồng lao động chuẩn của doanh nghiệp nên không áp dụng hình thức đánh giá sau ca này.
 </div>
 
 <?php if (!empty($_SESSION['flash_msg'])): ?>
@@ -44,7 +44,7 @@
         <?php if (!empty($eligibleShifts)): ?>
             <form action="<?= url('/seeker/reviews/create') ?>" method="POST">
                 <div class="form-group">
-                    <label class="form-label" style="font-weight: 700;">Chọn ca làm / nơi làm việc (Part-time & Thời vụ) *</label>
+                    <label class="form-label" style="font-weight: 700;">Chọn ca làm / nơi làm việc (Part-time và Thời vụ) *</label>
                     <select name="employer_id" class="form-control" required style="font-size: 0.88rem;">
                         <option value="">-- Chọn ca làm đã nhận việc --</option>
                         <?php foreach ($eligibleShifts as $shift): ?>
@@ -110,7 +110,7 @@
                     Tính năng đánh giá chỉ mở cho các ca làm việc <strong>Part-time (Bán thời gian)</strong> và <strong>Thời vụ</strong> mà bạn đã được xác nhận nhận việc. Các công việc Toàn thời gian (Full-time) không áp dụng biểu mẫu này.
                 </p>
                 <a href="<?= url('/jobs?employment_type=part_time') ?>" class="btn btn-primary btn-sm" style="font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem;">
-                    <?= icon('search', '', 13) ?> <span>Tìm việc Part-time & thời vụ</span>
+                    <?= icon('search', '', 13) ?> <span>Tìm việc Part-time và thời vụ</span>
                 </a>
             </div>
         <?php endif; ?>

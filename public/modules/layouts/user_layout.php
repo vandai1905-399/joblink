@@ -20,7 +20,7 @@ if ($isEmbedded):
     <link rel="apple-touch-icon" href="<?= getSystemLogo() ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= asset('css/style.css?v=' . filemtime(__DIR__ . '/../../css/style.css')) ?>">
     <link rel="stylesheet" href="<?= asset('css/dialog.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/ai_chatbox.css?v=' . (file_exists(__DIR__ . '/../../css/ai_chatbox.css') ? filemtime(__DIR__ . '/../../css/ai_chatbox.css') : time())) ?>">
@@ -257,7 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= asset('css/style.css?v=' . filemtime(__DIR__ . '/../../css/style.css')) ?>">
     <link rel="stylesheet" href="<?= asset('css/dialog.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/ai_chatbox.css?v=' . (file_exists(__DIR__ . '/../../css/ai_chatbox.css') ? filemtime(__DIR__ . '/../../css/ai_chatbox.css') : time())) ?>">
@@ -308,7 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
     ?>
 
     <div class="dashboard-layout">
-        <!-- THANH DỌC BÊN TRÁI CHỨA MENU CHÍNH & TIỆN ÍCH -->
+        <!-- THANH DỌC BÊN TRÁI CHỨA MENU CHÍNH và TIỆN ÍCH -->
         <aside class="sidebar">
             <?php
                 $userAvatar = getAvatarUrl($profile['avatar_url'] ?? ($userSession['avatar_url'] ?? ''), $uRole, $profile['gender'] ?? '');
@@ -352,7 +352,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
 
                         <!-- Cụm 3 nút icon -->
                         <div class="sidebar-cluster-icons">
-                            <!-- 1 & 2. Nút chuông & Nút chat -->
+                            <!-- 1 và 2. Nút chuông và Nút chat -->
                             <div class="sidebar-aux-icons">
                                 <?= renderHeaderIcons($userSession) ?>
                             </div>
@@ -377,11 +377,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                             </span>
                             <span class="nav-link-text">Bảng điều khiển</span>
                         </a></li>
-                        <li><a href="<?= url('/jobs') ?>" class="sidebar-link workspace-nav-link" data-title="Tìm việc & gợi ý AI">
+                        <li><a href="<?= url('/jobs') ?>" class="sidebar-link workspace-nav-link" data-title="Tìm việc và gợi ý AI">
                             <span class="nav-avatar-box nav-avatar-ai-analytics">
                                 <?= icon('search', '', 17) ?>
                             </span>
-                            <span class="nav-link-text">Tìm việc & gợi ý AI</span>
+                            <span class="nav-link-text">Tìm việc và gợi ý AI</span>
                             <span class="nav-sub-badge" style="font-size: 0.65rem; font-weight: 800; background: linear-gradient(135deg, #0d9488, #0284c7); color: #ffffff; padding: 0.1rem 0.4rem; border-radius: 4px; margin-left: auto;">AI</span>
                         </a></li>
                         <li><a href="<?= url('/seeker/saved-jobs') ?>" class="sidebar-link workspace-nav-link" data-title="Việc làm đã lưu">
@@ -400,11 +400,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                             </span>
                             <span class="nav-link-text">Hồ sơ đã ứng tuyển</span>
                         </a></li>
-                        <li><a href="<?= url('/seeker/meetings') ?>" class="sidebar-link workspace-nav-link" data-title="Lịch hẹn & phỏng vấn">
+                        <li><a href="<?= url('/seeker/meetings') ?>" class="sidebar-link workspace-nav-link" data-title="Lịch hẹn và phỏng vấn">
                             <span class="nav-avatar-box nav-avatar-authorizations">
                                 <?= icon('meetings', '', 17) ?>
                             </span>
-                            <span class="nav-link-text">Lịch hẹn & phỏng vấn</span>
+                            <span class="nav-link-text">Lịch hẹn và phỏng vấn</span>
                         </a></li>
                         <li><a href="<?= url('/seeker/messages') ?>" class="sidebar-link workspace-nav-link" data-title="Tin nhắn trao đổi">
                             <span class="nav-avatar-box nav-avatar-messages">
@@ -414,7 +414,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         </a></li>
                     </ul>
 
-                    <div class="sidebar-heading" title="Đánh giá & phản hồi"><span>Đánh giá & phản hồi</span></div>
+                    <div class="sidebar-heading" title="Đánh giá và phản hồi"><span>Đánh giá và phản hồi</span></div>
                     <ul class="sidebar-menu">
                         <li><a href="<?= url('/seeker/reviews') ?>" class="sidebar-link workspace-nav-link" data-title="Đánh giá ca làm (Part-time)">
                             <span class="nav-avatar-box nav-avatar-reviews">
@@ -425,7 +425,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         </a></li>
                     </ul>
 
-                    <div class="sidebar-heading" title="Tài khoản & cá nhân"><span>Tài khoản & cá nhân</span></div>
+                    <div class="sidebar-heading" title="Tài khoản và cá nhân"><span>Tài khoản và cá nhân</span></div>
                     <ul class="sidebar-menu">
                         <li><a href="<?= url('/seeker/profile') ?>" class="sidebar-link workspace-nav-link" data-title="Hồ sơ năng lực">
                             <span class="nav-avatar-box nav-avatar-accounts">
@@ -452,7 +452,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         </a></li>
                     </ul>
 
-                    <div class="sidebar-heading" title="Việc làm & khách hàng"><span>Việc làm & khách hàng</span></div>
+                    <div class="sidebar-heading" title="Việc làm và khách hàng"><span>Việc làm và khách hàng</span></div>
                     <ul class="sidebar-menu">
                         <li><a href="<?= url('/jobs') ?>" class="sidebar-link workspace-nav-link" data-title="Tra cứu việc làm sàn">
                             <span class="nav-avatar-box nav-avatar-contracts">
@@ -468,7 +468,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         </a></li>
                     </ul>
 
-                    <div class="sidebar-heading" title="Tài khoản & bảo mật"><span>Tài khoản & bảo mật</span></div>
+                    <div class="sidebar-heading" title="Tài khoản và bảo mật"><span>Tài khoản và bảo mật</span></div>
                     <ul class="sidebar-menu">
                         <li><a href="<?= url('/auth/change-password') ?>" class="sidebar-link workspace-nav-link" data-title="Đổi mật khẩu">
                             <span class="nav-avatar-box nav-avatar-password">
@@ -505,7 +505,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         </a></li>
                     </ul>
 
-                    <div class="sidebar-heading" title="Tiếp nhận & phỏng vấn"><span>Tiếp nhận & phỏng vấn</span></div>
+                    <div class="sidebar-heading" title="Tiếp nhận và phỏng vấn"><span>Tiếp nhận và phỏng vấn</span></div>
                     <ul class="sidebar-menu">
                         <li><a href="<?= url('/employer/applications') ?>" class="sidebar-link workspace-nav-link" data-title="Hồ sơ người lao động">
                             <span class="nav-avatar-box nav-avatar-employers">
@@ -519,15 +519,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                             </span>
                             <span class="nav-link-text">Quản lý NLĐ đề xuất</span>
                         </a></li>
-                        <li><a href="<?= url('/employer/meetings') ?>" class="sidebar-link workspace-nav-link" data-title="Lịch hẹn & phỏng vấn">
+                        <li><a href="<?= url('/employer/meetings') ?>" class="sidebar-link workspace-nav-link" data-title="Lịch hẹn và phỏng vấn">
                             <span class="nav-avatar-box nav-avatar-authorizations">
                                 <?= icon('meetings', '', 17) ?>
                             </span>
-                            <span class="nav-link-text">Lịch hẹn & phỏng vấn</span>
+                            <span class="nav-link-text">Lịch hẹn và phỏng vấn</span>
                         </a></li>
                     </ul>
 
-                    <div class="sidebar-heading" title="Trao đổi & đánh giá 2 chiều"><span>Trao đổi & đánh giá 2 chiều</span></div>
+                    <div class="sidebar-heading" title="Trao đổi và đánh giá 2 chiều"><span>Trao đổi và đánh giá 2 chiều</span></div>
                     <ul class="sidebar-menu">
                         <li><a href="<?= url('/employer/messages') ?>" class="sidebar-link workspace-nav-link" data-title="Tin nhắn trao đổi">
                             <span class="nav-avatar-box nav-avatar-messages">
@@ -544,7 +544,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         </a></li>
                     </ul>
 
-                    <div class="sidebar-heading" title="Tài khoản & doanh nghiệp"><span>Tài khoản & doanh nghiệp</span></div>
+                    <div class="sidebar-heading" title="Tài khoản và doanh nghiệp"><span>Tài khoản và doanh nghiệp</span></div>
                     <ul class="sidebar-menu">
                         <li><a href="<?= url('/employer/company-profile') ?>" class="sidebar-link workspace-nav-link" data-title="Thông tin doanh nghiệp">
                             <span class="nav-avatar-box nav-avatar-accounts">
@@ -562,7 +562,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                 <?php endif; ?>
             </div>
 
-            <!-- 3. ĐÁY THANH DỌC: PHIÊN BẢN & ĐĂNG XUẤT NHANH -->
+            <!-- 3. ĐÁY THANH DỌC: PHIÊN BẢN và ĐĂNG XUẤT NHANH -->
             <div class="sidebar-footer">
                 <span class="sidebar-version-text">JobLink Portal</span>
                 <a href="<?= url('/auth/logout') ?>" class="sidebar-logout-btn" title="Đăng xuất" data-title="Đăng xuất">
@@ -639,7 +639,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
         window.JOBY_JOBS_URL = '<?= url('/jobs') ?>';
 
         // ====================================================================
-        // GOOGLE CHROME MULTI-TAB WORKSPACE HUB (MÔ HÌNH TAB MẸ & TAB CON)
+        // GOOGLE CHROME MULTI-TAB WORKSPACE HUB (MÔ HÌNH TAB MẸ và TAB CON)
         // ====================================================================
         const MasterWorkspace = window.MasterWorkspace = {
             rootTabKey: 'root',
@@ -799,12 +799,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     const cleanUrl = window.location.pathname;
                     window.history.replaceState(null, '', cleanUrl);
 
-                    // Tìm sidebar tương ứng để lấy tiêu đề & icon
+                    // Tìm sidebar tương ứng để lấy tiêu đề và icon
                     let matchedTitle = 'Chức năng';
                     let matchedIcon = '';
 
                     if (initialOpenUrl.includes('/messages')) {
-                        matchedTitle = 'Tin nhắn & hỗ trợ';
+                        matchedTitle = 'Tin nhắn và hỗ trợ';
                         matchedIcon = '<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
                     } else if (initialOpenUrl.includes('/notifications')) {
                         matchedTitle = 'Tất cả thông báo';
@@ -848,9 +848,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     'trang chủ': 'Trang chủ',
                     'tất cả thông báo': 'Thông báo',
                     'thông báo hệ thống': 'Thông báo',
-                    'tin nhắn & hỗ trợ': 'Tin nhắn',
+                    'tin nhắn và hỗ trợ': 'Tin nhắn',
                     'tin nhắn trao đổi': 'Tin nhắn',
-                    'tin nhắn & phỏng vấn': 'Tin nhắn',
+                    'tin nhắn và phỏng vấn': 'Tin nhắn',
                     'đăng tin tuyển dụng': 'Đăng tin',
                     'quản lý tin tuyển dụng': 'Quản lý tin',
                     'tin tuyển dụng': 'Quản lý tin',
@@ -866,11 +866,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     'tạo hồ sơ mới': 'Tạo hồ sơ',
                     'việc làm đã lưu': 'Việc đã lưu',
                     'tìm việc làm': 'Tìm việc',
-                    'tìm việc & gợi ý ai': 'Tìm việc AI',
+                    'tìm việc và gợi ý ai': 'Tìm việc AI',
                     'tra cứu việc làm sàn': 'Tìm việc',
                     'đã ứng tuyển': 'Ứng tuyển',
                     'lịch phỏng vấn': 'Lịch hẹn',
-                    'lịch hẹn & phỏng vấn': 'Lịch hẹn',
+                    'lịch hẹn và phỏng vấn': 'Lịch hẹn',
                     'lịch hẹn phỏng vấn': 'Lịch hẹn',
                     'hợp đồng điện tử': 'Hợp đồng',
                     'hợp đồng của tôi': 'Hợp đồng',
@@ -887,7 +887,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     'kiểm duyệt đánh giá': 'Duyệt ĐG',
                     'đổi mật khẩu': 'Đổi mật khẩu',
                     'cài đặt tài khoản': 'Cài đặt',
-                    'hỗ trợ & cskh': 'CSKH'
+                    'hỗ trợ và cskh': 'CSKH'
                 };
 
                 if (map[lower]) return map[lower];

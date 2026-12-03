@@ -30,7 +30,7 @@ const AppCommon = {
             }, 4000);
         });
 
-        // Xử lý Dropdown người dùng & Dropdown icon Thông báo / Tin nhắn
+        // Xử lý Dropdown người dùng và Dropdown icon Thông báo / Tin nhắn
         const allDropdownContainers = document.querySelectorAll('.user-dropdown-container, .header-icon-container');
 
         allDropdownContainers.forEach(container => {

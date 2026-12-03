@@ -51,13 +51,13 @@ if (!is_array($branches)) $branches = [];
         </div>
     </div>
 
-    <!-- HỆ THỐNG TRỤ SỞ & CÁC CƠ sở / CHI NHÁNH KÈM GOOGLE MAPS -->
+    <!-- HỆ THỐNG TRỤ SỞ và CÁC CƠ sở / CHI NHÁNH KÈM GOOGLE MAPS -->
     <div class="card" style="margin-bottom: 2rem; background: #ffffff; border-left: 4px solid #0d9488;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
             <div>
                 <h2 style="font-size: 1.3rem; font-weight: 800; color: #0f172a; margin-bottom: 0.2rem; display: flex; align-items: center; gap: 0.5rem;">
                     <?= icon('location', '', 18) ?>
-                    <span>hệ thống Trụ sở & cơ sở Chi nhánh</span>
+                    <span>hệ thống Trụ sở và cơ sở Chi nhánh</span>
                     <span class="badge badge-slate" style="font-size: 0.8rem;"><?= 1 + count($branches) ?> địa điểm</span>
                 </h2>
                 <p style="font-size: 0.88rem; color: var(--slate-500); margin: 0;">
@@ -121,7 +121,7 @@ if (!is_array($branches)) $branches = [];
         </div>
     </div>
 
-    <!-- Layout 2 cột: Tin tuyển dụng & Đánh giá -->
+    <!-- Layout 2 cột: Tin tuyển dụng và Đánh giá -->
     <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 2rem; align-items: start;">
         <!-- Tin tuyển dụng đang mở -->
         <div>
@@ -183,10 +183,10 @@ if (!is_array($branches)) $branches = [];
             </div>
         </div>
 
-        <!-- Lịch sử đánh giá ca làm việc (Part-time & Thời vụ) -->
+        <!-- Lịch sử đánh giá ca làm việc (Part-time và Thời vụ) -->
         <div>
             <h2 class="section-title" style="font-size: 1.35rem; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                <span>đánh giá ca làm Việc (Part-time & thời vụ)</span>
+                <span>đánh giá ca làm Việc (Part-time và thời vụ)</span>
                 <span class="badge badge-slate" style="font-size: 0.8rem;"><?= count($reviews) ?> đánh giá</span>
             </h2>
             <p style="font-size: 0.85rem; color: var(--slate-500); margin: 0 0 1.25rem 0;">

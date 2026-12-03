@@ -38,7 +38,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
         <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a;">danh sách doanh nghiệp Ủy Quyền</h3>
         <a href="<?= url('/intermediary/settings') ?>" class="btn btn-outline btn-sm">
-            <?= icon('settings', '', 14) ?> Cài đặt hồ sơ & Ủy Quyền
+            <?= icon('settings', '', 14) ?> Cài đặt hồ sơ và Ủy Quyền
         </a>
     </div>
 

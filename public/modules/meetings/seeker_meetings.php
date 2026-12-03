@@ -7,7 +7,7 @@ ob_start();
 <link rel="stylesheet" href="<?= asset('css/meetings/meetings.css?v=' . (file_exists(__DIR__ . '/../../css/meetings/meetings.css') ? filemtime(__DIR__ . '/../../css/meetings/meetings.css') : time())) ?>">
 
 <div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Lịch phỏng vấn & cuộc hẹn</h1>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Lịch phỏng vấn và cuộc hẹn</h1>
     <p style="color: var(--slate-500); font-size: 0.95rem;">Danh sách lịch hẹn trao đổi trực tiếp hoặc online, cẩm nang chuẩn bị và thời gian phản hồi kết quả từ các Nhà tuyển dụng</p>
 </div>
 
@@ -69,7 +69,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
 </div>
 
 <!-- ========================================================================= -->
-<!-- THÔNG BÁO PHỎNG VẤN THÀNH CÔNG & NGÀY ĐẦU TIÊN ĐI LÀM (FIRST DAY NOTICE)  -->
+<!-- THÔNG BÁO PHỎNG VẤN THÀNH CÔNG và NGÀY ĐẦU TIÊN ĐI LÀM (FIRST DAY NOTICE)  -->
 <!-- ========================================================================= -->
 <?php if (!empty($acceptedMeetings)): ?>
     <div style="display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 2rem;">
@@ -116,12 +116,12 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                 <div style="background: #ffffff; border-radius: 12px; padding: 1.25rem; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);">
                     <h4 style="margin: 0 0 0.85rem 0; font-size: 0.95rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 0.45rem;">
                         <span style="color: #0284c7; display: inline-flex; align-items: center;"><?= icon('calendar', '', 16) ?></span>
-                        <span>Thông báo ngày làm việc đầu tiên & hành trang chuẩn bị</span>
+                        <span>Thông báo ngày làm việc đầu tiên và hành trang chuẩn bị</span>
                     </h4>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem; font-size: 0.88rem; margin-bottom: 0.85rem; padding-bottom: 0.85rem; border-bottom: 1px dashed #cbd5e1;">
                         <div>
-                            <span style="color: #64748b; font-size: 0.8rem; display: flex; align-items: center; gap: 0.25rem;"><?= icon('calendar', '', 13) ?> Ngày & giờ bắt đầu:</span>
+                            <span style="color: #64748b; font-size: 0.8rem; display: flex; align-items: center; gap: 0.25rem;"><?= icon('calendar', '', 13) ?> Ngày và giờ bắt đầu:</span>
                             <strong style="color: #0f172a; font-size: 0.98rem; display: block; margin-top: 0.15rem;">
                                 <?= !empty($onb['start_date']) ? date('d/m/Y', strtotime($onb['start_date'])) : 'Theo trao đổi trực tiếp' ?>
                             </strong>
@@ -149,12 +149,12 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                         </div>
                     </div>
 
-                    <!-- CHECKLIST HỒ sơ & NOTE DẶN DÒ (ẨN MẶC ĐỊNH - BẤM XEM THÊM ĐỂ mở) -->
+                    <!-- CHECKLIST HỒ sơ và NOTE DẶN DÒ (ẨN MẶC ĐỊNH - BẤM XEM THÊM ĐỂ mở) -->
                     <?php
                         $chk = !empty($onb['checklist']) ? $onb['checklist'] : [
-                            'Căn cước công dân (CCCD / VNeID) bản gốc & 01 bản photo',
-                            'Hồ sơ cá nhân trên JobLink & giấy khám sức khỏe (trong 6 tháng)',
-                            '02 ảnh thẻ 3x4 làm thẻ nhân viên & thủ tục công ty',
+                            'Căn cước công dân (CCCD / VNeID) bản gốc và 01 bản photo',
+                            'Hồ sơ cá nhân trên JobLink và giấy khám sức khỏe (trong 6 tháng)',
+                            '02 ảnh thẻ 3x4 làm thẻ nhân viên và thủ tục công ty',
                             'Thông tin số tài khoản ngân hàng chính chủ để nhận lương',
                             'Trang phục: Quần dài lịch sự, áo có cổ, giày bít mũi'
                         ];
@@ -171,7 +171,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                              title="Bấm để xem chi tiết danh sách giấy tờ cần chuẩn bị">
                             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                                 <span style="color: #0284c7; display: inline-flex; align-items: center;"><?= icon('file_text', '', 15) ?></span>
-                                <strong style="color: #0f172a; font-size: 0.88rem;">Giấy tờ & trang phục cần chuẩn bị:</strong>
+                                <strong style="color: #0f172a; font-size: 0.88rem;">Giấy tờ và trang phục cần chuẩn bị:</strong>
                                 <span style="font-size: 0.75rem; background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); color: #0369a1; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 9999px; border: 1px solid #bfdbfe;">
                                     <?= $chkCount ?> mục
                                 </span>
@@ -213,11 +213,11 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
         <table class="table">
             <thead>
                 <tr>
-                    <th>Vị trí & NTD</th>
-                    <th>Thời gian & Khoảng ngày</th>
+                    <th>Vị trí và NTD</th>
+                    <th>Thời gian và Khoảng ngày</th>
                     <th>Chuẩn bị trước buổi PV</th>
-                    <th>Hình thức & Địa điểm</th>
-                    <th>Tiến độ & Kết quả</th>
+                    <th>Hình thức và Địa điểm</th>
+                    <th>Tiến độ và Kết quả</th>
                     <th>Thao tác</th>
                 </tr>
             </thead>
@@ -484,14 +484,14 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                     <strong style="color: #0f172a;" id="sobModalWorkplace"></strong>
                 </div>
                 <div style="grid-column: 1 / -1;">
-                    <span style="color: #64748b; font-size: 0.8rem; display: flex; align-items: center; gap: 0.25rem;"><?= icon('user', '', 12) ?> Người tiếp đón & Liên hệ:</span>
+                    <span style="color: #64748b; font-size: 0.8rem; display: flex; align-items: center; gap: 0.25rem;"><?= icon('user', '', 12) ?> Người tiếp đón và Liên hệ:</span>
                     <strong style="color: #0f172a;" id="sobModalContact"></strong>
                 </div>
             </div>
 
             <div>
                 <strong style="color: #0f172a; font-size: 0.9rem; display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.45rem;">
-                    <?= icon('file_text', '', 14) ?> Danh sách hồ sơ & trang phục cần mang theo:
+                    <?= icon('file_text', '', 14) ?> Danh sách hồ sơ và trang phục cần mang theo:
                 </strong>
                 <div id="sobModalChecklist" style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem;">
                 </div>
@@ -504,7 +504,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
             <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
                 <button type="button" class="btn btn-outline" onclick="document.getElementById('seekerOnboardingModal').style.display='none'">Đóng</button>
                 <button type="button" class="btn btn-success" style="font-weight: 700; background: #059669; border-color: #059669;" onclick="alert('Chúc mừng bạn! Chúc bạn có một khởi đầu công việc thật thuận lợi và thành công!'); document.getElementById('seekerOnboardingModal').style.display='none';">
-                    Tôi đã nắm rõ & Sẵn sàng đi làm
+                    Tôi đã nắm rõ và Sẵn sàng đi làm
                 </button>
             </div>
         </div>
@@ -599,9 +599,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (!checklist || checklist.length === 0) {
                 checklist = [
-                    'Căn cước công dân (CCCD / VNeID) bản gốc & 01 bản photo',
-                    'Hồ sơ cá nhân trên JobLink & giấy khám sức khỏe (trong 6 tháng)',
-                    '02 ảnh thẻ 3x4 làm thẻ nhân viên & thủ tục công ty',
+                    'Căn cước công dân (CCCD / VNeID) bản gốc và 01 bản photo',
+                    'Hồ sơ cá nhân trên JobLink và giấy khám sức khỏe (trong 6 tháng)',
+                    '02 ảnh thẻ 3x4 làm thẻ nhân viên và thủ tục công ty',
                     'Thông tin số tài khoản ngân hàng chính chủ để nhận lương',
                     'Trang phục: Quần dài lịch sự, áo có cổ, giày bít mũi'
                 ];

@@ -12,7 +12,7 @@ class EmployerCriteria {
         return [
             [
                 'key' => 'skills',
-                'name' => 'Kỹ năng chuyên môn & Vị trí ứng tuyển',
+                'name' => 'Kỹ năng chuyên môn và Vị trí ứng tuyển',
                 'desc' => 'Đối chiếu kỹ năng, chuyên môn và chức danh công việc',
                 'is_custom' => 0,
                 'order' => 1
@@ -40,21 +40,21 @@ class EmployerCriteria {
             ],
             [
                 'key' => 'education',
-                'name' => 'Trình độ học vấn & Bằng cấp',
+                'name' => 'Trình độ học vấn và Bằng cấp',
                 'desc' => 'Đạt chuẩn cấp học vấn tối thiểu doanh nghiệp đề ra',
                 'is_custom' => 0,
                 'order' => 5
             ],
             [
                 'key' => 'location',
-                'name' => 'Địa điểm làm việc & Khoảng cách gần',
+                'name' => 'Địa điểm làm việc và Khoảng cách gần',
                 'desc' => 'Thuận tiện di chuyển, gần nơi làm việc của doanh nghiệp',
                 'is_custom' => 0,
                 'order' => 6
             ],
             [
                 'key' => 'employment',
-                'name' => 'Hình thức làm việc & Thu nhập kỳ vọng',
+                'name' => 'Hình thức làm việc và Thu nhập kỳ vọng',
                 'desc' => 'Khớp hình thức toàn thời gian / bán thời gian và mức lương',
                 'is_custom' => 0,
                 'order' => 7
@@ -75,7 +75,7 @@ class EmployerCriteria {
             ],
             [
                 'key' => 'communication',
-                'name' => 'Kỹ năng giao tiếp & Thái độ làm việc',
+                'name' => 'Kỹ năng giao tiếp và Thái độ làm việc',
                 'desc' => 'Nhanh nhẹn, nhiệt tình, trung thực, có tinh thần trách nhiệm',
                 'is_custom' => 0,
                 'order' => 10

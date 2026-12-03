@@ -1,5 +1,5 @@
 <?php
-// modules/messages/MessageController.php - Quản lý khung chat trao đổi 2 chiều & tin nhắn
+// modules/messages/MessageController.php - Quản lý khung chat trao đổi 2 chiều và tin nhắn
 
 require_once __DIR__ . '/../../../helpers/functions.php';
 require_once __DIR__ . '/../../../config/Database.php';
@@ -37,7 +37,8 @@ class MessageController {
             $thread = Message::getThread($myAccountId, (int)$partnerId);
         }
 
-        $pageTitle = 'Tin nhắn & Trao đổi nhà tuyển dụng - JobLink';
+        $accounts = UserAccount::all();
+        $pageTitle = 'Tin nhắn và Trao đổi nhà tuyển dụng - JobLink';
         $layoutFile = __DIR__ . '/../layouts/user_layout.php';
         require_once __DIR__ . '/chat_messenger.php';
     }
@@ -118,7 +119,7 @@ class MessageController {
                     'partner_avatar' => $activePartner['avatar_url'] ?? '',
                     'seeker_id' => $activePartner['seeker_id'] ?? $seekerId,
                     'employer_id' => $activePartner['employer_id'] ?? null,
-                    'last_message' => 'Bắt đầu cuộc trò chuyện & hẹn lịch...',
+                    'last_message' => 'Bắt đầu cuộc trò chuyện và hẹn lịch...',
                     'last_message_time' => null,
                     'unread_count' => 0
                 ]);
@@ -163,13 +164,14 @@ class MessageController {
             }
         }
 
-        $pageTitle = 'Tin nhắn trao đổi Người lao động & Chốt lịch - JobLink';
+        $accounts = UserAccount::all();
+        $pageTitle = 'Tin nhắn trao đổi Người lao động và Chốt lịch - JobLink';
         $layoutFile = __DIR__ . '/../layouts/user_layout.php';
         require_once __DIR__ . '/chat_messenger.php';
     }
 
     /**
-     * Khung chat trao đổi phía Admin & CSKH (Admin)
+     * Khung chat trao đổi phía Admin và CSKH (Admin)
      */
     public function adminMessages() {
         $user = AuthController::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
@@ -197,7 +199,7 @@ class MessageController {
         }
 
         $accounts = UserAccount::all();
-        $pageTitle = 'Tin nhắn & hỗ trợ Người dùng - JobLink Admin';
+        $pageTitle = 'Tin nhắn và hỗ trợ Người dùng - JobLink Admin';
         $layoutFile = __DIR__ . '/../layouts/admin_layout.php';
         require_once __DIR__ . '/chat_messenger.php';
     }

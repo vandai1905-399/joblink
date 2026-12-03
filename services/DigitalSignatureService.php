@@ -1,7 +1,7 @@
 <?php
 /**
  * services/DigitalSignatureService.php
- * Dịch vụ Chứng thực & chữ ký số Điện tử chuẩn pháp lý (JobLink Digital signature service)
+ * Dịch vụ Chứng thực và chữ ký số Điện tử chuẩn pháp lý (JobLink Digital signature service)
  * Hỗ trợ thẩm định chứng thư số PKI / X.509, ký số hợp đồng, kiểm tra toàn vẹn SHA-256
  */
 

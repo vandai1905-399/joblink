@@ -1,6 +1,6 @@
 /**
  * public/js/jobs/geo_search.js
- * Xử lý Định vị GPS Tự động, Gợi ý Địa danh Google Maps & Quét việc làm Theo bán kính (JobLink Geo)
+ * Xử lý Định vị GPS Tự động, Gợi ý Địa danh Google Maps và Quét việc làm Theo bán kính (JobLink Geo)
  */
 
 (function() {
@@ -156,7 +156,7 @@
             }
 
             function renderSuggestions(locations) {
-                let html = '<div style="padding:0.4rem 0.6rem; font-size:0.75rem; color:#64748b; font-weight:700; border-bottom:1px solid #f1f5f9; background:#f8fafc; display:flex; align-items:center; gap:4px;"><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> GỢI Ý ĐỊA DANH & KCN TRỌNG ĐIỂM</div>';
+                let html = '<div style="padding:0.4rem 0.6rem; font-size:0.75rem; color:#64748b; font-weight:700; border-bottom:1px solid #f1f5f9; background:#f8fafc; display:flex; align-items:center; gap:4px;"><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> GỢI Ý ĐỊA DANH và KCN TRỌNG ĐIỂM</div>';
 
                 locations.forEach(loc => {
                     html += `

@@ -7,7 +7,7 @@ $scoreLevel = $trustScore >= 80 ? 'Rất uy tín (Xuất sắc)' : ($trustScore 
 
 <div style="margin-bottom: 2rem;">
     <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
-        <?= icon('shield_check', 'text-primary', 26) ?> Thiết lập Tài khoản & Điểm uy tín Người lao động
+        <?= icon('shield_check', 'text-primary', 26) ?> Thiết lập Tài khoản và Điểm uy tín Người lao động
     </h1>
     <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
         Quản lý điểm uy tín (Trust score), bản cam kết tuân thủ quy chế phỏng vấn và cài đặt thông báo việc làm qua Gmail.
@@ -17,20 +17,20 @@ $scoreLevel = $trustScore >= 80 ? 'Rất uy tín (Xuất sắc)' : ($trustScore 
 <!-- TAB NAVIGATION -->
 <div style="display: flex; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 1.75rem;">
     <a href="?tab=trust" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'trust' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'trust' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'trust' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('award', '', 16) ?> <span>1. Điểm uy tín & Cam kết (<?= $trustScore ?>/100)</span>
+        <?= icon('award', '', 16) ?> <span>1. Điểm uy tín và Cam kết (<?= $trustScore ?>/100)</span>
     </a>
     <a href="?tab=mail" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'mail' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'mail' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'mail' ? '#0d9488' : '#64748b' ?>;">
         <?= icon('mail', '', 16) ?> <span>2. Thông báo việc làm qua Gmail</span>
     </a>
     <a href="?tab=privacy" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'privacy' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'privacy' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'privacy' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('lock', '', 16) ?> <span>3. Quyền riêng tư & Bảo mật</span>
+        <?= icon('lock', '', 16) ?> <span>3. Quyền riêng tư và Bảo mật</span>
     </a>
     <a href="?tab=history" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'history' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'history' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'history' ? '#0d9488' : '#64748b' ?>;">
         <?= icon('clock', '', 16) ?> <span>4. lịch sử Thay đổi (<?= count($historyLogs ?? []) ?>)</span>
     </a>
 </div>
 
-<!-- TAB 1: TRUST SCORE & CAM KẾT RÀNG BUỘC -->
+<!-- TAB 1: TRUST SCORE và CAM KẾT RÀNG BUỘC -->
 <?php if ($activeTab === 'trust'): ?>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start;">
         <!-- THẺ ĐIỂM UY TÍN HIỆN TẠI -->
@@ -69,7 +69,7 @@ $scoreLevel = $trustScore >= 80 ? 'Rất uy tín (Xuất sắc)' : ($trustScore 
             </div>
         </div>
 
-        <!-- BẢN CAM KẾT & XÁC THỰC CCCD -->
+        <!-- BẢN CAM KẾT và XÁC THỰC CCCD -->
         <div class="card">
             <div style="margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
                 <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a;">Bản cam kết điện tử người lao động</h3>
@@ -110,7 +110,7 @@ $scoreLevel = $trustScore >= 80 ? 'Rất uy tín (Xuất sắc)' : ($trustScore 
 <?php elseif ($activeTab === 'mail'): ?>
     <!-- TAB 2: THÔNG BÁO GMAIL -->
     <div class="card" style="max-width: 760px;">
-        <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; color: #0f172a;">Cài đặt thông báo việc làm & tin nhắn về Gmail</h3>
+        <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; color: #0f172a;">Cài đặt thông báo việc làm và tin nhắn về Gmail</h3>
         <p style="color: #64748b; font-size: 0.88rem; line-height: 1.6; margin-bottom: 1.5rem;">
             Hệ thống sẽ gửi email tự động tới hòm thư: <strong><?= htmlspecialchars($seeker['email'] ?? $_SESSION['user']['email'] ?? 'Gmail của bạn') ?></strong>.
         </p>
@@ -150,7 +150,7 @@ $scoreLevel = $trustScore >= 80 ? 'Rất uy tín (Xuất sắc)' : ($trustScore 
 <?php else: ?>
     <!-- TAB 3: QUYỀN RIÊNG TƯ -->
     <div class="card" style="max-width: 760px;">
-        <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; color: #0f172a;">Quyền riêng tư & Hiển thị hồ sơ</h3>
+        <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; color: #0f172a;">Quyền riêng tư và Hiển thị hồ sơ</h3>
         <div style="display: flex; flex-direction: column; gap: 1rem;">
             <label style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;">
                 <input type="checkbox" checked style="width: 18px; height: 18px;">

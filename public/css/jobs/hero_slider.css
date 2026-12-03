@@ -155,7 +155,7 @@
     background: rgba(255, 255, 255, 0.22);
 }
 
-/* Tiêu đề & Phụ đề */
+/* Tiêu đề và Phụ đề */
 .hero-slide-title {
     font-size: 2.35rem;
     font-weight: 800;
@@ -249,7 +249,7 @@
     box-shadow: 0 16px 35px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
 
-/* ==================== ĐIỀU HƯỚNG SLIDER (CONTROLS & DOTS) ==================== */
+/* ==================== ĐIỀU HƯỚNG SLIDER (CONTROLS và DOTS) ==================== */
 .hero-slider-nav {
     position: absolute;
     top: 45%;

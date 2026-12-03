@@ -77,10 +77,10 @@
 }
 
 /* ==========================================================================
-   TÍNH NĂNG LƯU MẬT KHẨU & TƯƠNG TÁC FORM
+   TÍNH NĂNG LƯU MẬT KHẨU và TƯƠNG TÁC FORM
    ========================================================================== */
 
-/* Wrapper ô nhập mật khẩu & nút ẩn/hiện */
+/* Wrapper ô nhập mật khẩu và nút ẩn/hiện */
 .password-input-wrapper {
     position: relative;
     display: flex;

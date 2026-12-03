@@ -12,7 +12,7 @@ class JobPostController {
     /**
      * Trang chủ:
      * - Nếu ĐÃ ĐĂNG NHẬP: Tự động chuyển hướng về trang Dashboard riêng biệt cho từng role.
-     * - Nếu CHƯA ĐĂNG NHẬP (Khách): Hiển thị Cổng thông tin chung & Giới thiệu nền tảng JobLink.
+     * - Nếu CHƯA ĐĂNG NHẬP (Khách): Hiển thị Cổng thông tin chung và Giới thiệu nền tảng JobLink.
      */
     public function index() {
         // Tự động chuyển hướng về dashboard nếu đã đăng nhập và không yêu cầu xem cổng thông tin công khai
@@ -40,7 +40,7 @@ class JobPostController {
             }
         }
 
-        // CỔNG THÔNG TIN CHUNG DÀNH CHO KHÁCH & NGƯỜI DÙNG TRANG CHỦ
+        // CỔNG THÔNG TIN CHUNG DÀNH CHO KHÁCH và NGƯỜI DÙNG TRANG CHỦ
         $jobs = JobPost::allApproved();
         $employers = UserEmployer::all();
 
@@ -54,7 +54,7 @@ class JobPostController {
             }
         }
         if (empty($recommendedJobs) && !empty($jobs)) {
-            // Khách vãng lai: Ưu tiên các việc làm đã xác thực chữ ký số & mới nhất
+            // Khách vãng lai: Ưu tiên các việc làm đã xác thực chữ ký số và mới nhất
             $recommendedJobs = array_slice($jobs, 0, 6);
         }
 
@@ -78,12 +78,12 @@ class JobPostController {
             }
         }
 
-        $pageTitle = 'JobLink - Cổng thông tin & Nền tảng kết nối việc làm Linh hoạt';
+        $pageTitle = 'JobLink - Cổng thông tin và Nền tảng kết nối việc làm Linh hoạt';
         require __DIR__ . '/home.php';
     }
 
     /**
-     * Tìm kiếm / Lọc việc làm (Hỗ trợ Định vị GPS, Bán kính khoảng cách & AI Matching)
+     * Tìm kiếm / Lọc việc làm (Hỗ trợ Định vị GPS, Bán kính khoảng cách và AI Matching)
      */
     public function search() {
         $keyword = trim($_GET['keyword'] ?? $_GET['q'] ?? '');
@@ -122,7 +122,7 @@ class JobPostController {
         }
 
         // Nếu người dùng KHÔNG chỉ định địa điểm tìm kiếm và chưa có tọa độ GPS,
-        // lấy tọa độ nhà của Seeker làm điểm tham chiếu khoảng cách (để hiển thị "Cách bạn X km" & xếp hạng AI)
+        // lấy tọa độ nhà của Seeker làm điểm tham chiếu khoảng cách (để hiển thị "Cách bạn X km" và xếp hạng AI)
         $seekerHomeLocation = '';
         if (!$hasCoordinates && $currentSeeker) {
             $userLoc = $currentSeeker['preferred_location'] ?: $currentSeeker['address'];
@@ -210,7 +210,7 @@ class JobPostController {
             unset($j);
         }
 
-        // Sắp xếp kết quả (Mặc định tự động phân tích & ưu tiên việc làm phù hợp AI cao nhất lên đầu)
+        // Sắp xếp kết quả (Mặc định tự động phân tích và ưu tiên việc làm phù hợp AI cao nhất lên đầu)
         if ($sortBy === 'salary_desc') {
             usort($jobs, function($a, $b) {
                 return ($b['salary_amount'] ?? 0) <=> ($a['salary_amount'] ?? 0);
@@ -250,7 +250,7 @@ class JobPostController {
     }
 
     /**
-     * API Phân tích & Đề xuất mức lương phổ biến dựa trên CSDL và hệ số tiêu chí động
+     * API Phân tích và Đề xuất mức lương phổ biến dựa trên CSDL và hệ số tiêu chí động
      */
     public function apiSalaryBenchmark() {
         header('Content-Type: application/json; charset=UTF-8');
@@ -263,7 +263,7 @@ class JobPostController {
         $expReq = trim($_REQUEST['experience_required'] ?? '');
         $eduLevel = trim($_REQUEST['education_level'] ?? '');
 
-        // Bổ sung kinh nghiệm & học vấn vào phân tích tiêu chí nếu có
+        // Bổ sung kinh nghiệm và học vấn vào phân tích tiêu chí nếu có
         $expMap = [
             'none' => 'không yêu cầu kinh nghiệm, chưa có kinh nghiệm',
             'under_1_year' => 'kinh nghiệm dưới 1 năm',
@@ -428,7 +428,7 @@ class JobPostController {
     }
 
     /**
-     * Quản lý người lao động riêng cho từng tin tuyển dụng & Danh sách AI đề xuất người lao động phù hợp
+     * Quản lý người lao động riêng cho từng tin tuyển dụng và Danh sách AI đề xuất người lao động phù hợp
      */
     public function manageJobCandidates($jobPostId) {
         $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
@@ -732,7 +732,7 @@ class JobPostController {
     }
 
     /**
-     * API Gợi ý danh sách địa danh & KCN trọng điểm cho Autocomplete tìm kiếm
+     * API Gợi ý danh sách địa danh và KCN trọng điểm cho Autocomplete tìm kiếm
      */
     public function apiSuggestLocations() {
         header('Content-Type: application/json; charset=utf-8');

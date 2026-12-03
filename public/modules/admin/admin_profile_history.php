@@ -18,12 +18,12 @@ $totalSelfChanges = (int)$db->query("SELECT COUNT(*) FROM profile_change_logs WH
 ?>
 
 <!-- ========================================================================= -->
-<!-- 1. HEADER & GIỚI THIỆU NHẬT KÝ THAY ĐỔI HỒ sơ                             -->
+<!-- 1. HEADER và GIỚI THIỆU NHẬT KÝ THAY ĐỔI HỒ sơ                             -->
 <!-- ========================================================================= -->
 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem;">
     <div>
         <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
-            <?= icon('clock', 'text-primary', 26) ?> Nhật ký Thay đổi thông tin hồ sơ (Audit trail)
+            <?= icon('clock', 'text-primary', 26) ?> Nhật ký Thay đổi thông tin
         </h1>
         <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
             Lưu vết tự động 100% mọi chỉnh sửa thông tin của Người lao động và Nhà tuyển dụng (tự cập nhật hoặc do Quản trị viên can thiệp).
@@ -49,7 +49,7 @@ $totalSelfChanges = (int)$db->query("SELECT COUNT(*) FROM profile_change_logs WH
     </div>
 
     <div class="card" style="padding: 1.15rem; border-left: 4px solid #0284c7;">
-        <div style="font-size: 0.82rem; color: #64748b; font-weight: 600;">hồ sơ Người lao động</div>
+        <div style="font-size: 0.82rem; color: #64748b; font-weight: 600;">Hồ sơ người lao động</div>
         <div style="font-size: 1.75rem; font-weight: 800; color: #0284c7; margin-top: 0.2rem;">
             <?= number_format($totalSeeker) ?>
         </div>
@@ -57,7 +57,7 @@ $totalSelfChanges = (int)$db->query("SELECT COUNT(*) FROM profile_change_logs WH
     </div>
 
     <div class="card" style="padding: 1.15rem; border-left: 4px solid #b45309;">
-        <div style="font-size: 0.82rem; color: #64748b; font-weight: 600;">hồ sơ Nhà tuyển dụng</div>
+        <div style="font-size: 0.82rem; color: #64748b; font-weight: 600;">Hồ sơ nhà tuyển dụng</div>
         <div style="font-size: 1.75rem; font-weight: 800; color: #b45309; margin-top: 0.2rem;">
             <?= number_format($totalEmployer) ?>
         </div>
@@ -65,7 +65,7 @@ $totalSelfChanges = (int)$db->query("SELECT COUNT(*) FROM profile_change_logs WH
     </div>
 
     <div class="card" style="padding: 1.15rem; border-left: 4px solid #dc2626;">
-        <div style="font-size: 0.82rem; color: #64748b; font-weight: 600;">Quản trị viên Can thiệp sửa</div>
+        <div style="font-size: 0.82rem; color: #64748b; font-weight: 600;">Quản trị viên can thiệp sửa</div>
         <div style="font-size: 1.75rem; font-weight: 800; color: #dc2626; margin-top: 0.2rem;">
             <?= number_format($totalAdminChanges) ?>
         </div>
@@ -122,7 +122,7 @@ $totalSelfChanges = (int)$db->query("SELECT COUNT(*) FROM profile_change_logs WH
 <div class="card" style="padding: 0; overflow: hidden; border-radius: 12px;">
     <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
         <h3 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin: 0;">
-            danh sách lịch sử Thay đổi (<?= number_format($totalLogs) ?> bản ghi)
+            Danh sách lịch sử thay đổi (<?= number_format($totalLogs) ?> bản ghi)
         </h3>
         <span style="font-size: 0.82rem; color: #64748b;">Trang <?= $currentPage ?> / <?= max(1, $totalPages) ?></span>
     </div>
@@ -140,10 +140,10 @@ $totalSelfChanges = (int)$db->query("SELECT COUNT(*) FROM profile_change_logs WH
                     <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1; color: #334155; text-align: left;">
                         <th style="padding: 0.75rem 1rem; width: 80px;">Mã log</th>
                         <th style="padding: 0.75rem 1rem; width: 150px;">Thời gian</th>
-                        <th style="padding: 0.75rem 1rem; width: 220px;">hồ sơ Được sửa</th>
+                        <th style="padding: 0.75rem 1rem; width: 220px;">Hồ sơ được sửa</th>
                         <th style="padding: 0.75rem 1rem; width: 170px;">Trường thay đổi</th>
-                        <th style="padding: 0.75rem 1rem;">Nội dung Cũ</th>
-                        <th style="padding: 0.75rem 1rem;">Nội dung Mới</th>
+                        <th style="padding: 0.75rem 1rem;">Nội dung cũ</th>
+                        <th style="padding: 0.75rem 1rem;">Nội dung mới</th>
                         <th style="padding: 0.75rem 1rem; width: 220px;">Người thay đổi</th>
                     </tr>
                 </thead>

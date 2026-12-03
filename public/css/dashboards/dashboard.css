@@ -353,6 +353,10 @@
     flex-shrink: 0;
 }
 
+.broadcast-action-card {
+    min-width: 210px;
+}
+
 .action-btn-card:hover .action-icon {
     background: #f0fdfa;
     color: #0d9488;
@@ -476,7 +480,7 @@
 }
 
 /* ==========================================================================
-   5. DISTRIBUTION & ANALYTICS WIDGETS
+   5. DISTRIBUTION và ANALYTICS WIDGETS
    ========================================================================== */
 .admin-analytics-grid {
     display: grid;
@@ -540,7 +544,7 @@
 }
 
 /* ==========================================================================
-   PENDING TASKS ALERT BAR & MODAL
+   PENDING TASKS ALERT BAR và MODAL
    ========================================================================== */
 .admin-pending-alert-bar {
     background: #fffbeb;

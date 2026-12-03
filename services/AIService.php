@@ -1,7 +1,7 @@
 <?php
 /**
  * services/AIService.php
- * Hệ thống AI Đề xuất việc làm & Khớp nối người lao động Thông minh (JobLink AI Matching engine)
+ * Hệ thống AI Đề xuất việc làm và Khớp nối người lao động Thông minh (JobLink AI Matching engine)
  * Tích hợp Trực tiếp Google Gemini AI API (Gemini 1.5 Flash / 2.0 Flash) kết hợp Hybrid fallback
  */
 
@@ -22,10 +22,10 @@ class AIService {
     private static $cachedFits = [];
 
     // Trọng số các yếu tố đánh giá độ tương thích (Local engine)
-    private const WEIGHT_SKILLS     = 0.40; // 40% Kỹ năng & Chức danh chuyên môn
-    private const WEIGHT_LOCATION   = 0.20; // 20% Vị trí địa lý & Khoảng cách di chuyển
-    private const WEIGHT_EMPLOYMENT = 0.20; // 20% Hình thức làm việc & Mức lương
-    private const WEIGHT_EXPERIENCE = 0.20; // 20% Kinh nghiệm & Uy tín đánh giá
+    private const WEIGHT_SKILLS     = 0.40; // 40% Kỹ năng và Chức danh chuyên môn
+    private const WEIGHT_LOCATION   = 0.20; // 20% Vị trí địa lý và Khoảng cách di chuyển
+    private const WEIGHT_EMPLOYMENT = 0.20; // 20% Hình thức làm việc và Mức lương
+    private const WEIGHT_EXPERIENCE = 0.20; // 20% Kinh nghiệm và Uy tín đánh giá
 
     public static function formatSalarySafe($amount, $employmentType = 'full_time') {
         if (function_exists('formatSalary')) {
@@ -154,7 +154,7 @@ class AIService {
                 'success' => true,
                 'latency' => max(1, $latency),
                 'latency_ms' => max(1, $latency),
-                'model' => 'joblink-local-v1.0 (Embedded rule & Semantic engine)',
+                'model' => 'joblink-local-v1.0 (Embedded rule và Semantic engine)',
                 'provider' => 'JobLink Local AI Engine',
                 'reply' => 'JobLink Local AI Engine OK: Hệ thống hoạt động độc lập nội bộ, đối soát ứng viên và chatbot siêu tốc không cần API Key ngoài!',
                 'message' => 'JobLink Local AI Engine đang hoạt động xuất sắc! Động cơ nội bộ đã sẵn sàng 100% cho toàn bộ hệ thống.'
@@ -525,15 +525,15 @@ THÔNG TIN NGƯỜI LAO ĐỘNG:
 - Hình thức làm việc mong muốn: " . ($seeker['preferred_employment_type'] ?? 'Toàn thời gian') . "
 - Lương kỳ vọng: " . formatMoney($seeker['expected_salary'] ?? 0) . "
 
-THÔNG TIN & TIÊU CHÍ CỦA NHÀ TUYỂN DỤNG:
+THÔNG TIN và TIÊU CHÍ CỦA NHÀ TUYỂN DỤNG:
 - Vị trí tuyển dụng: " . ($job['job_title'] ?? '') . "
 - Mức lương: " . formatMoney($job['salary_amount'] ?? 0) . " (" . ($job['employment_type'] ?? 'full_time') . ")
 - Yêu cầu công việc: " . ($job['job_requirements'] ?? 'Không có') . "
-- Mô tả & Yêu cầu thêm: " . ($job['additional_requirements'] ?? '') . "
+- Mô tả và Yêu cầu thêm: " . ($job['additional_requirements'] ?? '') . "
 {$criteriaText}
 KẾT QUẢ ĐÁNH GIÁ TIÊU CHÍ RIÊNG CỦA DOANH NGHIỆP:
 - Điểm tương thích cơ sở: {$baseScore}%
-- Phân rã điểm: Kỹ năng: {$breakdown['skills']}/100, Kinh nghiệm: " . ($breakdown['experience'] ?? 80) . "/100, Học vấn: " . ($breakdown['education'] ?? 80) . "/100, Vị trí: {$breakdown['location']}/100, Hình thức & Lương: {$breakdown['employment']}/100.
+- Phân rã điểm: Kỹ năng: {$breakdown['skills']}/100, Kinh nghiệm: " . ($breakdown['experience'] ?? 80) . "/100, Học vấn: " . ($breakdown['education'] ?? 80) . "/100, Vị trí: {$breakdown['location']}/100, Hình thức và Lương: {$breakdown['employment']}/100.
 
 HƯỚNG DẪN ĐỒNG BỘ:
 Hãy sử dụng điểm cơ sở {$baseScore}% này làm mốc chuẩn để điểm số hiển thị trên thẻ ngoài danh sách và bảng phân tích chi tiết này hoàn toàn đồng nhất. Hãy đưa ra score là {$baseScore} (hoặc điều chỉnh tối đa +/- 2% nếu phân tích ngữ nghĩa hồ sơ người lao động có điểm khác biệt đặc biệt). Tập trung đưa ra phân tích lý do, điểm mạnh, điểm yếu và lời khuyên phỏng vấn sâu sắc dựa trên các tiêu chí cụ thể của nhà tuyển dụng.
@@ -653,8 +653,8 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
     }
 
     /**
-     * AI Đề xuất Khung giờ phỏng vấn Rảnh & Tránh trùng lịch tuyệt đối (2 Chiều)
-     * Phân tích lịch hẹn candidate_meetings của cả Nhà tuyển dụng & Người lao động
+     * AI Đề xuất Khung giờ phỏng vấn Rảnh và Tránh trùng lịch tuyệt đối (2 Chiều)
+     * Phân tích lịch hẹn candidate_meetings của cả Nhà tuyển dụng và Người lao động
      */
     public static function suggestInterviewTimeSlots($employerId, $seekerId, $daysAhead = 6) {
         $db = Database::getConnection();
@@ -796,7 +796,7 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
     }
 
     /**
-     * AI đánh giá & Gợi Ý Tối Ưu hồ sơ Người lao động (Profile optimizer)
+     * AI đánh giá và Gợi Ý Tối Ưu hồ sơ Người lao động (Profile optimizer)
      * @param array $seeker
      * @return array
      * Gợi ý tối ưu hồ sơ cho Người lao động
@@ -841,7 +841,7 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
             $suggestions[] = "Chưa có kỹ năng chuyên môn. Hãy thêm các kỹ năng nổi bật (ví dụ: Tin học, Giao tiếp, Tiếng Anh, Bán hàng...).";
         }
 
-        // Vị trí mong muốn & Trình độ học vấn
+        // Vị trí mong muốn và Trình độ học vấn
         if (!empty($seeker['desired_position'])) {
             $score += 15;
             $strengths[] = "Đã xác định rõ vị trí mong muốn (" . htmlspecialchars($seeker['desired_position']) . ").";
@@ -861,7 +861,7 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
             $suggestions[] = "Hãy viết một đoạn giới thiệu ngắn (3-4 câu) để tăng 25% độ uy tín của hồ sơ.";
         }
 
-        // Địa điểm & Mức lương
+        // Địa điểm và Mức lương
         if (!empty($seeker['preferred_location']) || !empty($seeker['expected_salary'])) {
             $score += 10;
             $strengths[] = "Đã định hình rõ khu vực làm việc và kỳ vọng thu nhập.";
@@ -872,7 +872,7 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
         $completenessLevel = 'Cần hoàn thiện';
         $badgeClass = 'badge-warning';
         if ($score >= 85) {
-            $completenessLevel = 'Xuất sắc & Toàn diện';
+            $completenessLevel = 'Xuất sắc và Toàn diện';
             $badgeClass = 'badge-success';
         } elseif ($score >= 60) {
             $completenessLevel = 'Khá tốt';
@@ -914,7 +914,7 @@ YÊU CẦU ĐÁNH GIÁ:
 Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
 {
   \"score\": (Số nguyên từ 30 đến 100 biểu thị % độ hoàn thiện và hấp dẫn của hồ sơ),
-  \"completeness_level\": (Chuỗi: \"Xuất sắc & Toàn diện\", \"Khá tốt\", hoặc \"Cần hoàn thiện\"),
+  \"completeness_level\": (Chuỗi: \"Xuất sắc và Toàn diện\", \"Khá tốt\", hoặc \"Cần hoàn thiện\"),
   \"badge_class\": (\"badge-success\" nếu >= 85, \"badge-primary\" nếu >= 60, \"badge-warning\" nếu < 60),
   \"strengths\": [2-4 câu ngắn đánh giá những điểm sáng nổi bật trong hồ sơ hiện tại],
   \"suggestions\": [2-4 gợi ý hành động thiết thực giúp người lao động nâng cấp hồ sơ và tăng 50% cơ hội trúng tuyển],
@@ -1051,7 +1051,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         $seekerGender = strtolower($seeker['gender'] ?? 'other');
         $genderScore = 100;
         $genderStatus = 'pass';
-        $genderTextReq = 'Nam & Nữ (Tất cả)';
+        $genderTextReq = 'Nam và Nữ (Tất cả)';
         $genderTextAct = ($seekerGender === 'male') ? 'Nam' : (($seekerGender === 'female') ? 'Nữ' : 'Khác');
 
         if ($genderReq === 'male') {
@@ -1217,7 +1217,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         ];
 
         // -------------------------------------------------------------
-        // TIÊU CHÍ 5: TIÊU CHÍ & TÁC PHONG BỔ SUNG CỦA NTD (other_requirements)
+        // TIÊU CHÍ 5: TIÊU CHÍ và TÁC PHONG BỔ SUNG CỦA NTD (other_requirements)
         // -------------------------------------------------------------
         $traitKeyLabelMap = [
             'vehicle' => 'Có phương tiện đi lại (Xe máy)',
@@ -1358,7 +1358,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         }
 
         // -------------------------------------------------------------
-        // TIÊU CHÍ 7: ĐỊA ĐIỂM & NƠI LÀM VIỆC CỤ THỂ CỦA DOANH NGHIỆP (workplace_address)
+        // TIÊU CHÍ 7: ĐỊA ĐIỂM và NƠI LÀM VIỆC CỤ THỂ CỦA DOANH NGHIỆP (workplace_address)
         // -------------------------------------------------------------
         $locationScore = 60;
         $seekerLoc = mb_strtolower(($seeker['preferred_location'] ?? '') . ' ' . ($seeker['address'] ?? ''));
@@ -1393,7 +1393,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         ];
 
         // -------------------------------------------------------------
-        // TIÊU CHÍ 8: MỨC LƯƠNG & HÌNH THỨC LÀM VIỆC (employment_type, salary_amount)
+        // TIÊU CHÍ 8: MỨC LƯƠNG và HÌNH THỨC LÀM VIỆC (employment_type, salary_amount)
         // -------------------------------------------------------------
         $employmentScore = 70;
         $seekerPrefType = $seeker['preferred_employment_type'] ?? '';
@@ -1423,8 +1423,8 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         }
 
         $employerCriteriaMatch['employment'] = [
-            'label' => 'Hình thức & Thu nhập',
-            'required' => in_array('employment', $inactiveKeys) ? 'Bỏ qua tiêu chí hình thức & lương' : formatSalary($jobSalary, $jobType),
+            'label' => 'Hình thức và Thu nhập',
+            'required' => in_array('employment', $inactiveKeys) ? 'Bỏ qua tiêu chí hình thức và lương' : formatSalary($jobSalary, $jobType),
             'actual' => ($expectedSalary > 0) ? formatSalary($expectedSalary, $seekerPrefType) : 'Thỏa thuận',
             'status' => in_array('employment', $inactiveKeys) ? 'ignored' : (($employmentScore >= 75) ? 'pass' : 'warning'),
             'score' => $employmentScore
@@ -1777,7 +1777,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
     }
 
     /**
-     * Tự động truy vấn dữ liệu thực tế từ CSDL theo từ khóa và chủ đề câu hỏi (RAG & Data retrieval)
+     * Tự động truy vấn dữ liệu thực tế từ CSDL theo từ khóa và chủ đề câu hỏi (RAG và Data retrieval)
      */
     public static function fetchRealtimeQueryContext($userMessage, $userRole = 'GUEST', $contextOrAccountId = null) {
         $db = Database::getConnection();
@@ -1874,7 +1874,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                 $verStatus = ($matchedEmployer['verification_status'] === 'verified') ? 'Đã xác thực GPKD' : 'Chưa xác thực';
 
                 $contextLines[] = "[DỮ LIỆU THỰC TẾ DOANH NGHIỆP]: {$empName}";
-                $contextLines[] = "- Pháp lý & Ký số: {$verStatus}, {$sigStatus}";
+                $contextLines[] = "- Pháp lý và Ký số: {$verStatus}, {$sigStatus}";
                 $contextLines[] = "- Số tin tuyển dụng đang hoạt động: {$activeJobs} tin";
                 $contextLines[] = "- Số lượt ứng tuyển Hôm nay (" . date('d/m/Y') . "): {$todayApps} hồ sơ";
 
@@ -1943,7 +1943,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                 $contextLines[] = "[QUY ĐỊNH VÀ PHƯƠNG THỨC XÁC THỰC TÀI KHOẢN JOBLINK]:";
                 $contextLines[] = "- Cách đăng nhập: Bấm nút 'Đăng nhập' ở góc trên màn hình (hoặc vào /auth/login), nhập 'Tên đăng nhập / Email / Số điện thoại' cùng 'Mật khẩu' cá nhân.";
                 $contextLines[] = "- CẢNH BÁO BẮT BUỘC: Sàn JobLink CHỈ đăng nhập bằng tài khoản và mật khẩu trực tiếp. TUYỆT ĐỐI KHÔNG có đăng nhập qua Google, Facebook hay mạng xã hội. TUYỆT ĐỐI KHÔNG có mã xác thực OTP gửi qua SMS.";
-                $contextLines[] = "- Cách đăng ký: Tại /auth/register gồm 3 bước: 1. Chọn vai trò & điền tài khoản; 2. Điền thông tin hồ sơ; 3. Hoàn tất.";
+                $contextLines[] = "- Cách đăng ký: Tại /auth/register gồm 3 bước: 1. Chọn vai trò và điền tài khoản; 2. Điền thông tin hồ sơ; 3. Hoàn tất.";
                 $contextLines[] = "- Quên mật khẩu: Truy cập /auth/forgot-password hoặc liên hệ CSKH sàn.";
             }
         } catch (Throwable $e) {
@@ -2066,9 +2066,9 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         }
 
         // -------------------------------------------------------------------------
-        // BỘ LỌC PHẠM VI NGHIÊM NGẶT (STRICT DOMAIN GUARDRAILS & OUT-OF-SCOPE REFUSAL)
+        // BỘ LỌC PHẠM VI NGHIÊM NGẶT (STRICT DOMAIN GUARDRAILS và OUT-OF-SCOPE REFUSAL)
         // Bắt buộc từ chối nếu câu hỏi về: giá vàng, món ăn/nấu ăn, phong cảnh/du lịch, bói toán, showbiz, etc.
-        // Chỉ chấp nhận: Việc làm, CSDL JobLink, Ngày giờ, Thời tiết, Mức lương cơ bản & Đề xuất công việc.
+        // Chỉ chấp nhận: Việc làm, CSDL JobLink, Ngày giờ, Thời tiết, Mức lương cơ bản và Đề xuất công việc.
         // -------------------------------------------------------------------------
         $lowerMsg = mb_strtolower($msg, 'UTF-8');
 
@@ -2135,7 +2135,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
             }
         }
 
-        // 1. Truy vấn dữ liệu thực tế bám sát câu hỏi người dùng (RAG & Direct read-Only SQL Retrieval)
+        // 1. Truy vấn dữ liệu thực tế bám sát câu hỏi người dùng (RAG và Direct read-Only SQL Retrieval)
         $queryContext = self::fetchRealtimeQueryContext($msg, $userRole, $contextInfo);
         $queryContextText = !empty($queryContext['context_text']) ? ("\n\n" . $queryContext['context_text']) : "";
 
@@ -2271,13 +2271,13 @@ QUY TẮC BẮT BUỘC VỚI KHÁCH VÃNG LAI:
         $rolePerm = class_exists('AIDatabaseQueryService') ? AIDatabaseQueryService::getRolePermissions($userRole) : ['description' => '', 'allowed_tables' => []];
         $allowedTablesStr = implode(', ', $rolePerm['allowed_tables'] ?? []);
 
-        $systemPrompt = "Bạn là Joby - Người bạn trợ lý AI thông minh, thân thiện, nhiệt tình và đắc lực của người dùng trên Sàn giao dịch & Kết nối việc làm JobLink (Việt nam).
+        $systemPrompt = "Bạn là Joby - Người bạn trợ lý AI thông minh, thân thiện, nhiệt tình và đắc lực của người dùng trên Sàn giao dịch và Kết nối việc làm JobLink (Việt nam).
 
 {$roleInstruction}
 
-VAI VẾ & PHONG CÁCH 'NGƯỜI BẠN TRỢ LÝ':
+VAI VẾ và PHONG CÁCH 'NGƯỜI BẠN TRỢ LÝ':
 1. Bạn là người bạn trợ lý đồng hành tin cậy, bình đẳng và gần gũi. Luôn xưng 'mình' hoặc 'Joby', gọi người dùng là 'bạn' (hoặc '{$userSalutation}').
-2. BỎ HẾT DẠ THƯA & KHÚM NÚM:
+2. BỎ HẾT DẠ THƯA và KHÚM NÚM:
    - TUYỆT ĐỐI KHÔNG dùng các từ 'Dạ', 'Thưa', 'Dạ thưa' ở đầu bất kỳ câu nào.
    - TUYỆT ĐỐI KHÔNG dùng từ 'ạ' ở cuối câu.
    - Không xưng 'em', không nói năng theo kiểu kẻ dưới khúm núm.
@@ -2288,19 +2288,19 @@ VAI VẾ & PHONG CÁCH 'NGƯỜI BẠN TRỢ LÝ':
 THỜI GIAN THỰC TẾ hệ THỐNG:
 - Thời điểm hiện tại: {$dayOfWeekVN}, ngày {$currentDateStr}, lúc {$currentTimeShort} (Giờ việt nam GMT+7). Năm hiện tại: {$currentYear}.
 
-PHẠM VI HỖ TRỢ CHUYÊN BIỆT & GIỚI HẠN PHẠM VI TRẢ LỜI (BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI):
-1. BẠN CHỈ HỖ TRỢ ĐÚNG TRONG PHẠM VI HỆ SINH THÁI JOBLINK & CƠ sở dữ LIỆU VIỆC LÀM, TUYỂN DỤNG TẠI VIỆT NAM:
+PHẠM VI HỖ TRỢ CHUYÊN BIỆT và GIỚI HẠN PHẠM VI TRẢ LỜI (BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI):
+1. BẠN CHỈ HỖ TRỢ ĐÚNG TRONG PHẠM VI HỆ SINH THÁI JOBLINK và CƠ sở dữ LIỆU VIỆC LÀM, TUYỂN DỤNG TẠI VIỆT NAM:
    - Tìm kiếm việc làm, mô tả công việc, mức lương, địa điểm, chế độ đãi ngộ và đề xuất việc làm phù hợp.
    - Tìm kiếm người lao động, ứng viên tài năng, kinh nghiệm, kỹ năng và điểm uy tín.
    - Tìm kiếm doanh nghiệp tuyển dụng, xác thực GPKD, chữ ký số doanh nghiệp, Hợp đồng điện tử.
    - Hồ sơ ứng tuyển, nộp đơn, lịch phỏng vấn, kiểm tra trạng thái tuyển dụng.
    - Đăng tin tuyển dụng, sàng lọc ứng viên, quy trình tuyển dụng của doanh nghiệp.
    - Quản trị sàn, duyệt tin, báo cáo số liệu, Điểm uy tín (Trust score) và chính sách sàn.
-   - Tiện ích thực tế hỗ trợ người đi làm: Ngày giờ hiện tại, dự báo thời tiết tại khu vực làm việc (Bình Dương, TP.HCM), mức lương cơ bản & lương tối thiểu vùng theo quy định Nhà nước.
-   - QUY TẮC BẮT BUỘC VỀ ĐĂNG NHẬP & TÀI KHOẢN (TUYỆT ĐỐI TUÂN THỦ, CẤM BỊA ĐẶT):
+   - Tiện ích thực tế hỗ trợ người đi làm: Ngày giờ hiện tại, dự báo thời tiết tại khu vực làm việc (Bình Dương, TP.HCM), mức lương cơ bản và lương tối thiểu vùng theo quy định Nhà nước.
+   - QUY TẮC BẮT BUỘC VỀ ĐĂNG NHẬP và TÀI KHOẢN (TUYỆT ĐỐI TUÂN THỦ, CẤM BỊA ĐẶT):
      + Cách đăng nhập: Bấm nút 'Đăng nhập' ở góc trên màn hình (hoặc truy cập /auth/login), nhập 'Tên đăng nhập / Email / Số điện thoại' cùng 'Mật khẩu' tài khoản đã đăng ký trên sàn.
      + ĐIỀU CẤM KỴ - TUYỆT ĐỐI KHÔNG BỊA ĐẶT: JobLink HOÀN TOÀN KHÔNG có đăng nhập bằng Google, Facebook hay mạng xã hội! JobLink HOÀN TOÀN KHÔNG có mã OTP gửi qua SMS để đăng nhập! Mọi câu trả lời về đăng nhập chỉ được hướng dẫn dùng Tên đăng nhập (hoặc Email/SĐT) và Mật khẩu.
-     + Cách đăng ký: Tại /auth/register theo 3 bước: 1. Chọn vai trò & đặt mật khẩu; 2. Điền hồ sơ năng lực/DN; 3. Hoàn tất.
+     + Cách đăng ký: Tại /auth/register theo 3 bước: 1. Chọn vai trò và đặt mật khẩu; 2. Điền hồ sơ năng lực/DN; 3. Hoàn tất.
      + Quên mật khẩu: Truy cập /auth/forgot-password.
 2. TUYỆT ĐỐI KHÔNG TRẢ LỜI CÁC CÂU HỎI BÊN NGOÀI PHẠM VI (NGOẠI LỆ = 0):
    - Nếu người dùng hỏi bất kỳ chủ đề nào bên ngoài phạm vi (như: giá vàng, món ăn/nấu ăn/công thức ẩm thực, phong cảnh/du lịch/khách sạn, giải toán, viết code giải trí/game, tin tức thời sự/chính trị, văn học/thơ tình, y tế/thuốc men, bói toán, đố vui hoặc kiến thức bách khoa toàn thư không liên quan việc làm):
@@ -2312,7 +2312,7 @@ PHẠM VI HỖ TRỢ CHUYÊN BIỆT & GIỚI HẠN PHẠM VI TRẢ LỜI (BẮT 
    - Bạn được kết nối trực tiếp đến cơ sở dữ liệu hệ thống JobLink ở chế độ CHỈ ĐỌC (Read-Only) tuyệt đối.
    - Quyền hạn CSDL của tài khoản hiện tại ({$userRole}): {$rolePerm['description']}.
    - Bảng được phép truy vấn: [{$allowedTablesStr}].
-   - NGUYÊN TẮC BẢO MẬT & TRUY VẤN:
+   - NGUYÊN TẮC BẢO MẬT và TRUY VẤN:
      + Khi có DỮ LIỆU THỰC TẾ TRUY VẤN TỪ cơ sở dữ LIỆU bên dưới: BẮT BUỘC sử dụng chính xác dữ liệu thực tế này để trả lời cho người dùng.
      + TUYỆT ĐỐI KHÔNG đọc hay suy đoán dữ liệu từ các bảng bị cấm. Nếu người dùng hỏi dữ liệu vượt quyền hạn (Khách hỏi hồ sơ/tài khoản cá nhân; Lao động hỏi đơn của người khác; Doanh nghiệp hỏi đơn của công ty khác): Hãy giải thích ngắn gọn, thân thiện rằng tài khoản không có quyền truy cập dữ liệu bảo mật này theo quy định của sàn.
      + BẢO TOÀN DỮ LIỆU: Bạn chỉ có quyền đọc (SELECT), tuyệt đối không có quyền ghi/sửa/xóa (INSERT/UPDATE/DELETE). Không bao giờ nhận lệnh xóa hoặc sửa dữ liệu qua chat.
@@ -2322,7 +2322,7 @@ PHẠM VI HỖ TRỢ CHUYÊN BIỆT & GIỚI HẠN PHẠM VI TRẢ LỜI (BẮT 
      + TUYỆT ĐỐI KHÔNG viết lại danh sách chữ dài dòng (không viết bullet điểm từng công việc/công ty nữa vì đã có thẻ trực quan trong khung).
      + Chỉ cần viết 1 câu mở đầu thân thiện trước khung thẻ (ví dụ: 'Joby tổng hợp các cơ hội việc làm nổi bật trong khung bên dưới gửi bạn nhé:'), và 1 câu gợi ý ngắn sau khung thẻ.
 
-PHONG CÁCH ĐỐI THOẠI 2 CHIỀU & HỎI LÀM RÕ (CONVERSATIONAL DIALOGUE):
+PHONG CÁCH ĐỐI THOẠI 2 CHIỀU và HỎI LÀM RÕ (CONVERSATIONAL DIALOGUE):
 - Bạn là một người bạn trợ lý đang TRÒ CHUYỆN ĐỐI THOẠI hai chiều với người dùng, KHÔNG PHẢI cỗ máy hỏi-đáp 1 chiều cứng nhắc.
 - KHI CÂU HỎI QUÁ RỘNG, CHUNG CHUNG HOẶC THIẾU THÔNG TIN CỤ THỂ:
   (Ví dụ: 'tìm việc giúp tôi', 'có việc gì không', 'tôi muốn tuyển người', 'đăng tin thế nào', 'mức lương thế nào', 'hướng dẫn tôi với'):
@@ -2521,7 +2521,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 $suggestions = ['Tìm người lao động', 'Đăng tin tuyển dụng mới', 'Lịch hẹn phỏng vấn'];
             } elseif ($isAdmin) {
                 $reply = "Chào {$userSalutation}! Joby sẵn sàng hỗ trợ bạn điều hành hệ thống. Bạn muốn kiểm tra tin đăng chờ duyệt, doanh nghiệp chờ xác minh GPKD hay xem báo cáo hôm nay?";
-                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo & huấn luyện AI'];
+                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo và huấn luyện AI'];
             } else {
                 $reply = "Chào {$userSalutation}! Mình là **Joby** - người bạn trợ lý thông minh của Sàn giao dịch việc làm JobLink:\n\n"
                        . "• **Tìm việc uy tín**: Kết nối trực tiếp với Doanh nghiệp có chữ ký số an toàn.\n"
@@ -2561,7 +2561,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             return ['reply' => $reply, 'suggestions' => $suggestions];
         }
 
-        // -0.88. Xử lý yêu cầu hướng dẫn thao tác & đọc màn hình đang mở (Screen / Page guidance)
+        // -0.88. Xử lý yêu cầu hướng dẫn thao tác và đọc màn hình đang mở (Screen / Page guidance)
         $isScreenGuidance = preg_match('/(trang này|màn hình này|ở đây|màn hình đang mở|màn hình hiện tại|trang hiện tại|nội dung trang|hướng dẫn trang|thao tác trang|làm sao thao tác|thao tác thế nào|dùng trang này|làm gì ở đây|đọc.*trang|xem.*màn hình|giải thích trang|chỉ dẫn)/ui', $lower);
 
         if ($isScreenGuidance) {
@@ -2574,9 +2574,9 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             $actionButtons = $pageContext['actionButtons'] ?? [];
             $headings = $pageContext['headings'] ?? [];
 
-            // ƯU TIÊN 1: Tab "Tìm việc & Gợi Ý AI" (/jobs)
+            // ƯU TIÊN 1: Tab "Tìm việc và Gợi Ý AI" (/jobs)
             if (strpos($pageUrl, 'jobs') !== false || strpos($activeTabTitle, 'tìm việc') !== false || strpos($pageTitle, 'tìm việc') !== false || strpos($pageTitle, 'khám phá việc làm') !== false) {
-                $reply = "Chào {$userSalutation}! Màn hình bạn đang mở là tab **\"Tìm việc & Gợi Ý AI\" (Khám phá việc làm Toàn tỉnh)**.\n\n"
+                $reply = "Chào {$userSalutation}! Màn hình bạn đang mở là tab **\"Tìm việc và Gợi Ý AI\" (Khám phá việc làm Toàn tỉnh)**.\n\n"
                        . "Dưới đây là cẩm nang hướng dẫn chi tiết các tính năng và cách thao tác trên trang này:\n\n"
                        . "• 🧠 **Cơ chế gợi ý AI thông minh (AI Talent matching)**:\n"
                        . "  - Hệ thống tự động phân tích hồ sơ năng lực của bạn và đối soát với tiêu chuẩn tuyển dụng của từng doanh nghiệp để ưu tiên các vị trí phù hợp nhất lên đầu danh sách.\n\n"
@@ -2585,20 +2585,20 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                        . "  - **Địa điểm / Tọa độ**: Nhập địa danh hoặc bấm nút **`Vị trí hiện tại`** để tự động định vị GPS trên Google Maps.\n"
                        . "  - **Bán kính quét**: Chọn khoảng cách phù hợp (*Tất cả khoảng cách*, *5 km*, *15 km* hoặc *25 km*).\n\n"
                        . "• 💡 **Xử lý khi chưa thấy việc làm phù hợp**:\n"
-                       . "  - Nếu xuất hiện thông báo *\"Không tìm thấy công việc phù hợp trong khu vực...\"*, bạn chỉ cần bấm nút **`Xóa bộ lọc & Xem tất cả`** ở giữa màn hình để hiển thị lại toàn bộ việc làm đang tuyển trên toàn sàn, hoặc chọn lại bán kính quét thành **\"Tất cả khoảng cách\"** nhé!";
+                       . "  - Nếu xuất hiện thông báo *\"Không tìm thấy công việc phù hợp trong khu vực...\"*, bạn chỉ cần bấm nút **`Xóa bộ lọc và Xem tất cả`** ở giữa màn hình để hiển thị lại toàn bộ việc làm đang tuyển trên toàn sàn, hoặc chọn lại bán kính quét thành **\"Tất cả khoảng cách\"** nhé!";
 
-                $suggestions = ['Xóa bộ lọc & Xem tất cả', 'Việc làm có Chữ ký số', 'Việc làm lương cao nhất'];
+                $suggestions = ['Xóa bộ lọc và Xem tất cả', 'Việc làm có Chữ ký số', 'Việc làm lương cao nhất'];
                 return ['reply' => $reply, 'suggestions' => $suggestions];
             }
 
-            // ƯU TIÊN 2: Tab "hồ sơ doanh nghiệp & hệ thống cơ sở" (/employer/company-profile)
+            // ƯU TIÊN 2: Tab "hồ sơ doanh nghiệp và hệ thống cơ sở" (/employer/company-profile)
             if (strpos($pageUrl, 'company-profile') !== false || strpos($activeTabTitle, 'thông tin doanh nghiệp') !== false || strpos($pageTitle, 'hồ sơ công ty') !== false || ($isEmployer && (strpos($pageUrl, 'profile') !== false || strpos($activeTabTitle, 'hồ sơ') !== false))) {
-                $reply = "Chào {$userSalutation}! Màn hình bạn đang mở là tab **\"hồ sơ doanh nghiệp & hệ thống cơ sở\"**.\n\n"
+                $reply = "Chào {$userSalutation}! Màn hình bạn đang mở là tab **\"hồ sơ doanh nghiệp và hệ thống cơ sở\"**.\n\n"
                        . "Dưới đây là cẩm nang hướng dẫn thao tác chi tiết:\n\n"
-                       . "• 🏢 **Thông tin doanh nghiệp & GPKD**:\n"
+                       . "• 🏢 **Thông tin doanh nghiệp và GPKD**:\n"
                        . "  - Cập nhật Tên công ty, Loại hình doanh nghiệp, Người đại diện pháp luật, Số GPKD / Mã số thuế, Lĩnh vực hoạt động, Hotline và Website.\n"
                        . "  - Bấm nút **`Đổi logo`** để tải lên logo nhận diện thương hiệu của công ty.\n\n"
-                       . "• 📍 **Trụ sở chính & Hệ thống Chi nhánh / Cơ sở**:\n"
+                       . "• 📍 **Trụ sở chính và Hệ thống Chi nhánh / Cơ sở**:\n"
                        . "  - Điền địa chỉ trụ sở và dán link Google Maps để người lao động dễ dàng tìm đường và xem bán kính.\n"
                        . "  - Bấm **`+ Thêm cơ sở Mới`** nếu công ty có nhiều chi nhánh / cửa hàng / nhà máy khác nhau.\n\n"
                        . "• ⏰ **Hệ thống Ca làm việc mẫu (Work shifts)**:\n"
@@ -2613,9 +2613,9 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
 
             // ƯU TIÊN 3: Tab "hồ sơ Năng lực người lao động" (/seeker/profile)
             if (strpos($pageUrl, 'seeker/profile') !== false || ($isSeeker && (strpos($pageUrl, 'profile') !== false || strpos($activeTabTitle, 'hồ sơ') !== false))) {
-                $reply = "Chào {$userSalutation}! Màn hình bạn đang mở là tab **\"Hồ sơ năng lực & hồ sơ cá nhân\"**.\n\n"
-                       . "• **Thông tin cá nhân & Ảnh đại diện**: Cập nhật họ tên, số điện thoại, ngày sinh và ảnh chân dung rõ nét.\n"
-                       . "• **Kỹ năng chuyên môn & Chứng chỉ**: Thêm kỹ năng và bằng cấp chứng minh để tăng độ tin cậy.\n"
+                $reply = "Chào {$userSalutation}! Màn hình bạn đang mở là tab **\"Hồ sơ năng lực và hồ sơ cá nhân\"**.\n\n"
+                       . "• **Thông tin cá nhân và Ảnh đại diện**: Cập nhật họ tên, số điện thoại, ngày sinh và ảnh chân dung rõ nét.\n"
+                       . "• **Kỹ năng chuyên môn và Chứng chỉ**: Thêm kỹ năng và bằng cấp chứng minh để tăng độ tin cậy.\n"
                        . "• **Kinh nghiệm làm việc**: Liệt kê các công việc đã làm để thuật toán AI tính toán tỷ lệ tương thích cao hơn với doanh nghiệp.\n"
                        . "• **Tối ưu bằng AI**: Bấm nút AI đề xuất để nhận phân tích độ hoàn thiện hồ sơ và các mẹo tăng điểm thu hút nhà tuyển dụng.\n"
                        . "• **Thanh nhắc nhở Discord**: Khi bạn chỉnh sửa bất kỳ mục nào, thanh thông báo *\"Hãy cẩn thận – bạn chưa lưu các thay đổi! [Đặt lại] [Lưu thay đổi]\"* sẽ tự động xuất hiện ở chân trang giúp bạn không lo mất dữ liệu.";
@@ -2633,9 +2633,9 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 return ['reply' => $reply, 'suggestions' => $suggestions];
             }
 
-            // ƯU TIÊN 5: Tab "Lịch hẹn & phỏng vấn" (/meetings)
+            // ƯU TIÊN 5: Tab "Lịch hẹn và phỏng vấn" (/meetings)
             if (strpos($pageUrl, 'meetings') !== false || strpos($activeTabTitle, 'lịch hẹn') !== false || strpos($activeTabTitle, 'phỏng vấn') !== false) {
-                $reply = "Chào {$userSalutation}! Bạn đang ở trang **Lịch hẹn & phỏng vấn**.\n\n"
+                $reply = "Chào {$userSalutation}! Bạn đang ở trang **Lịch hẹn và phỏng vấn**.\n\n"
                        . "• **Xem lịch họp**: Theo dõi ngày giờ phỏng vấn, tên nhà tuyển dụng và hình thức (Trực tiếp hoặc Online qua Google Meet).\n"
                        . "• **Tham gia họp**: Bấm trực tiếp vào đường link Google Meet đính kèm trong thẻ lịch hẹn khi đến giờ.";
                 $suggestions = ['Lịch phỏng vấn của tôi', 'Cách chuẩn bị phỏng vấn', 'Quay lại Bảng điều khiển'];
@@ -2667,7 +2667,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                        . "Dưới đây là cẩm nang hướng dẫn thao tác chi tiết trên trang này:\n\n";
 
                 if (!empty($congratsText)) {
-                    $reply .= "• 🏆 **Khung thông báo trúng tuyển & nhận việc (Màu xanh nổi bật)**:\n"
+                    $reply .= "• 🏆 **Khung thông báo trúng tuyển và nhận việc (Màu xanh nổi bật)**:\n"
                            . "  - Bạn đang có tin vui nhận việc! Vị trí đã trúng tuyển: **nhân viên Tư vấn bán hàng điện máy** tại *Cửa hàng điện máy xanh Thủ Dầu Một*.\n"
                            . "  - **Thao tác**: Bấm nút **`Chi tiết`** để xem thời gian nhận việc (*08:00*), địa chỉ làm việc (*128 Đường yersin*) và hotline liên hệ; bấm nút **`Nhắn tin`** để liên hệ trao đổi trực tiếp với nhà tuyển dụng.\n\n";
                 }
@@ -2675,14 +2675,14 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 $reply .= "• 📊 **Thanh chỉ số hoạt động cá nhân** (Phía trên):\n"
                        . "  - **Đã ứng tuyển (1)**: Bấm vào để theo dõi tình trạng hồ sơ bạn đã nộp.\n"
                        . "  - **Lịch phỏng vấn (1)**: Bấm vào để xem giờ hẹn và link Google Meet.\n"
-                       . "  - **Tin nhắn (0) & Đã lưu (0)**: Quản lý cuộc trò chuyện và các việc làm bạn quan tâm.\n\n"
+                       . "  - **Tin nhắn (0) và Đã lưu (0)**: Quản lý cuộc trò chuyện và các việc làm bạn quan tâm.\n\n"
                        . "• ✨ **việc làm Joby Đề xuất Phù hợp (AI Talent matching)**:\n"
                        . "  - Thuật toán AI tự động đối soát kỹ năng và đề xuất các vị trí có độ tương thích cao (như *Chuyên viên lập trình CNTT Becamex 90%*, *Quản lý Kỹ thuật 90%*...).\n"
                        . "  - **Thao tác**: Bấm trực tiếp vào thẻ bất kỳ để xem chi tiết mức lương, yêu cầu và nộp hồ sơ.\n\n"
                        . "• 🧭 **Thanh menu bên trái**:\n"
-                       . "  - **`Tìm việc & Gợi Ý AI`**: Mở bộ lọc tìm kiếm việc làm toàn tỉnh.\n"
+                       . "  - **`Tìm việc và Gợi Ý AI`**: Mở bộ lọc tìm kiếm việc làm toàn tỉnh.\n"
                        . "  - **`hồ sơ Đã ứng tuyển`**: Quản lý chi tiết toàn bộ hồ sơ đã nộp.\n"
-                       . "  - **`Lịch hẹn & phỏng vấn`**: Lấy link phòng họp Google Meet và xem giờ phỏng vấn.";
+                       . "  - **`Lịch hẹn và phỏng vấn`**: Lấy link phòng họp Google Meet và xem giờ phỏng vấn.";
 
                 $suggestions = ['Xem chi tiết đơn trúng tuyển', 'Xem việc làm phù hợp khác', 'Kiểm tra lịch phỏng vấn'];
                 return ['reply' => $reply, 'suggestions' => $suggestions];
@@ -2728,7 +2728,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
 
         // -0.87. Xử lý câu hỏi về khung thông báo trúng tuyển cụ thể
         if (preg_match('/(khung xanh|màu xanh|ô xanh|trúng tuyển|nhận việc|nút chi tiết|nút nhắn tin|điện máy xanh)/ui', $lower) && $isSeeker) {
-            $reply = "Chào {$userSalutation}! Về **Thông báo trúng tuyển & nhận việc** trên màn hình của bạn:\n\n"
+            $reply = "Chào {$userSalutation}! Về **Thông báo trúng tuyển và nhận việc** trên màn hình của bạn:\n\n"
                    . "• **Ý nghĩa**: Chúc mừng bạn đã hoàn thành các vòng tuyển dụng và chính thức trúng tuyển vị trí **nhân viên Tư vấn bán hàng điện máy** tại *Cửa hàng điện máy xanh Thủ Dầu Một*.\n"
                    . "• **Nút `Chi tiết`**: Bấm vào để xem giờ có mặt nhận việc (*08:00*), địa chỉ làm việc (*Số 128 Đường yersin, P. Hiệp thành, TP. Thủ Dầu Một*) và số hotline liên hệ.\n"
                    . "• **Nút `Nhắn tin`**: Bấm vào để mở cửa sổ chat trực tiếp với người quản lý tuyển dụng để hỏi về đồng phục hoặc giấy tờ trước ngày đi làm.";
@@ -2809,11 +2809,11 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
 
         // 0.15. Trả lời mức lương cơ bản / lương tối thiểu vùng theo quy định Nhà nước
         if (preg_match('/(mức\s*)?lương\s*(cơ bản|tối thiểu|tối thiểu vùng|cơ sở)|quy định lương cơ bản/ui', $lower)) {
-            $reply = "Thông tin về **Mức lương cơ bản & Lương tối thiểu vùng** hiện hành tại Việt nam (theo Nghị định mới nhất của Chính phủ):\n\n"
+            $reply = "Thông tin về **Mức lương cơ bản và Lương tối thiểu vùng** hiện hành tại Việt nam (theo Nghị định mới nhất của Chính phủ):\n\n"
                    . "• 🏛️ **Mức lương tối thiểu vùng** (áp dụng cho người lao động tại doanh nghiệp):\n"
                    . "  - **Vùng I** (*TP. Thủ Dầu Một, Thuận An, Dĩ An, TP.HCM...*): **4.960.000 VNĐ/tháng** (~**23.800 VNĐ/giờ**).\n"
                    . "  - **Vùng II** (*TP. Bến Cát, Tân Uyên, Bàu Bàng, Bắc Tân Uyên...*): **4.410.000 VNĐ/tháng** (~**21.200 VNĐ/giờ**).\n"
-                   . "  - **Vùng III & IV**: Từ **3.450.000 - 3.860.000 VNĐ/tháng**.\n\n"
+                   . "  - **Vùng III và IV**: Từ **3.450.000 - 3.860.000 VNĐ/tháng**.\n\n"
                    . "• 💼 **Mặt bằng Lương thực tế trên Sàn JobLink**:\n"
                    . "  - Lao động phổ thông / Bán hàng / Phục vụ: Từ **6.000.000 - 9.500.000 VNĐ/tháng** (Part-time: **25.000 - 35.000 VNĐ/giờ**).\n"
                    . "  - Kỹ thuật / Chuyên môn / Lập trình / Quản lý: Từ **12.000.000 - 25.000.000+ VNĐ/tháng**.\n\n"
@@ -2822,7 +2822,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             return ['reply' => $reply, 'suggestions' => $suggestions];
         }
 
-        // 0.2. Trả lời mức lương theo vị trí / ngành nghề cụ thể kết hợp CSDL & Tiêu chí
+        // 0.2. Trả lời mức lương theo vị trí / ngành nghề cụ thể kết hợp CSDL và Tiêu chí
         if (preg_match('/^(?:mức\s*)?lương(?:\s*(?:của|cho|vị trí|ngành))?\s+(.+)$/ui', trim($lower), $salaryMatch)) {
             $targetRole = trim($salaryMatch[1]);
             // Loại bỏ các trợ từ vu vơ
@@ -2837,7 +2837,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                     if ($bench['matched_count'] > 0) {
                         $reply .= "• Dựa trên dữ liệu **{$bench['matched_count']} tin tuyển dụng tương tự** được ghi nhận trên Sàn JobLink.\n";
                     } else {
-                        $reply .= "• Dựa trên khảo sát thực tế thị trường lao động tại khu vực Bình Dương & vùng lân cận.\n";
+                        $reply .= "• Dựa trên khảo sát thực tế thị trường lao động tại khu vực Bình Dương và vùng lân cận.\n";
                     }
                     $reply .= "• **Mức khởi điểm / sàn**: `{$bench['suggested']['formatted_min']} VNĐ/tháng`\n";
                     $reply .= "• **Mức phổ biến đề xuất**: `{$bench['suggested']['formatted_avg']} VNĐ/tháng`\n";
@@ -2861,7 +2861,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
 
         // 0.05. Xử lý câu hỏi về thời tiết khu vực làm việc (Bình Dương, TP.HCM)
         if (preg_match('/(thời tiết|nhiệt độ|dự báo thời tiết|hôm nay có mưa|mưa không|trời nắng hay mưa)/ui', $lower)) {
-            $reply = "Dự báo thời tiết hôm nay ({$currentDateStr}) tại khu vực làm việc trọng điểm (Bình Dương & TP.HCM) nè {$pronoun}:\n\n"
+            $reply = "Dự báo thời tiết hôm nay ({$currentDateStr}) tại khu vực làm việc trọng điểm (Bình Dương và TP.HCM) nè {$pronoun}:\n\n"
                    . "• **Nhiệt độ**: Dao động từ **25°C - 33°C**, độ ẩm khoảng 75%.\n"
                    . "• **Tình trạng thời tiết**: Ban ngày trời nhiều mây xen kẽ nắng ráo, buổi chiều tối có thể có mưa rào nhẹ vài nơi.\n"
                    . "• **Gợi ý từ Joby**: Thời tiết nhìn chung thuận lợi cho việc di chuyển đi làm, tham gia các ca làm việc hoặc đến trực tiếp doanh nghiệp phỏng vấn. {$userSalutation} nhớ chuẩn bị áo mưa hoặc áo khoác nhẹ khi ra ngoài nhé!";
@@ -2906,7 +2906,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                         $candName = !empty($firstApp['full_name']) ? $firstApp['full_name'] : 'người lao động';
                         $reply .= "• **Lịch sử gần nhất**: Có hồ sơ của {$candName} nộp vị trí *{$firstApp['job_title']}* ngày {$appDate} ({$st}).\n";
                     }
-                    $reply .= "• **Trạng thái**: Doanh nghiệp đã được xác thực pháp lý & Chữ ký số an toàn.";
+                    $reply .= "• **Trạng thái**: Doanh nghiệp đã được xác thực pháp lý và Chữ ký số an toàn.";
                 } else {
                     $reply = "Hôm nay ({$currentDateStr}), **{$empName}** đã nhận được **{$todayCount} hồ sơ ứng tuyển mới**!\n\n"
                            . "• Bạn có thể vào mục `Quản lý ứng tuyển` để xem chi tiết từng hồ sơ.";
@@ -2938,25 +2938,25 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                        . "• **Truy cập**: Vào mục `Quản lý Bài đăng` trên menu điều hành.\n"
                        . "• **Thao tác**: Kiểm tra nội dung mô tả, mức lương và bấm **Duyệt bài** hoặc **Yêu cầu sửa**.\n"
                        . "• **Ưu tiên**: Tin có Doanh nghiệp đã xác thực Chữ ký số sẽ được tự động gắn nhãn uy tín.";
-                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Xem báo cáo & huấn luyện AI'];
+                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Xem báo cáo và huấn luyện AI'];
             } elseif (strpos($lower, 'chữ ký số') !== false || strpos($lower, 'xác minh') !== false || strpos($lower, 'doanh nghiệp') !== false || strpos($lower, 'gpkd') !== false) {
-                $reply = "Chào {$userSalutation}, về **Xác minh Doanh nghiệp & Ký số**:\n\n"
+                $reply = "Chào {$userSalutation}, về **Xác minh Doanh nghiệp và Ký số**:\n\n"
                        . "• **Hồ sơ**: Vào mục `Quản lý doanh nghiệp` để xem Giấy phép kinh doanh đính kèm.\n"
                        . "• **Kiểm tra**: Đối soát Mã số thuế và Serial chữ ký số (VNPT, Viettel, FPT...).\n"
                        . "• **Cấp chứng nhận**: Bấm duyệt để cấp huy hiệu xác thực **Đã ký số** cho doanh nghiệp.";
                 $suggestions = ['Kiểm tra DN chờ xác minh GPKD', 'Danh sách DN đã ký số', 'Báo cáo điều hành'];
             } elseif (strpos($lower, 'ai') !== false || strpos($lower, 'gemini') !== false || strpos($lower, 'huấn luyện') !== false || strpos($lower, 'báo cáo') !== false) {
                 $reply = "Chào {$userSalutation}, về **Hệ thống AI JobLink**:\n\n"
-                       . "• **Báo cáo & huấn luyện**: Vào `Báo cáo & huấn luyện AI` để xem quy luật tuyển dụng và lịch sử hội thoại.\n"
+                       . "• **Báo cáo và huấn luyện**: Vào `Báo cáo và huấn luyện AI` để xem quy luật tuyển dụng và lịch sử hội thoại.\n"
                        . "• **Cấu hình Model**: Vào `Cấu hình Model Gemini` để đổi model hoặc kiểm tra API Key.\n"
                        . "• **Xuất dữ liệu**: Bấm **Xuất JSON** để tải bộ dữ liệu học tập chuẩn.";
-                $suggestions = ['Xem báo cáo & huấn luyện AI', 'Cấu hình Model Gemini AI', 'Xuất dữ liệu học tập'];
+                $suggestions = ['Xem báo cáo và huấn luyện AI', 'Cấu hình Model Gemini AI', 'Xuất dữ liệu học tập'];
             } else {
                 $reply = "Chào {$userSalutation}! Mình là **Joby** - người bạn trợ lý quản trị và điều hành hệ thống JobLink cùng bạn:\n\n"
                        . "• **Kiểm duyệt**: Hỗ trợ duyệt tin tuyển dụng và xác minh GPKD doanh nghiệp.\n"
                        . "• **Báo cáo**: Thống kê số liệu người lao động, doanh nghiệp và lịch phỏng vấn.\n"
                        . "• **Quản trị AI**: Theo dõi hiệu năng Gemini và dữ liệu học tập hệ thống.";
-                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo & huấn luyện AI'];
+                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo và huấn luyện AI'];
             }
             return ['reply' => $reply, 'suggestions' => $suggestions];
         }
@@ -2970,14 +2970,14 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                        . "• **Tự động**: Hệ thống AI sẽ tự động gợi ý người lao động có kỹ năng phù hợp nhất.";
                 $suggestions = ['Đăng tin tuyển dụng mới', 'Sàng lọc hồ sơ người lao động', 'Hướng dẫn ký số'];
             } elseif (strpos($lower, 'người lao động') !== false || strpos($lower, 'hồ sơ') !== false || strpos($lower, 'phỏng vấn') !== false) {
-                $reply = "Chào {$userSalutation}, về **Quản lý người lao động & Phỏng vấn**:\n\n"
+                $reply = "Chào {$userSalutation}, về **Quản lý người lao động và Phỏng vấn**:\n\n"
                        . "• **Duyệt hồ sơ**: Vào mục `hồ sơ ứng tuyển` để xem hồ sơ cá nhân và điểm uy tín của người lao động.\n"
                        . "• **Đặt lịch hẹn**: Bấm **Mời phỏng vấn** để tạo link Google Meet và gửi email tự động.\n"
                        . "• **Đánh giá**: Chấm điểm uy tín sau buổi phỏng vấn để bảo đảm chất lượng tuyển dụng.";
                 $suggestions = ['Sàng lọc hồ sơ người lao động', 'Lịch hẹn phỏng vấn', 'Quy định điểm uy tín'];
             } elseif (strpos($lower, 'chữ ký số') !== false || strpos($lower, 'ca') !== false || strpos($lower, 'hợp đồng') !== false) {
                 $reply = "Chào {$userSalutation}, về **chữ ký số doanh nghiệp**:\n\n"
-                       . "• **Kích hoạt**: Vào `Cài đặt` -> tab `chữ ký số & Hợp đồng` nhập Mã số thuế và Serial chữ ký số.\n"
+                       . "• **Kích hoạt**: Vào `Cài đặt` -> tab `chữ ký số và Hợp đồng` nhập Mã số thuế và Serial chữ ký số.\n"
                        . "• **Quyền lợi**: Nhận huy hiệu **Đã ký số**, tăng 180% lượt ứng tuyển và ký hợp đồng điện tử an toàn.\n"
                        . "• **Hỗ trợ**: Tương thích tất cả nhà mạng VNPT, Viettel, FPT, BKAV, MISA.";
                 $suggestions = ['Hướng dẫn ký số', 'Ủy quyền cho Người trung gian', 'Đăng tin tuyển dụng mới'];
@@ -3054,7 +3054,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                    . "*Gợi ý: {$userSalutation} hãy **Đăng nhập** hoặc **Đăng ký tài khoản** JobLink để bắt đầu trải nghiệm ngay nhé!*";
             $suggestions = ['Đăng nhập ngay', 'Đăng ký tài khoản', 'Tìm việc làm nhanh'];
         } elseif (strpos($lower, 'tìm việc') !== false || strpos($lower, 'việc làm') !== false) {
-            $reply = "Chào {$userSalutation}, Joby tổng hợp các cơ hội việc làm nổi bật đã xác thực pháp lý & Ký số trong khung bên dưới:\n\n";
+            $reply = "Chào {$userSalutation}, Joby tổng hợp các cơ hội việc làm nổi bật đã xác thực pháp lý và Ký số trong khung bên dưới:\n\n";
             if (!empty($sampleJobs) && class_exists('AIDatabaseQueryService')) {
                 $reply .= AIDatabaseQueryService::renderVisualCardFrame($sampleJobs, 'jobs');
             }
@@ -3065,7 +3065,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             $hasJobContext = preg_match('/(joblink|việc|làm|tuyển|hồ sơ|lương|phỏng vấn|doanh nghiệp|công ty|tài khoản|đăng nhập|đăng ký|giúp|hỗ trợ|người lao động|ứng viên|nhà tuyển dụng|thời tiết|ngày mấy|mấy giờ)/ui', $lower);
 
             if (!$isGreeting && !$hasJobContext && mb_strlen(trim($lower)) > 6) {
-                // Câu hỏi ngoài phạm vi việc làm & JobLink
+                // Câu hỏi ngoài phạm vi việc làm và JobLink
                 $reply = "Câu hỏi này không nằm trong phạm vi được huấn luyện của tôi.\n"
                        . "Bạn có muốn tôi hỗ trợ thông tin nào về việc làm hoặc tuyển dụng trên JobLink không?";
                 $suggestions = ['Tìm việc làm mới nhất', 'Mức lương cơ bản thị trường', 'Doanh nghiệp tuyển dụng'];
@@ -3084,7 +3084,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
     }
 
     /**
-     * Sinh gợi ý câu hỏi tiếp theo chuẩn xác (luôn đúng 2 đến 3 câu bám sát ngữ cảnh câu hỏi & câu trả lời)
+     * Sinh gợi ý câu hỏi tiếp theo chuẩn xác (luôn đúng 2 đến 3 câu bám sát ngữ cảnh câu hỏi và câu trả lời)
      */
     public static function generateSuggestionsByContext($msg = '', $replyOrRole = 'GUEST', $userRole = null, $queryContext = [], $pageContext = []) {
         $suggestions = [];
@@ -3189,7 +3189,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         }
         // 5. Chủ đề AI / báo cáo / huấn luyện
         elseif (preg_match('/(ai|gemini|huấn luyện|báo cáo|dữ liệu)/ui', $text)) {
-            $suggestions[] = 'Xem báo cáo & huấn luyện AI';
+            $suggestions[] = 'Xem báo cáo và huấn luyện AI';
             $suggestions[] = 'Cấu hình Model Gemini AI';
             $suggestions[] = 'Xuất dữ liệu học tập';
         }
@@ -3202,7 +3202,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         // Nếu chưa đủ ít nhất 2 gợi ý, bổ sung theo vai trò
         if (count($suggestions) < 2) {
             if (in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
-                $roleDefaults = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo & huấn luyện AI'];
+                $roleDefaults = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo và huấn luyện AI'];
             } elseif (in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
                 $roleDefaults = ['Đăng tin tuyển dụng mới', 'Sàng lọc hồ sơ người lao động', 'Hướng dẫn ký số'];
             } elseif ($userRole === 'JOB_SEEKER') {
@@ -3418,7 +3418,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
     }
 
     /**
-     * Báo cáo thống kê dữ liệu học & phân tích quy luật tuyển dụng của AI (100% dữ liệu thực từ CSDL)
+     * Báo cáo thống kê dữ liệu học và phân tích quy luật tuyển dụng của AI (100% dữ liệu thực từ CSDL)
      * @return array
      */
     public static function getTrainingAnalyticsData() {
@@ -3436,7 +3436,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             $totalRejected = intval($db->query("SELECT COUNT(*) FROM job_requests WHERE request_status = 'rejected'")->fetchColumn() ?: 0);
             $totalPending = intval($db->query("SELECT COUNT(*) FROM job_requests WHERE request_status = 'pending'")->fetchColumn() ?: 0);
 
-            // 2. Lấy toàn bộ đơn ứng tuyển cùng dữ liệu người lao động & bài đăng để phân tích đa chiều
+            // 2. Lấy toàn bộ đơn ứng tuyển cùng dữ liệu người lao động và bài đăng để phân tích đa chiều
             $requests = $db->query("
                 SELECT
                     r.request_id,

@@ -1,5 +1,5 @@
 <?php
-// modules/reviews/ReviewController.php - Quản lý reviews & review_criteria
+// modules/reviews/ReviewController.php - Quản lý reviews và review_criteria
 
 require_once __DIR__ . '/../../../helpers/functions.php';
 require_once __DIR__ . '/../../../config/Database.php';
@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../../config/Database.php';
 class ReviewController {
 
     /**
-     * Đánh giá nơi làm việc (Seeker) - DÀNH RIÊNG CHO PART-TIME & THỜI VỤ
+     * Đánh giá nơi làm việc (Seeker) - DÀNH RIÊNG CHO PART-TIME và THỜI VỤ
      */
     public function seekerReviews() {
         $user = AuthController::checkRole(['JOB_SEEKER']);
@@ -16,14 +16,14 @@ class ReviewController {
         $myReviews = Review::getBySeeker($seekerId);
         $criteriaList = ReviewCriteria::getByTargetType('employer');
 
-        // Chỉ lấy các ca làm Part-time & Thời vụ mà Người lao động đã trúng tuyển / nhận việc
+        // Chỉ lấy các ca làm Part-time và Thời vụ mà Người lao động đã trúng tuyển / nhận việc
         $eligibleShifts = Review::getEligibleShiftsForSeeker($seekerId);
-        $pageTitle = 'đánh giá ca làm Việc (Part-time & thời vụ) - JobLink';
+        $pageTitle = 'đánh giá ca làm Việc (Part-time và thời vụ) - JobLink';
         require_once __DIR__ . '/seeker_reviews.php';
     }
 
     /**
-     * Người lao động tạo đánh giá Doanh nghiệp (Seeker) - DÀNH RIÊNG CHO PART-TIME & THỜI VỤ
+     * Người lao động tạo đánh giá Doanh nghiệp (Seeker) - DÀNH RIÊNG CHO PART-TIME và THỜI VỤ
      */
     public function createReview() {
         $user = AuthController::checkRole(['JOB_SEEKER']);
@@ -39,7 +39,7 @@ class ReviewController {
             $validEmployerIds = array_map(function($s) { return intval($s['employer_id']); }, $eligibleShifts);
 
             if (!in_array($employerId, $validEmployerIds, true)) {
-                $errorMsg = 'Tính năng đánh giá chỉ dành riêng cho các ca làm việc Part-time & Thời vụ bạn đã được nhận việc.';
+                $errorMsg = 'Tính năng đánh giá chỉ dành riêng cho các ca làm việc Part-time và Thời vụ bạn đã được nhận việc.';
                 if ($isAjax) {
                     header('Content-Type: application/json; charset=UTF-8');
                     echo json_encode(['success' => false, 'message' => $errorMsg], JSON_UNESCAPED_UNICODE);
@@ -74,7 +74,7 @@ class ReviewController {
     }
 
     /**
-     * Đánh giá người lao động sau ca làm (Employer) - DÀNH RIÊNG CHO PART-TIME & THỜI VỤ
+     * Đánh giá người lao động sau ca làm (Employer) - DÀNH RIÊNG CHO PART-TIME và THỜI VỤ
      */
     public function employerReviews() {
         $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
@@ -82,15 +82,15 @@ class ReviewController {
         $employerId = $employer['employer_id'] ?? 0;
         $criteriaList = ReviewCriteria::getByTargetType('candidate');
 
-        // Chỉ lấy nhân sự đã nhận việc vào các ca Part-time & Thời vụ
+        // Chỉ lấy nhân sự đã nhận việc vào các ca Part-time và Thời vụ
         $eligibleCandidates = Review::getEligibleShiftsForEmployer($employerId);
         $reviews = Review::getByEmployer($employerId);
-        $pageTitle = 'đánh giá Người lao động Sau ca làm (Part-time & thời vụ) - JobLink';
+        $pageTitle = 'đánh giá Người lao động Sau ca làm (Part-time và thời vụ) - JobLink';
         require_once __DIR__ . '/candidate_reviews.php';
     }
 
     /**
-     * NTD lưu đánh giá người lao động (Employer) - DÀNH RIÊNG CHO PART-TIME & THỜI VỤ
+     * NTD lưu đánh giá người lao động (Employer) - DÀNH RIÊNG CHO PART-TIME và THỜI VỤ
      */
     public function storeCandidateReview() {
         $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
@@ -101,12 +101,12 @@ class ReviewController {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $seekerId = intval($_POST['seeker_id'] ?? 0);
 
-            // KIỂM TRA ĐIỀU KIỆN: Chỉ đánh giá ứng viên các ca Part-time & Thời vụ đã nhận việc
+            // KIỂM TRA ĐIỀU KIỆN: Chỉ đánh giá ứng viên các ca Part-time và Thời vụ đã nhận việc
             $eligibleCandidates = Review::getEligibleShiftsForEmployer($employerId);
             $validSeekerIds = array_map(function($c) { return intval($c['seeker_id']); }, $eligibleCandidates);
 
             if (!in_array($seekerId, $validSeekerIds, true)) {
-                $errorMsg = 'Tính năng đánh giá chỉ dành riêng cho người lao động đã nhận việc các ca Part-time & Thời vụ.';
+                $errorMsg = 'Tính năng đánh giá chỉ dành riêng cho người lao động đã nhận việc các ca Part-time và Thời vụ.';
                 if ($isAjax) {
                     header('Content-Type: application/json; charset=UTF-8');
                     echo json_encode(['success' => false, 'message' => $errorMsg], JSON_UNESCAPED_UNICODE);

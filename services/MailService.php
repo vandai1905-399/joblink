@@ -2,7 +2,7 @@
 /**
  * services/MailService.php
  * Dịch vụ Gửi email thông báo Tự động Qua Gmail SMTP (JobLink Mail service)
- * Hỗ trợ Socket SMTP chuẩn RFC 5321 (STARTTLS Port 587 / SSL Port 465) & Template HTML Responsive
+ * Hỗ trợ Socket SMTP chuẩn RFC 5321 (STARTTLS Port 587 / SSL Port 465) và Template HTML Responsive
  */
 
 require_once __DIR__ . '/../config/Database.php';
@@ -214,7 +214,7 @@ class MailService {
                         Để bảo mật thông tin và trao đổi trực tiếp, vui lòng bấm vào nút bên dưới để truy cập hòm thư trên hệ thống JobLink.
                     </p>
                 ",
-                'btn_text'    => 'Xem tin nhắn & Trả lời ngay',
+                'btn_text'    => 'Xem tin nhắn và Trả lời ngay',
                 'btn_url'     => 'http://localhost/messages'
             ]);
 
@@ -313,7 +313,7 @@ class MailService {
                         <strong>Lưu ý cam kết:</strong> Vui lòng có mặt đúng giờ hoặc phản hồi sớm trước 12h nếu cần đổi lịch để bảo toàn Điểm uy tín (Trust score) trên tài khoản của bạn.
                     </p>
                 ",
-                'btn_text'    => 'Xác nhận & Xem lịch hẹn',
+                'btn_text'    => 'Xác nhận và Xem lịch hẹn',
                 'btn_url'     => 'http://localhost/seeker/meetings'
             ]);
 
@@ -357,7 +357,7 @@ class MailService {
 
             $subject = "[JobLink] Chúc mừng trúng tuyển: Vị trí $jobTitle tại $employerName";
             $bodyHtml = self::buildEmailTemplate([
-                'title'       => 'Chúc mừng trúng tuyển & nhận việc',
+                'title'       => 'Chúc mừng trúng tuyển và nhận việc',
                 'greeting'    => 'Xin chúc mừng ' . htmlspecialchars($seeker['full_name']) . '!',
                 'badge'       => 'Đã trúng tuyển',
                 'badge_color' => '#059669',
@@ -399,9 +399,9 @@ class MailService {
             $toEmail = !empty($seeker['email']) ? $seeker['email'] : $seeker['acc_email'];
             if (empty($toEmail)) return false;
 
-            $subject = "Thư cảm Ơn & phản hồi Từ $employerName - Vị trí $jobTitle";
+            $subject = "Thư cảm Ơn và phản hồi Từ $employerName - Vị trí $jobTitle";
             $bodyHtml = self::buildEmailTemplate([
-                'title'       => 'Thư cảm Ơn & Hẹn dịp phỏng vấn Sau',
+                'title'       => 'Thư cảm Ơn và Hẹn dịp phỏng vấn Sau',
                 'greeting'    => 'Kính gửi ' . htmlspecialchars($seeker['full_name']) . ',',
                 'badge'       => 'phản hồi Tuyển dụng',
                 'badge_color' => '#64748b',
@@ -544,7 +544,7 @@ class MailService {
                         Vui lòng đăng nhập hệ thống JobLink để xác nhận lịch hẹn hoặc đề xuất khung giờ thuận tiện nhất nhé.
                     </p>
                 ",
-                'btn_text'    => 'Xem lịch phỏng vấn & phản hồi',
+                'btn_text'    => 'Xem lịch phỏng vấn và phản hồi',
                 'btn_url'     => 'http://localhost/seeker/meetings'
             ]);
 
@@ -587,7 +587,7 @@ class MailService {
                                         <tr>
                                             <td>
                                                 <h1 style='margin:0; font-size:24px; font-weight:800; color:#ffffff; letter-spacing:-0.5px;'>JobLink</h1>
-                                                <p style='margin:4px 0 0 0; font-size:13px; color:#d1fae5;'>Cổng kết nối việc làm & Xác thực số</p>
+                                                <p style='margin:4px 0 0 0; font-size:13px; color:#d1fae5;'>Cổng kết nối việc làm và Xác thực số</p>
                                             </td>
                                             <td align='right'>
                                                 <span style='background:$badgeColor; color:#ffffff; font-size:11px; font-weight:700; padding:5px 12px; border-radius:9999px; text-transform:uppercase;'>$badge</span>

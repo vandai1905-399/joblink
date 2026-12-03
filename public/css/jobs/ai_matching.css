@@ -1,4 +1,4 @@
-/* public/css/jobs/ai_matching.css - Giao diện hiện đại cho hệ thống AI Matching & Recommendation JobLink */
+/* public/css/jobs/ai_matching.css - Giao diện hiện đại cho hệ thống AI Matching và Recommendation JobLink */
 
 :root {
     --ai-gradient-primary: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
@@ -374,7 +374,7 @@
 }
 
 /* ========================================================================= */
-/* SOURCING HUB SEGMENTED CONTROLS & CARDS (ENTERPRISE MONOCHROME STYLING)   */
+/* SOURCING HUB SEGMENTED CONTROLS và CARDS (ENTERPRISE MONOCHROME STYLING)   */
 /* ========================================================================= */
 
 .sourcing-stats-grid {
@@ -573,7 +573,7 @@
     margin-left: 0.15rem;
 }
 
-/* 2. Khối 2 cột tỉ lệ 6:4 (Trúng tuyển & Hồ sơ gần đây) */
+/* 2. Khối 2 cột tỉ lệ 6:4 (Trúng tuyển và Hồ sơ gần đây) */
 .dashboard-mid-grid {
     display: grid;
     grid-template-columns: 6fr 4fr;
@@ -805,7 +805,7 @@
 }
 
 /* ========================================================================= */
-/* MODAL THIẾT LẬP CÀI ĐẶT ĐỘ TƯƠNG THÍCH & TIÊU CHÍ RIÊNG CỦA DOANH NGHIỆP  */
+/* MODAL THIẾT LẬP CÀI ĐẶT ĐỘ TƯƠNG THÍCH và TIÊU CHÍ RIÊNG CỦA DOANH NGHIỆP  */
 /* ========================================================================= */
 @keyframes criteriaModalFadeIn {
     from {
@@ -844,7 +844,7 @@
 }
 
 /* ========================================================================= */
-/* NÚT BẤM & DIALOG ĐÁNH GIÁ ĐỘ TƯƠNG THÍCH AI (JOB DETAIL)                  */
+/* NÚT BẤM và DIALOG ĐÁNH GIÁ ĐỘ TƯƠNG THÍCH AI (JOB DETAIL)                  */
 /* ========================================================================= */
 .btn-ai-compatibility {
     display: inline-flex !important;

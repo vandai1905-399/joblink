@@ -2,7 +2,7 @@
 
 <div style="margin-bottom: 2rem;">
     <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
-        <?= icon('handshake', 'text-primary', 26) ?> Thẩm định Pháp lý: doanh nghiệp & Người trung gian
+        <?= icon('handshake', 'text-primary', 26) ?> Thẩm định Pháp lý: doanh nghiệp và Người trung gian
     </h1>
     <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
         Kiểm tra văn bản ủy quyền tuyển dụng pháp lý có chữ ký số của Doanh nghiệp để cấp quyền đại diện tuyển dụng cho Người trung gian / Đại lý cung ứng.
@@ -42,7 +42,7 @@
                     <th>Mã Ủy Quyền</th>
                     <th>doanh nghiệp Ủy Quyền</th>
                     <th>Người trung gian / Đại lý</th>
-                    <th>Phạm vi công việc & hoa hồng</th>
+                    <th>Phạm vi công việc và hoa hồng</th>
                     <th>Thời hạn</th>
                     <th>chữ ký số DN</th>
                     <th>Trạng thái</th>

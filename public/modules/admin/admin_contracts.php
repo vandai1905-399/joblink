@@ -1,7 +1,7 @@
 <?php
 ob_start();
 
-// Đảm bảo dữ liệu danh sách hợp đồng & doanh nghiệp an toàn
+// Đảm bảo dữ liệu danh sách hợp đồng và doanh nghiệp an toàn
 $contracts = $contracts ?? [];
 $employers = $employers ?? [];
 
@@ -168,21 +168,21 @@ foreach ($employers as $emp) {
 <!-- ========================================================================================= -->
 <div id="chromePanelsContainer">
 
-    <!-- PANEL 0: TRANG GỐC (BẢNG HỢP ĐỒNG TỔNG HỢP & CÁC THẺ DOANH NGHIỆP NHỎ GỌN) -->
+    <!-- PANEL 0: TRANG GỐC (BẢNG HỢP ĐỒNG TỔNG HỢP và CÁC THẺ DOANH NGHIỆP NHỎ GỌN) -->
     <div class="chrome-tab-panel active" id="cpanel-root">
 
-        <!-- HEADER NHỎ GỌN & CỤM NÚT THAO TÁC -->
+        <!-- HEADER NHỎ GỌN và CỤM NÚT THAO TÁC -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
             <div>
                 <h1 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
-                    <?= icon('file_signature', 'text-primary', 20) ?> Hợp đồng điện tử & Ký số doanh nghiệp
+                    <?= icon('file_signature', 'text-primary', 20) ?> Hợp đồng điện tử và Ký số doanh nghiệp
                 </h1>
                 <div style="font-size: 0.8rem; color: #64748b; margin-top: 0.15rem;">
                     Quản lý hợp đồng dịch vụ sàn, xác thực chữ ký số và thiết lập thỏa thuận với doanh nghiệp.
                 </div>
             </div>
 
-            <!-- CỤM THAO TÁC & MINI KPI -->
+            <!-- CỤM THAO TÁC và MINI KPI -->
             <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
                 <button type="button" class="btn btn-outline btn-sm" onclick="location.reload()" title="Tải lại nội dung trang hợp đồng" style="display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600;">
                     <?= icon('refresh', '', 12) ?> <span>Tải lại</span>
@@ -255,7 +255,7 @@ foreach ($employers as $emp) {
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
         <div>
             <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
-                <?= icon('building', 'text-primary', 18) ?> danh sách Hợp đồng & doanh nghiệp (<?= count($contracts) ?>)
+                <?= icon('building', 'text-primary', 18) ?> danh sách Hợp đồng và doanh nghiệp (<?= count($contracts) ?>)
             </h3>
             <p style="margin: 0.2rem 0 0 0; font-size: 0.82rem; color: #64748b;">
                 Bấm trực tiếp vào tên hoặc logo doanh nghiệp để chuyển ngay đến hồ sơ doanh nghiệp.
@@ -425,7 +425,7 @@ foreach ($employers as $emp) {
                 <textarea name="contract_content" rows="6" class="form-control" required style="width:100%; padding:0.6rem; border-radius:6px; border:1px solid #cbd5e1; font-size:0.85rem; line-height:1.5;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 Độc lập - Tự do - Hạnh phúc
 
-HỢP ĐỒNG ĐIỆN TỬ DỊCH VỤ TUYỂN DỤNG & XÁC THỰC SỐ căn cứ Luật giao dịch Điện tử và Bộ luật Dân sự Việt nam.
+HỢP ĐỒNG ĐIỆN TỬ DỊCH VỤ TUYỂN DỤNG và XÁC THỰC SỐ căn cứ Luật giao dịch Điện tử và Bộ luật Dân sự Việt nam.
 
 ĐIỀU 1: PHẠM VI HỢP TÁC
 Bên A (Sàn JobLink) cung cấp hạ tầng tuyển dụng số hóa, thẩm định chữ ký số và kết nối nguồn lao động chất lượng cho Bên B (doanh nghiệp).
@@ -435,13 +435,13 @@ Bên A (Sàn JobLink) cung cấp hạ tầng tuyển dụng số hóa, thẩm đ
 
             <div style="text-align:right; border-top:1px solid #e2e8f0; padding-top:1rem; display:flex; justify-content:flex-end; gap:0.5rem;">
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeNewContractModal()">Hủy</button>
-                <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700;">Tạo & Lưu dự thảo</button>
+                <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700;">Tạo và Lưu dự thảo</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- MODAL XEM CHI TIẾT & CON DẤU CHỮ KÝ SỐ 2 BÊN -->
+<!-- MODAL XEM CHI TIẾT và CON DẤU CHỮ KÝ SỐ 2 BÊN -->
 <div id="contractPreviewModal" style="display:none; position:fixed; z-index:9999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; backdrop-filter:blur(4px);">
     <div style="background:#fff; border-radius:12px; width:95%; max-width:780px; padding:2rem; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); position:relative; max-height:90vh; overflow-y:auto;">
         <button onclick="closeContractPreview()" style="position:absolute; top:1.2rem; right:1.2rem; border:none; background:transparent; font-size:1.5rem; cursor:pointer; color:#64748b;">&times;</button>
@@ -503,7 +503,7 @@ const APP_BASE_URL = '<?= url('') ?>';
 let currentActiveView = 'root';
 
 /**
- * 1. Hiển thị chi tiết hợp đồng & hồ sơ của doanh nghiệp (Không tạo tab con thừa)
+ * 1. Hiển thị chi tiết hợp đồng và hồ sơ của doanh nghiệp (Không tạo tab con thừa)
  */
 function showEmployerDetail(empId) {
     empId = String(empId);
@@ -740,11 +740,11 @@ function createEmployerPanel(tabKey, emp) {
                 </div>
             </div>
 
-            <!-- THÔNG TIN PHÁP LÝ & CHỨNG THƯ SỐ CA -->
+            <!-- THÔNG TIN PHÁP LÝ và CHỨNG THƯ SỐ CA -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
                     <div style="font-size: 0.8rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 0.5rem;">
-                        thông tin Liên hệ & Trụ sở:
+                        thông tin Liên hệ và Trụ sở:
                     </div>
                     <div style="font-size: 0.85rem; line-height: 1.6; color: #1e293b;">
                         <div><strong>Hotline:</strong> ${emp.phone_number}</div>
@@ -770,7 +770,7 @@ function createEmployerPanel(tabKey, emp) {
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                     <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 0.4rem;">
                         <svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                        <span>Hợp đồng điện tử giữa doanh nghiệp & Sàn JobLink (${emp.contracts_count})</span>
+                        <span>Hợp đồng điện tử giữa doanh nghiệp và Sàn JobLink (${emp.contracts_count})</span>
                     </h3>
                 </div>
                 ${contractsHtml}
@@ -849,7 +849,7 @@ function updateNewContractEmpLink(val) {
 }
 
 /**
- * 10. Preview hợp đồng & Con dấu ký số
+ * 10. Preview hợp đồng và Con dấu ký số
  */
 function previewContract(c) {
     document.getElementById('prevTitle').textContent = c.contract_title;

@@ -119,7 +119,7 @@ $chatStats = AIService::getChatStats();
     </div>
 </div>
 
-<!-- 3. KINH NGHIỆM & KỸ NĂNG -->
+<!-- 3. KINH NGHIỆM và KỸ NĂNG -->
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
     <!-- KINH NGHIỆM -->
     <div class="card" style="border-radius: 12px;">
@@ -177,7 +177,7 @@ $chatStats = AIService::getChatStats();
     </div>
 </div>
 
-<!-- 4. CHỮ KÝ SỐ & ĐIỂM UY TÍN -->
+<!-- 4. CHỮ KÝ SỐ và ĐIỂM UY TÍN -->
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
     <!-- CHỮ KÝ SỐ -->
     <div class="card" style="border-radius: 12px;">
@@ -244,13 +244,13 @@ $chatStats = AIService::getChatStats();
     </div>
 </div>
 
-<!-- 6. CHÍNH SÁCH BẢO MẬT: NHẬT KÝ HỘI THOẠI & DỮ LIỆU HỌC TẬP AI -->
+<!-- 6. CHÍNH SÁCH BẢO MẬT: NHẬT KÝ HỘI THOẠI và DỮ LIỆU HỌC TẬP AI -->
 <div class="card" style="margin-bottom: 1.5rem; border-radius: 12px; border-left: 4px solid #0d9488;" id="ai-chat-logs-section">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 6px 0; display: flex; align-items: center; gap: 8px;">
                 <span style="color: #0d9488;"><?= icon('shield', '', 20) ?></span>
-                <span>Nhật ký Hội thoại & dữ liệu Học tập AI</span>
+                <span>Nhật ký Hội thoại và dữ liệu Học tập AI</span>
                 <span class="badge" style="background: #f0fdf4; color: #166534; font-size: 0.72rem; font-weight: 700; border: 1px solid #bbf7d0;">
                     Chính sách bảo mật tuyệt đối
                 </span>
@@ -270,7 +270,7 @@ $chatStats = AIService::getChatStats();
         </div>
     </div>
 
-    <!-- KHỐI PHONG TỎA DỮ LIỆU & BẢO VỆ QUYỀN RIÊNG TƯ -->
+    <!-- KHỐI PHONG TỎA DỮ LIỆU và BẢO VỆ QUYỀN RIÊNG TƯ -->
     <div style="margin-top: 1.25rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
         <div style="width: 44px; height: 44px; border-radius: 10px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #0d9488; flex-shrink: 0;">
             <?= icon('lock', '', 22) ?>

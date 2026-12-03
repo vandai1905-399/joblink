@@ -23,7 +23,7 @@
 @media (max-width: 900px) {
 
     /* --------------------------------------------------------------------- */
-    /* 1. RESET KHUNG NỀN & ẨN CÁC KHỐI DESKTOP CỒNG KỀNH                   */
+    /* 1. RESET KHUNG NỀN và ẨN CÁC KHỐI DESKTOP CỒNG KỀNH                   */
     /* --------------------------------------------------------------------- */
     html {
         -webkit-text-size-adjust: 100%;
@@ -759,7 +759,7 @@
     }
 
     /* --------------------------------------------------------------------- */
-    /* 6. QUẢN LÝ GRID & BỐ CỤC ĐA CỘT TRÊN DI ĐỘNG                          */
+    /* 6. QUẢN LÝ GRID và BỐ CỤC ĐA CỘT TRÊN DI ĐỘNG                          */
     /* --------------------------------------------------------------------- */
     /* Biến các grid đa cột thành dạng 1 cột để không bị ép nhỏ */
     div[style*="grid-template-columns: 2fr 1fr"],
@@ -873,7 +873,7 @@
         height: 10px !important;
     }
 
-    /* Tiêu đề & Tên doanh nghiệp nằm gọn trên 1 hàng duy nhất */
+    /* Tiêu đề và Tên doanh nghiệp nằm gọn trên 1 hàng duy nhất */
     .ai-job-header-row {
         display: flex !important;
         align-items: center !important;
@@ -922,7 +922,7 @@
         line-height: 1.2 !important;
     }
 
-    /* Hàng Lương & Địa điểm gọn gàng trên 1 dòng */
+    /* Hàng Lương và Địa điểm gọn gàng trên 1 dòng */
     .ai-job-meta-row {
         display: flex !important;
         align-items: center !important;
@@ -1091,7 +1091,7 @@
         margin: 4px 0 !important;
     }
 
-    /* Header chào mừng & Banner Onboarding gọn gàng trên di động */
+    /* Header chào mừng và Banner Onboarding gọn gàng trên di động */
     .dashboard-greeting {
         margin-bottom: 0.85rem !important;
     }
@@ -1132,9 +1132,9 @@
     }
 
     /* --------------------------------------------------------------------- */
-    /* 7. FORM INPUTS & TOUCH TARGETS THÂN THIỆN VỚI NGÓN TAY               */
+    /* 7. FORM INPUTS và TOUCH TARGETS THÂN THIỆN VỚI NGÓN TAY               */
     /* --------------------------------------------------------------------- */
-    /* Chiều cao tối thiểu 46px & font 16px tránh iOS tự động zoom khi gõ */
+    /* Chiều cao tối thiểu 46px và font 16px tránh iOS tự động zoom khi gõ */
     input[type="text"],
     input[type="password"],
     input[type="email"],
@@ -1153,7 +1153,7 @@
     }
 
     /* --------------------------------------------------------------------- */
-    /* 7. HỆ THỐNG NÚT BẤM (BUTTONS) CHUẨN DI ĐỘNG - CÂN ĐỐI & GỌN GÀNG     */
+    /* 7. HỆ THỐNG NÚT BẤM (BUTTONS) CHUẨN DI ĐỘNG - CÂN ĐỐI và GỌN GÀNG     */
     /* --------------------------------------------------------------------- */
     .btn {
         min-height: 38px !important;
@@ -1274,7 +1274,7 @@
     }
 
     /* --------------------------------------------------------------------- */
-    /* 8. BỘ LỌC TÌM KIẾM VIỆC LÀM & GPS TRÊN DI ĐỘNG                       */
+    /* 8. BỘ LỌC TÌM KIẾM VIỆC LÀM và GPS TRÊN DI ĐỘNG                       */
     /* --------------------------------------------------------------------- */
     .geo-search-container {
         display: flex !important;
@@ -1491,7 +1491,7 @@
     }
 
     /* --------------------------------------------------------------------- */
-    /* 13. MODAL & DIALOG THÂN THIỆN PHONG CÁCH BOTTOM-SHEET                */
+    /* 13. MODAL và DIALOG THÂN THIỆN PHONG CÁCH BOTTOM-SHEET                */
     /* --------------------------------------------------------------------- */
     .modal-dialog,
     .custom-dialog-box {

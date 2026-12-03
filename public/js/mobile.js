@@ -21,7 +21,7 @@
         const bottomNav = document.getElementById('joblinkBottomNav') || document.getElementById('seekerBottomNav');
 
         // =====================================================================
-        // 1. DRAWER TOGGLE & SWIPE GESTURE
+        // 1. DRAWER TOGGLE và SWIPE GESTURE
         // =====================================================================
         function openDrawer() {
             if (!drawer) return;
@@ -123,7 +123,7 @@
         updateActiveBottomNavTab();
 
         // =====================================================================
-        // 3. MASTER WORKSPACE INTEGRATION (SUB-BAR & TAB SYNC)
+        // 3. MASTER WORKSPACE INTEGRATION (SUB-BAR và TAB SYNC)
         // =====================================================================
         if (window.MasterWorkspace) {
             var originalSwitchTab = window.MasterWorkspace.switchTab;
@@ -220,7 +220,7 @@
             } else if (desktopApplyBtn) {
                 html += '<button type="button" class="mobile-sticky-apply-btn" id="mobileStickyApplyBtn">' +
                         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>' +
-                        '<span>Đăng ký & ứng tuyển</span>' +
+                        '<span>Đăng ký và ứng tuyển</span>' +
                         '</button>';
             } else if (desktopApplyForm) {
                 html += '<button type="button" class="mobile-sticky-apply-btn" id="mobileStickyApplyBtn">' +
@@ -265,7 +265,7 @@
         }
 
         // =====================================================================
-        // 5. MESSENGER MOBILE NAVIGATION (CHUYỂN ĐỔI GIỮA DANH SÁCH & PHÒNG CHAT)
+        // 5. MESSENGER MOBILE NAVIGATION (CHUYỂN ĐỔI GIỮA DANH SÁCH và PHÒNG CHAT)
         // =====================================================================
         initMessengerMobile();
 

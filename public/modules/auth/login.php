@@ -10,7 +10,7 @@ ob_start();
     <div class="card auth-card" style="padding: 2.25rem;">
         <div style="text-align: center; margin-bottom: 2rem;">
             <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-bottom: 0.25rem;">Đăng nhập JobLink</h1>
-            <p style="font-size: 0.9rem; color: var(--slate-500);">Truy cập bảng điều khiển việc làm & tuyển dụng</p>
+            <p style="font-size: 0.9rem; color: var(--slate-500);">Truy cập bảng điều khiển việc làm và tuyển dụng</p>
         </div>
 
         <?php if (!empty($error)): ?>

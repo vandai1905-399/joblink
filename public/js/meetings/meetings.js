@@ -1,5 +1,5 @@
 /**
- * controllers/MeetingController.js - Xử lý lên lịch phỏng vấn & cập nhật cuộc hẹn Client
+ * controllers/MeetingController.js - Xử lý lên lịch phỏng vấn và cập nhật cuộc hẹn Client
  */
 
 const MeetingController = {

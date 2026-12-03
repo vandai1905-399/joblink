@@ -3,7 +3,7 @@
 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
     <div>
         <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">
-            <?= icon('certificate', 'text-primary', 24) ?> Xác minh chữ ký số & Thẩm định Pháp lý doanh nghiệp
+            <?= icon('certificate', 'text-primary', 24) ?> Xác minh chữ ký số và Thẩm định Pháp lý doanh nghiệp
         </h1>
         <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
             Bảo mật thông tin pháp lý doanh nghiệp. Chỉ quản trị viên cấp cao có quyền truy cập và ký hợp đồng điện tử.
@@ -23,7 +23,7 @@
         <div style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin-top: 0.25rem;">
             <?= count(array_filter($employers, fn($e) => ($e['digital_signature_status'] ?? '') === 'verified')) ?>
         </div>
-        <div style="font-size: 0.75rem; color: #059669;">Được cấp huy hiệu & ưu tiên Top 1</div>
+        <div style="font-size: 0.75rem; color: #059669;">Được cấp huy hiệu và ưu tiên Top 1</div>
     </div>
     <div class="card" style="padding: 1.2rem; border-left: 4px solid #f59e0b;">
         <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">chờ duyệt GPKD / chữ ký số</div>
@@ -139,7 +139,7 @@
     </div>
 </div>
 
-<!-- MODAL CHI TIẾT BẢO MẬT PHÁP LÝ & CHỨNG THƯ SỐ (CHỈ ADMIN THẤY) -->
+<!-- MODAL CHI TIẾT BẢO MẬT PHÁP LÝ và CHỨNG THƯ SỐ (CHỈ ADMIN THẤY) -->
 <div id="securedModal" style="display:none; position:fixed; z-index:9999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; backdrop-filter:blur(4px);">
     <div style="background:#fff; border-radius:12px; width:95%; max-width:650px; padding:2rem; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); position:relative; max-height:90vh; overflow-y:auto;">
         <button onclick="closeSecuredModal()" style="position:absolute; top:1.2rem; right:1.2rem; border:none; background:transparent; font-size:1.5rem; cursor:pointer; color:#64748b;">&times;</button>

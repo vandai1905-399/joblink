@@ -1,5 +1,5 @@
 /* ==========================================================================
-   JobLink UI - Dialog & Notification Stylesheet
+   JobLink UI - Dialog và Notification Stylesheet
    Theo chuẩn thiết kế OneNote: Dialog (11 loại) + Toast Notification (6 loại)
    ========================================================================== */
 
@@ -108,7 +108,7 @@
   transition: width 0.2s ease;
 }
 
-/* ------------------- DIALOG (MODAL) BACKDROP & CONTAINER ------------------- */
+/* ------------------- DIALOG (MODAL) BACKDROP và CONTAINER ------------------- */
 .joblink-dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -203,7 +203,7 @@
   line-height: 1.6;
 }
 
-/* Dialog Footer & Buttons */
+/* Dialog Footer và Buttons */
 .joblink-dialog-footer {
   padding: 1rem 1.5rem;
   display: flex;

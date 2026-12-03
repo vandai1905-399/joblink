@@ -231,7 +231,7 @@ ob_start();
         ?>
             <div class="card" style="border: 1px solid <?= ($prog['percent'] === 100 && $prog['state_type'] === 'accepted') ? '#6ee7b7' : '#e2e8f0' ?>; box-shadow: 0 4px 12px rgba(0,0,0,0.04); border-radius: 12px; padding: 1.5rem; background: #ffffff;">
 
-                <!-- HEADER THẺ NGƯỜI LAO ĐỘNG: TÊN VIỆC LÀM, NTD, MỨC LƯƠNG & TIẾN ĐỘ -->
+                <!-- HEADER THẺ NGƯỜI LAO ĐỘNG: TÊN VIỆC LÀM, NTD, MỨC LƯƠNG và TIẾN ĐỘ -->
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
                     <div>
                         <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
@@ -308,7 +308,7 @@ ob_start();
                                 <span style="font-size: 0.7rem; color: #64748b;">(50%)</span>
                             </div>
 
-                            <!-- Bước 3: Hoàn thành PV & Chờ kết quả -->
+                            <!-- Bước 3: Hoàn thành PV và Chờ kết quả -->
                             <div style="display: flex; flex-direction: column; align-items: center; text-align: center; width: 140px;">
                                 <div style="width: 30px; height: 30px; border-radius: 50%; background: <?= ($prog['step'] >= 3) ? '#0d9488' : '#cbd5e1' ?>; color: #fff; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                                     <?= ($prog['step'] >= 3) ? icon('check', '', 14) : '3' ?>
@@ -332,7 +332,7 @@ ob_start();
                 <!-- NỘI DUNG CHI TIẾT TỪNG TRẠNG THÁI -->
 
                 <!-- ========================================================= -->
-                <!-- TRƯỜNG HỢP 1: ACCEPT (100% - CHÚC MỪNG & CHECKLIST NGÀY ĐẦU) -->
+                <!-- TRƯỜNG HỢP 1: ACCEPT (100% - CHÚC MỪNG và CHECKLIST NGÀY ĐẦU) -->
                 <!-- ========================================================= -->
                 <?php if ($prog['state_type'] === 'accepted'): ?>
                     <div style="background: linear-gradient(135deg, #f0fdf4 0%, #f0f9ff 48%, #faf5ff 100%); border: 1.5px solid #a5f3fc; border-radius: 14px; padding: 1.35rem; margin-bottom: 1rem; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.08);">
@@ -350,7 +350,7 @@ ob_start();
                             </div>
                         </div>
 
-                        <!-- HÀNH TRANG & YÊU CẦU BUỔI ĐẦU ĐI LÀM -->
+                        <!-- HÀNH TRANG và YÊU CẦU BUỔI ĐẦU ĐI LÀM -->
                         <div style="background: #ffffff; border-radius: 12px; padding: 1.15rem; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); margin-top: 0.75rem;">
                             <h5 style="margin: 0 0 0.75rem 0; font-size: 0.95rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 0.4rem;">
                                 <span style="color: #0284c7; display: inline-flex; align-items: center;"><?= icon('file_text', '', 16) ?></span> Hướng dẫn và hành trang buổi đầu đi làm:
@@ -386,8 +386,8 @@ ob_start();
                             <div style="font-size: 0.85rem; color: #334155; margin-top: 0.4rem;">
                                 <?php
                                     $checklist = !empty($onboarding['checklist']) ? $onboarding['checklist'] : [
-                                        'Căn cước công dân (CCCD / VNeID) bản gốc & 01 bản photo công chứng',
-                                        'Hồ sơ cá nhân trên JobLink & giấy khám sức khỏe (trong vòng 6 tháng)',
+                                        'Căn cước công dân (CCCD / VNeID) bản gốc và 01 bản photo công chứng',
+                                        'Hồ sơ cá nhân trên JobLink và giấy khám sức khỏe (trong vòng 6 tháng)',
                                         'Bằng cấp, chứng chỉ chuyên môn hoặc giấy phép lái xe liên quan (nếu có)',
                                         '02 ảnh thẻ 3x4 để làm thẻ nhân viên và thủ tục bảo hiểm',
                                         'Thông tin số tài khoản ngân hàng chính chủ để làm thủ tục nhận lương',
@@ -405,7 +405,7 @@ ob_start();
                                      title="Bấm để xem chi tiết danh sách giấy tờ cần chuẩn bị">
                                     <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                                         <span style="color: #0284c7; display: inline-flex; align-items: center;"><?= icon('file_text', '', 15) ?></span>
-                                        <strong style="color: #0f172a; font-size: 0.88rem;">Giấy tờ & trang phục cần chuẩn bị:</strong>
+                                        <strong style="color: #0f172a; font-size: 0.88rem;">Giấy tờ và trang phục cần chuẩn bị:</strong>
                                         <span style="font-size: 0.75rem; background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); color: #0369a1; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 9999px; border: 1px solid #bfdbfe;">
                                             <?= $checklistCount ?> mục
                                         </span>
@@ -456,7 +456,7 @@ ob_start();
                     </div>
 
                 <!-- ========================================================= -->
-                <!-- TRƯỜNG HỢP 2: REJECT (TỪ CHỐI LỊCH SỰ & HẸN DỊP PHỎNG VẤN SAU) -->
+                <!-- TRƯỜNG HỢP 2: REJECT (TỪ CHỐI LỊCH SỰ và HẸN DỊP PHỎNG VẤN SAU) -->
                 <!-- ========================================================= -->
                 <?php elseif ($prog['state_type'] === 'rejected'): ?>
                     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem;">
@@ -488,7 +488,7 @@ ob_start();
                     </div>
 
                 <!-- ========================================================= -->
-                <!-- TRƯỜNG HỢP 3: ĐÃ PHỎNG VẤN XONG (75% - CHỜ KẾT QUẢ & SLA) -->
+                <!-- TRƯỜNG HỢP 3: ĐÃ PHỎNG VẤN XONG (75% - CHỜ KẾT QUẢ và SLA) -->
                 <!-- ========================================================= -->
                 <?php elseif ($prog['state_type'] === 'interview_completed'): ?>
                     <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem;">
@@ -506,7 +506,7 @@ ob_start();
                             </span>
                         </div>
 
-                        <!-- THỜI GIAN PHẢN HỒI (SLA 3 NGÀY) & CẢNH BÁO QUÁ HẠN -->
+                        <!-- THỜI GIAN PHẢN HỒI (SLA 3 NGÀY) và CẢNH BÁO QUÁ HẠN -->
                         <div style="background: #ffffff; border-radius: 8px; padding: 1rem; border: 1px solid <?= ($prog['is_overdue'] ? '#fdba74' : '#ccfbf1') ?>; margin-top: 0.5rem;">
                             <?php if ($prog['is_overdue']): ?>
                                 <div style="display: flex; align-items: flex-start; gap: 0.65rem;">
@@ -570,7 +570,7 @@ ob_start();
                             </span>
                         </div>
 
-                        <!-- CHI TIẾT LỊCH HẸN & KHOẢNG NGÀY & HƯỚNG DẪN CHUẨN BỊ -->
+                        <!-- CHI TIẾT LỊCH HẸN và KHOẢNG NGÀY và HƯỚNG DẪN CHUẨN BỊ -->
                         <div style="background: #ffffff; border-radius: 8px; padding: 1rem; border: 1px solid #fcd34d; font-size: 0.88rem;">
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px dashed #e2e8f0;">
                                 <div>
@@ -604,7 +604,7 @@ ob_start();
 
                             <!-- CẨM NANG CHUẨN BỊ PHỎNG VẤN -->
                             <div style="background: #fefce8; padding: 0.65rem 0.85rem; border-radius: 6px; border-left: 3px solid #f59e0b; font-size: 0.82rem; color: #78350f;">
-                                <strong style="display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('file_text', '', 14) ?> Hướng dẫn & Dặn dò chuẩn bị cho buổi phỏng vấn:</strong><br>
+                                <strong style="display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('file_text', '', 14) ?> Hướng dẫn và Dặn dò chuẩn bị cho buổi phỏng vấn:</strong><br>
                                 <?= !empty($app['prep_guide']) ? nl2br(htmlspecialchars($app['prep_guide'])) : '• Mang theo CCCD/VNeID bản gốc và thông tin hồ sơ cá nhân trên JobLink.<br>• Trang phục lịch sự, tác phong đúng giờ (nên đến trước 10 phút hoặc kiểm tra đường truyền mic/camera nếu phỏng vấn online).' ?>
                             </div>
                         </div>
@@ -633,7 +633,7 @@ ob_start();
                     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
                         <div>
                             <div style="font-weight: 700; color: #334155; font-size: 0.9rem; margin-bottom: 0.2rem; display: inline-flex; align-items: center; gap: 0.35rem;">
-                                <?= icon('clock', '', 14) ?> Hồ sơ đang chờ Nhà tuyển dụng tiếp nhận & xét duyệt
+                                <?= icon('clock', '', 14) ?> Hồ sơ đang chờ Nhà tuyển dụng tiếp nhận và xét duyệt
                             </div>
                             <div style="font-size: 0.82rem; color: #64748b;">
                                 Doanh nghiệp sẽ đối chiếu hồ sơ và liên hệ đặt lịch phỏng vấn trong khoảng ngày phù hợp.

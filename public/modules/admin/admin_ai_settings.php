@@ -158,7 +158,7 @@ $isConfigured = AIConfig::isConfigured();
         </form>
     </div>
 
-    <!-- CỘT PHỤ: HƯỚNG DẪN & THÔNG TIN -->
+    <!-- CỘT PHỤ: HƯỚNG DẪN và THÔNG TIN -->
     <div>
         <!-- THÔNG TIN LOCAL AI ENGINE -->
         <div class="card" style="border-radius: 12px; background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%); border: 1px solid #99f6e4; margin-bottom: 1.5rem;">

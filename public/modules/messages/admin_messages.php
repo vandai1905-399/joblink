@@ -39,7 +39,7 @@
 
     <!-- Danh sách thông báo đã nhận/gửi -->
     <div class="card">
-        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">lịch sử Tin nhắn & Thông báo Gần đây</h3>
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">lịch sử Tin nhắn và Thông báo Gần đây</h3>
         <?php if (empty($messages)): ?>
             <p style="color: var(--slate-400); text-align: center; padding: 2rem;">Chưa có thông báo nào.</p>
         <?php else: ?>

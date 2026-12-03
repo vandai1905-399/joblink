@@ -20,7 +20,7 @@ if ($isEmbedded):
     <link rel="apple-touch-icon" href="<?= getSystemLogo() ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= asset('css/style.css?v=' . filemtime(__DIR__ . '/../../css/style.css')) ?>">
     <link rel="stylesheet" href="<?= asset('css/dialog.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/ai_chatbox.css?v=' . (file_exists(__DIR__ . '/../../css/ai_chatbox.css') ? filemtime(__DIR__ . '/../../css/ai_chatbox.css') : time())) ?>">
@@ -247,7 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= asset('css/style.css?v=' . filemtime(__DIR__ . '/../../css/style.css')) ?>">
     <link rel="stylesheet" href="<?= asset('css/dialog.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/ai_chatbox.css?v=' . (file_exists(__DIR__ . '/../../css/ai_chatbox.css') ? filemtime(__DIR__ . '/../../css/ai_chatbox.css') : time())) ?>">
@@ -278,7 +278,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
         $currentUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';
     ?>
     <div class="dashboard-layout">
-        <!-- THANH DỌC BÊN TRÁI CHỨA MENU CHÍNH & TIỆN ÍCH -->
+        <!-- THANH DỌC BÊN TRÁI CHỨA MENU CHÍNH và TIỆN ÍCH -->
         <aside class="sidebar sidebar-admin" id="adminSidebar">
             <?php
                 $adminAvatar = getAvatarUrl($adminUser['avatar_url'] ?? '', $adminUser['role_code'] ?? 'SUPER_ADMIN');
@@ -312,7 +312,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
 
                         <!-- Cụm 3 nút icon -->
                         <div class="sidebar-cluster-icons">
-                            <!-- 1 & 2. Nút chuông (kèm badge đỏ 3) & Nút chat -->
+                            <!-- 1 và 2. Nút chuông (kèm badge đỏ 3) và Nút chat -->
                             <div class="sidebar-aux-icons">
                                 <?= renderHeaderIcons($adminUser) ?>
                             </div>
@@ -328,7 +328,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
 
             <!-- 2. THÂN THANH DỌC: MENU CHỨC NĂNG (CUỘN ĐỘC LẬP) -->
             <div class="sidebar-nav-scroll">
-                <div class="sidebar-heading" title="Báo cáo & thống kê"><span>Báo cáo & thống kê</span></div>
+                <div class="sidebar-heading" title="Báo cáo và thống kê"><span>Báo cáo và thống kê</span></div>
                 <ul class="sidebar-menu">
                     <li><a href="<?= url('/admin/dashboard') ?>" class="sidebar-link workspace-nav-link" data-title="Bảng điều khiển">
                         <span class="nav-avatar-box nav-avatar-dashboard">
@@ -338,7 +338,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     </a></li>
                 </ul>
 
-                <div class="sidebar-heading" title="Chữ ký số & pháp lý DN"><span>Chữ ký số & pháp lý DN</span></div>
+                <div class="sidebar-heading" title="Chữ ký số và pháp lý DN"><span>Chữ ký số và pháp lý DN</span></div>
                 <ul class="sidebar-menu">
                     <li><a href="<?= url('/admin/contracts') ?>" class="sidebar-link workspace-nav-link" data-title="Hợp đồng điện tử sàn">
                         <span class="nav-avatar-box nav-avatar-contracts">
@@ -360,7 +360,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     </a></li>
                 </ul>
 
-                <div class="sidebar-heading" title="Kiểm duyệt & vận hành"><span>Kiểm duyệt & vận hành</span></div>
+                <div class="sidebar-heading" title="Kiểm duyệt và vận hành"><span>Kiểm duyệt và vận hành</span></div>
                 <ul class="sidebar-menu">
                     <li><a href="<?= url('/admin/job-posts') ?>" class="sidebar-link workspace-nav-link" data-title="Duyệt tin tuyển dụng">
                         <span class="nav-avatar-box nav-avatar-job-posts">
@@ -404,7 +404,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     </a></li>
                 </ul>
 
-                <div class="sidebar-heading" title="CSKH & thông báo"><span>CSKH & thông báo</span></div>
+                <div class="sidebar-heading" title="CSKH và thông báo"><span>CSKH và thông báo</span></div>
                 <ul class="sidebar-menu">
                     <li><a href="<?= url('/admin/messages') ?>" class="sidebar-link workspace-nav-link" data-title="Gửi thông báo hệ thống">
                         <span class="nav-avatar-box nav-avatar-messages">
@@ -412,21 +412,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         </span>
                         <span class="nav-link-text">Gửi thông báo hệ thống</span>
                     </a></li>
-                    <li><a href="<?= url('/admin/support') ?>" class="sidebar-link workspace-nav-link" data-title="CSKH & khiếu nại">
+                    <li><a href="<?= url('/admin/support') ?>" class="sidebar-link workspace-nav-link" data-title="CSKH và khiếu nại">
                         <span class="nav-avatar-box nav-avatar-support">
                             <?= icon('nav_support_headset', '', 18) ?>
                         </span>
-                        <span class="nav-link-text">CSKH & khiếu nại</span>
+                        <span class="nav-link-text">CSKH và khiếu nại</span>
                     </a></li>
                 </ul>
 
                 <div class="sidebar-heading" title="Trí tuệ nhân tạo (AI)"><span>Trí tuệ nhân tạo (AI)</span></div>
                 <ul class="sidebar-menu">
-                    <li><a href="<?= url('/admin/ai-analytics') ?>" class="sidebar-link workspace-nav-link" data-title="Báo cáo & huấn luyện AI">
+                    <li><a href="<?= url('/admin/ai-analytics') ?>" class="sidebar-link workspace-nav-link" data-title="Báo cáo và huấn luyện AI">
                         <span class="nav-avatar-box nav-avatar-ai-analytics">
                             <?= icon('nav_ai_brain', '', 18) ?>
                         </span>
-                        <span class="nav-link-text">Báo cáo & huấn luyện AI</span>
+                        <span class="nav-link-text">Báo cáo và huấn luyện AI</span>
                     </a></li>
                     <li><a href="<?= url('/admin/ai-settings') ?>" class="sidebar-link workspace-nav-link" data-title="Cấu hình model Gemini">
                         <span class="nav-avatar-box nav-avatar-ai-settings">
@@ -436,7 +436,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     </a></li>
                 </ul>
 
-                <div class="sidebar-heading" title="Tài khoản & bảo mật"><span>Tài khoản & bảo mật</span></div>
+                <div class="sidebar-heading" title="Tài khoản và bảo mật"><span>Tài khoản và bảo mật</span></div>
                 <ul class="sidebar-menu">
                     <li><a href="<?= url('/auth/change-password') ?>" class="sidebar-link workspace-nav-link" data-title="Đổi mật khẩu admin">
                         <span class="nav-avatar-box nav-avatar-password">
@@ -447,7 +447,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                 </ul>
             </div>
 
-            <!-- 3. ĐÁY THANH DỌC: PHIÊN BẢN & ĐĂNG XUẤT NHANH -->
+            <!-- 3. ĐÁY THANH DỌC: PHIÊN BẢN và ĐĂNG XUẤT NHANH -->
             <div class="sidebar-footer">
                 <span class="sidebar-version-text">JobLink Admin v2.0</span>
                 <a href="<?= url('/auth/logout') ?>" class="sidebar-logout-btn" title="Đăng xuất" data-title="Đăng xuất">
@@ -524,7 +524,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
         window.JOBY_JOBS_URL = '<?= url('/jobs') ?>';
 
         // ====================================================================
-        // GOOGLE CHROME MULTI-TAB WORKSPACE HUB (MÔ HÌNH TAB MẸ & TAB CON)
+        // GOOGLE CHROME MULTI-TAB WORKSPACE HUB (MÔ HÌNH TAB MẸ và TAB CON)
         // ====================================================================
         const MasterWorkspace = window.MasterWorkspace = {
             rootTabKey: 'root',
@@ -726,7 +726,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     const cleanUrl = window.location.pathname;
                     window.history.replaceState(null, '', cleanUrl);
 
-                    // Tìm sidebar tương ứng để lấy tiêu đề & icon
+                    // Tìm sidebar tương ứng để lấy tiêu đề và icon
                     let matchedTitle = 'Chức năng';
                     let matchedIcon = '';
 
@@ -734,7 +734,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         matchedTitle = 'Tất cả thông báo';
                         matchedIcon = '<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>';
                     } else if (initialOpenUrl.includes('/admin/messages')) {
-                        matchedTitle = 'Tin nhắn & hỗ trợ';
+                        matchedTitle = 'Tin nhắn và hỗ trợ';
                         matchedIcon = '<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
                     } else if (initialOpenUrl.includes('/auth/change-password')) {
                         matchedTitle = 'Đổi mật khẩu';
@@ -775,9 +775,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     'trang chủ': 'Trang chủ',
                     'tất cả thông báo': 'Thông báo',
                     'thông báo hệ thống': 'Thông báo',
-                    'tin nhắn & hỗ trợ': 'Tin nhắn',
+                    'tin nhắn và hỗ trợ': 'Tin nhắn',
                     'tin nhắn trao đổi': 'Tin nhắn',
-                    'tin nhắn & phỏng vấn': 'Tin nhắn',
+                    'tin nhắn và phỏng vấn': 'Tin nhắn',
                     'duyệt tin tuyển dụng': 'Duyệt tin',
                     'xác minh doanh nghiệp': 'Xác minh DN',
                     'thẩm định doanh nghiệp ủy quyền': 'Ủy quyền TG',
@@ -787,16 +787,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     'hợp đồng điện tử': 'Hợp đồng',
                     'tiêu chí đánh giá 2 chiều': 'Tiêu chí ĐG',
                     'kiểm duyệt đánh giá': 'Duyệt ĐG',
-                    'đánh giá & khiếu nại': 'Đánh giá',
+                    'đánh giá và khiếu nại': 'Đánh giá',
                     'tài khoản hệ thống': 'Tài khoản',
                     'quản trị tài khoản': 'Tài khoản',
                     'tổng tài khoản': 'Tài khoản',
                     'nhân viên nội bộ': 'Nhân viên',
                     'quản lý nhân viên': 'Nhân viên',
                     'gửi thông báo hệ thống': 'Gửi TB',
-                    'cskh & khiếu nại': 'CSKH',
+                    'cskh và khiếu nại': 'CSKH',
                     'trung tâm cskh': 'CSKH',
-                    'báo cáo & huấn luyện ai': 'Huấn luyện AI',
+                    'báo cáo và huấn luyện ai': 'Huấn luyện AI',
                     'cấu hình model gemini': 'Model Gemini',
                     'đổi mật khẩu admin': 'Đổi mật khẩu',
                     'đổi mật khẩu': 'Đổi mật khẩu',

@@ -15,7 +15,7 @@ if ($isEmbedded):
     <link rel="apple-touch-icon" href="<?= getSystemLogo() ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= asset('css/style.css?v=' . (file_exists(__DIR__ . '/../../css/style.css') ? filemtime(__DIR__ . '/../../css/style.css') : time())) ?>">
     <link rel="stylesheet" href="<?= asset('css/dialog.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/ai_chatbox.css?v=' . (file_exists(__DIR__ . '/../../css/ai_chatbox.css') ? filemtime(__DIR__ . '/../../css/ai_chatbox.css') : time())) ?>">
@@ -190,7 +190,7 @@ if (!empty($userSession['role_code'])) {
     <link rel="apple-touch-icon" href="<?= getSystemLogo() ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= asset('css/style.css?v=' . (file_exists(__DIR__ . '/../../css/style.css') ? filemtime(__DIR__ . '/../../css/style.css') : time())) ?>">
     <link rel="stylesheet" href="<?= asset('css/dialog.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/ai_chatbox.css?v=' . (file_exists(__DIR__ . '/../../css/ai_chatbox.css') ? filemtime(__DIR__ . '/../../css/ai_chatbox.css') : time())) ?>">
@@ -245,7 +245,7 @@ if (!empty($userSession['role_code'])) {
                         $uAvatar = getAvatarUrl($_SESSION['user']['avatar_url'] ?? '', $userRole);
                         $roleNameText = ($userRole === 'EMPLOYER_ADMIN') ? 'Nhà tuyển dụng' : (($userRole === 'INTERMEDIARY') ? 'Người trung gian' : (($userRole === 'JOB_SEEKER') ? 'Người lao động' : 'Quản trị viên'));
                     ?>
-                    <!-- Cụm icon tin nhắn & Thông báo -->
+                    <!-- Cụm icon tin nhắn và Thông báo -->
                     <?= renderHeaderIcons($_SESSION['user'] ?? null) ?>
 
                     <!-- Nút avatar tròn phong cách facebook -->
@@ -267,7 +267,7 @@ if (!empty($userSession['role_code'])) {
                                 </div>
                                 <div class="fb-view-profile-btn">
                                     <?= icon('user', '', 15) ?>
-                                    <span>Xem bảng điều khiển & trang cá nhân</span>
+                                    <span>Xem bảng điều khiển và trang cá nhân</span>
                                 </div>
                             </a>
 
@@ -279,16 +279,16 @@ if (!empty($userSession['role_code'])) {
                                     <a href="<?= url('/seeker/profile') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('user', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Hồ sơ năng lực & Điểm uy tín</div>
-                                            <div class="fb-item-desc">Kỹ năng, vị trí & Trust score</div>
+                                            <div class="fb-item-title">Hồ sơ năng lực và Điểm uy tín</div>
+                                            <div class="fb-item-desc">Kỹ năng, vị trí và Trust score</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
                                     </a>
                                     <a href="<?= url('/seeker/settings') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('settings', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Cài đặt & Cam kết việc làm</div>
-                                            <div class="fb-item-desc">Ký cam kết không bùng ca & Gmail</div>
+                                            <div class="fb-item-title">Cài đặt và Cam kết việc làm</div>
+                                            <div class="fb-item-desc">Ký cam kết không bùng ca và Gmail</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
                                     </a>
@@ -296,7 +296,7 @@ if (!empty($userSession['role_code'])) {
                                     <a href="<?= url('/employer/company-profile') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('building', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Hồ sơ doanh nghiệp & GPKD</div>
+                                            <div class="fb-item-title">Hồ sơ doanh nghiệp và GPKD</div>
                                             <div class="fb-item-desc">Thông tin công ty và người đại diện</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
@@ -304,7 +304,7 @@ if (!empty($userSession['role_code'])) {
                                     <a href="<?= url('/employer/settings?tab=cert') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('certificate', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Chữ ký số & Hợp đồng</div>
+                                            <div class="fb-item-title">Chữ ký số và Hợp đồng</div>
                                             <div class="fb-item-desc">Xác thực CA và hợp đồng điện tử</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
@@ -320,7 +320,7 @@ if (!empty($userSession['role_code'])) {
                                     <a href="<?= url('/employer/settings?tab=mail') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('mail', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Cài đặt & Thông báo Gmail</div>
+                                            <div class="fb-item-title">Cài đặt và Thông báo Gmail</div>
                                             <div class="fb-item-desc">Đồng bộ email nhận hồ sơ người lao động</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
@@ -329,7 +329,7 @@ if (!empty($userSession['role_code'])) {
                                     <a href="<?= url('/intermediary/settings?tab=contracts') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('handshake', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Hợp đồng & Văn bản ủy quyền</div>
+                                            <div class="fb-item-title">Hợp đồng và Văn bản ủy quyền</div>
                                             <div class="fb-item-desc">Quản lý giấy ủy quyền tuyển dụng</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
@@ -337,7 +337,7 @@ if (!empty($userSession['role_code'])) {
                                     <a href="<?= url('/intermediary/settings?tab=mail') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('mail', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Cài đặt & Thông báo Gmail</div>
+                                            <div class="fb-item-title">Cài đặt và Thông báo Gmail</div>
                                             <div class="fb-item-desc">Cấu hình nhận email ứng tuyển</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
@@ -346,8 +346,8 @@ if (!empty($userSession['role_code'])) {
                                     <a href="<?= url('/admin/settings') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('settings', '', 17) ?></div>
                                         <div class="fb-item-content">
-                                            <div class="fb-item-title">Cài đặt hệ thống & Root CA</div>
-                                            <div class="fb-item-desc">Cấu hình máy chủ, Gmail & Chữ ký số</div>
+                                            <div class="fb-item-title">Cài đặt hệ thống và Root CA</div>
+                                            <div class="fb-item-desc">Cấu hình máy chủ, Gmail và Chữ ký số</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
                                     </a>
@@ -356,7 +356,7 @@ if (!empty($userSession['role_code'])) {
                                 <a href="<?= url('/auth/change-password') ?>" class="fb-menu-item">
                                     <div class="fb-item-icon"><?= icon('lock', '', 17) ?></div>
                                     <div class="fb-item-content">
-                                        <div class="fb-item-title">Đổi mật khẩu & Bảo mật</div>
+                                        <div class="fb-item-title">Đổi mật khẩu và Bảo mật</div>
                                     </div>
                                     <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
                                 </a>
@@ -416,7 +416,7 @@ if (!empty($userSession['role_code'])) {
                     JobLink
                 </a>
                 <p style="font-size: 0.9rem; line-height: 1.6;">
-                    Nền tảng kết nối người lao động và nhà tuyển dụng trực tiếp, minh bạch với hệ thống đánh giá ca làm việc 2 chiều đầu tiên tại Bình Dương & toàn quốc.
+                    Nền tảng kết nối người lao động và nhà tuyển dụng trực tiếp, minh bạch với hệ thống đánh giá ca làm việc 2 chiều đầu tiên tại Bình Dương và toàn quốc.
                 </p>
             </div>
             <div>

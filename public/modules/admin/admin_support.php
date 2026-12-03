@@ -1,8 +1,8 @@
 <?php ob_start(); ?>
 
 <div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Trung tâm CSKH & xử lý khiếu nại</h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem;">Tiếp nhận và phản hồi các yêu cầu hỗ trợ, khiếu nại ca làm việc từ Người lao động & Doanh nghiệp</p>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Trung tâm CSKH và xử lý khiếu nại</h1>
+    <p style="color: var(--slate-500); font-size: 0.95rem;">Tiếp nhận và phản hồi các yêu cầu hỗ trợ, khiếu nại ca làm việc từ Người lao động và Doanh nghiệp</p>
 </div>
 
 <div class="grid-stats">
@@ -24,7 +24,7 @@
 </div>
 
 <div class="card">
-    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">danh sách Tiếp nhận hỗ trợ gần đây</h3>
+    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">Danh sách tiếp nhận hỗ trợ gần đây</h3>
     <div class="table-responsive">
         <table class="table">
             <thead>
@@ -43,7 +43,7 @@
                     <td>Góp ý xưởng gỗ Minh Dương trang bị thêm khẩu trang y tế chuẩn sau ca làm việc ngày 12/08.</td>
                     <td><span class="badge badge-warning">Môi trường làm việc</span></td>
                     <td>Bùi Anh Tuấn (Xử lý khiếu nại)</td>
-                    <td><span class="badge badge-success"><?= icon('check', '', 12) ?> Đã tiếp nhận & phản hồi</span></td>
+                    <td><span class="badge badge-success"><?= icon('check', '', 12) ?> Đã tiếp nhận và phản hồi</span></td>
                     <td><button class="btn btn-outline btn-sm">Xem chi tiết</button></td>
                 </tr>
                 <tr>

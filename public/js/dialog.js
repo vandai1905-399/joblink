@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * JobLink UI - Thư viện Dialog & Toast notification chuẩn dùng chung
+ * JobLink UI - Thư viện Dialog và Toast notification chuẩn dùng chung
  * Xây dựng theo đặc tả OneNote:
  * - 11 Loại dialog tương tác (Alert, Confirm, Form, Detail, Loading, Search, Filter, Select, Upload, Reject reason, Status)
  * - 6 Loại notification toast (Success, Error, Warning, Info, Loading, Progress)
- * - Tiêu chuẩn màu sắc & nút bấm: Primary, Success, Warning, Danger, Secondary
+ * - Tiêu chuẩn màu sắc và nút bấm: Primary, Success, Warning, Danger, Secondary
  * ============================================================================
  */
 

@@ -172,6 +172,46 @@ body:has(.messenger-container) .embedded-content-wrapper,
     background: #e4e6eb;
 }
 
+.sidebar-action-btn {
+    height: 36px;
+    border: none;
+    border-radius: 18px;
+    background: #f0f2f5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
+    color: #050505;
+    cursor: pointer;
+    padding: 0 0.72rem;
+    white-space: nowrap;
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.sidebar-action-btn:hover {
+    background: #e4e6eb;
+}
+
+.sidebar-broadcast-btn {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.sidebar-broadcast-btn:hover {
+    background: #ddd6fe;
+}
+
+.sidebar-compose-btn {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.sidebar-compose-btn:hover {
+    background: #99f6e4;
+}
+
 .sidebar-menu-dropdown-wrap {
     position: relative;
 }
@@ -948,7 +988,7 @@ body:has(.messenger-container) .embedded-content-wrapper,
     letter-spacing: 0.01em;
 }
 
-/* Chat Rows & Compact Bubbles */
+/* Chat Rows và Compact Bubbles */
 .chat-message-row {
     display: flex;
     gap: 0.45rem;
@@ -1410,7 +1450,7 @@ body:has(.messenger-container) .embedded-content-wrapper,
     transform: translateX(-50%) scale(1.08);
 }
 
-/* Messenger Bottom Footer Toolbar & Input */
+/* Messenger Bottom Footer Toolbar và Input */
 .messenger-footer-style {
     padding: 0.55rem 1rem 0.65rem 1rem;
     background: #ffffff;
@@ -1572,6 +1612,128 @@ body:has(.messenger-container) .embedded-content-wrapper,
 
 .chat-modal-body {
     padding: 1.25rem;
+}
+
+.compose-modal-box {
+    width: 560px;
+}
+
+.compose-modal-body {
+    max-height: 70vh;
+    overflow: hidden;
+}
+
+.compose-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 42px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 0.75rem;
+    color: #64748b;
+}
+
+.compose-search-wrap input {
+    border: none;
+    outline: none;
+    width: 100%;
+    color: #0f172a;
+    background: transparent;
+    font-size: 0.88rem;
+}
+
+.compose-role-tabs {
+    display: flex;
+    gap: 0.45rem;
+    margin: 0.75rem 0;
+    overflow-x: auto;
+}
+
+.compose-role-tab {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 999px;
+    padding: 0.38rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.compose-role-tab.active {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #ffffff;
+}
+
+.compose-contact-list {
+    max-height: 390px;
+    overflow-y: auto;
+    border-top: 1px solid #f1f5f9;
+}
+
+.compose-contact-item {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.25rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.compose-contact-item:hover {
+    background: #f8fafc;
+}
+
+.compose-contact-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.compose-contact-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    flex: 1;
+}
+
+.compose-contact-info strong,
+.compose-contact-info small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.compose-contact-info strong {
+    color: #0f172a;
+    font-size: 0.88rem;
+}
+
+.compose-contact-info small {
+    color: #64748b;
+    font-size: 0.76rem;
+}
+
+.compose-contact-arrow {
+    color: #94a3b8;
+    font-size: 1.35rem;
+}
+
+.compose-empty-state {
+    padding: 1.5rem;
+    text-align: center;
+    color: #64748b;
+    font-size: 0.85rem;
 }
 
 /* ==================== REPLY PREVIEW BAR ==================== */

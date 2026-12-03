@@ -183,7 +183,7 @@ class SalaryBenchmarkService {
             }
         }
 
-        // 3. Tiêu chí Trình độ & Chứng chỉ (Education & Certifications)
+        // 3. Tiêu chí Trình độ và Chứng chỉ (Education và Certifications)
         if (preg_match('/(thạc sĩ|tiến sĩ|master|phd)/u', $reqLower)) {
             $factors['education'] = [
                 'type' => 'education',
@@ -218,7 +218,7 @@ class SalaryBenchmarkService {
             $multiplier *= 0.92;
         }
 
-        // 4. Ca làm việc & Môi trường (Work shift & Conditions)
+        // 4. Ca làm việc và Môi trường (Work shift và Conditions)
         $shiftContent = $shiftLower . ' ' . $reqLower;
         if (preg_match('/(ca đêm|trực đêm|làm đêm|ban đêm|night)/u', $shiftContent)) {
             $factors['shift'] = [

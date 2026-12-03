@@ -1,5 +1,5 @@
 <?php
-// models/IntermediaryAuth.php - Quản lý ủy quyền pháp lý giữa DN & Người trung gian (100% CSDL)
+// models/IntermediaryAuth.php - Quản lý ủy quyền pháp lý giữa DN và Người trung gian (100% CSDL)
 
 require_once __DIR__ . '/../../../config/Database.php';
 

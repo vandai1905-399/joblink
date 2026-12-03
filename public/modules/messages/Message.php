@@ -1,5 +1,5 @@
 <?php
-// models/Message.php - Quản lý tin nhắn & hội thoại trao đổi 2 chiều messages (100% CSDL)
+// models/Message.php - Quản lý tin nhắn và hội thoại trao đổi 2 chiều messages (100% CSDL)
 
 require_once __DIR__ . '/../../../config/Database.php';
 require_once __DIR__ . '/../../../services/MailService.php';

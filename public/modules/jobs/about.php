@@ -93,7 +93,7 @@ $formatAboutNumber = static function ($value) {
             <div class="about-process-step">
                 <span>03</span>
                 <div><?= icon('handshake', '', 20) ?></div>
-                <h3>Kết nối & đánh giá</h3>
+                <h3>Kết nối và đánh giá</h3>
                 <p>Trao đổi, phỏng vấn và cùng xây dựng môi trường làm việc đáng tin cậy.</p>
             </div>
         </div>

@@ -54,7 +54,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
             $missingSkills = $aiFitAnalysis['missing_skills'] ?? [];
             $reasons = $aiFitAnalysis['reasons'] ?? [];
 
-            // 1. Kỹ năng & Chức danh
+            // 1. Kỹ năng và Chức danh
             $skillsScore = intval($breakdown['skills'] ?? 70);
             $skillsColor = $skillsScore >= 85 ? '#0d9488' : ($skillsScore >= 70 ? '#0284c7' : ($skillsScore >= 50 ? '#d97706' : '#ef4444'));
             $skillsBg = $skillsScore >= 85 ? '#ecfdf5' : ($skillsScore >= 70 ? '#f0f9ff' : ($skillsScore >= 50 ? '#fffbeb' : '#fef2f2'));
@@ -69,7 +69,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
             $jobAddress = trim($job['workplace_address'] ?? ($job['employer_address'] ?? 'Thủ Dầu Một, Bình Dương'));
             $seekerAddress = trim($seeker['address'] ?? ($seeker['preferred_location'] ?? 'Bình Dương'));
 
-            // 3. Lương & Hình thức
+            // 3. Lương và Hình thức
             $empScore = intval($breakdown['employment'] ?? 90);
             $empColor = $empScore >= 85 ? '#0d9488' : ($empScore >= 70 ? '#0284c7' : '#d97706');
             $empBg = $empScore >= 85 ? '#ecfdf5' : ($empScore >= 70 ? '#f0f9ff' : '#fffbeb');
@@ -78,7 +78,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
             $seekerSalaryStr = !empty($seeker['expected_salary']) ? formatSalary($seeker['expected_salary'], $seeker['preferred_employment_type'] ?? 'full_time') : 'Thỏa thuận theo năng lực';
             $seekerTypeStr = ($seeker['preferred_employment_type'] ?? 'full_time') === 'full_time' ? 'Toàn thời gian' : 'Linh hoạt theo ca';
 
-            // 4. Kinh nghiệm & Trình độ
+            // 4. Kinh nghiệm và Trình độ
             $expScore = intval($breakdown['experience'] ?? 100);
             $expCrit = $empCriteria['experience'] ?? [];
             $eduCrit = $empCriteria['education'] ?? [];
@@ -94,11 +94,11 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
 
         <!-- 4 Khối tiêu chí đánh giá chuẩn hóa -->
         <div class="ai-breakdown-grid">
-            <!-- 1. KỸ NĂNG & CHỨC DANH -->
+            <!-- 1. KỸ NĂNG và CHỨC DANH -->
             <div class="ai-breakdown-card">
                 <div class="ai-card-top">
                     <div class="ai-card-title">
-                        <span>🎯</span> <span>Kỹ năng & Chức danh</span>
+                        <span>🎯</span> <span>Kỹ năng và Chức danh</span>
                     </div>
                     <span class="ai-card-badge" style="background: <?= $skillsBg ?>; color: <?= $skillsColor ?>; border-color: <?= $skillsColor ?>44;">
                         <?= $skillsScore ?>%
@@ -121,7 +121,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                         </span>
                     </div>
                     <div class="ai-detail-status" style="color: <?= $skillsColor ?>;">
-                        <?= !empty($matchedSkills) ? ('✓ Kỹ năng trùng khớp: ' . htmlspecialchars(implode(', ', $matchedSkills))) : '✓ Chức danh & định hướng làm việc phù hợp' ?>
+                        <?= !empty($matchedSkills) ? ('✓ Kỹ năng trùng khớp: ' . htmlspecialchars(implode(', ', $matchedSkills))) : '✓ Chức danh và định hướng làm việc phù hợp' ?>
                     </div>
                 </div>
             </div>
@@ -159,11 +159,11 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                 </div>
             </div>
 
-            <!-- 3. LƯƠNG & HÌNH THỨC -->
+            <!-- 3. LƯƠNG và HÌNH THỨC -->
             <div class="ai-breakdown-card">
                 <div class="ai-card-top">
                     <div class="ai-card-title">
-                        <span>💰</span> <span>Lương & Hình thức</span>
+                        <span>💰</span> <span>Lương và Hình thức</span>
                     </div>
                     <span class="ai-card-badge" style="background: <?= $empBg ?>; color: <?= $empColor ?>; border-color: <?= $empColor ?>44;">
                         <?= $empScore ?>%
@@ -186,16 +186,16 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                         </span>
                     </div>
                     <div class="ai-detail-status" style="color: <?= $empColor ?>;">
-                        ✓ Đáp ứng mức thu nhập & thời gian làm việc
+                        ✓ Đáp ứng mức thu nhập và thời gian làm việc
                     </div>
                 </div>
             </div>
 
-            <!-- 4. KINH NGHIỆM & TRÌNH ĐỘ -->
+            <!-- 4. KINH NGHIỆM và TRÌNH ĐỘ -->
             <div class="ai-breakdown-card">
                 <div class="ai-card-top">
                     <div class="ai-card-title">
-                        <span>💼</span> <span>Kinh nghiệm & Trình độ</span>
+                        <span>💼</span> <span>Kinh nghiệm và Trình độ</span>
                     </div>
                     <span class="ai-card-badge" style="background: <?= $expBg ?>; color: <?= $expColor ?>; border-color: <?= $expColor ?>44;">
                         <?= $expScore ?>%
@@ -218,13 +218,13 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                         </span>
                     </div>
                     <div class="ai-detail-status" style="color: <?= $expColor ?>;">
-                        <?= $expScore >= 80 ? '✓ Đạt tiêu chuẩn thâm niên & bằng cấp' : '✓ Phù hợp để ứng tuyển & đào tạo' ?>
+                        <?= $expScore >= 80 ? '✓ Đạt tiêu chuẩn thâm niên và bằng cấp' : '✓ Phù hợp để ứng tuyển và đào tạo' ?>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Khối dưới: Đối soát kỹ năng & Gợi ý phỏng vấn từ AI -->
+        <!-- Khối dưới: Đối soát kỹ năng và Gợi ý phỏng vấn từ AI -->
         <div class="ai-bottom-section">
             <!-- Cột kỹ năng -->
             <div class="ai-skills-panel">
@@ -357,7 +357,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                         </span>
                         <span style="color: #cbd5e1; display: inline-block;">|</span>
                         <span style="font-size: 0.82rem; color: #475569;">
-                            <?= !empty($aiFitAnalysis['matched_skills']) ? ('✓ Trùng khớp: ' . htmlspecialchars(implode(', ', array_slice($aiFitAnalysis['matched_skills'], 0, 3)))) : '✓ Chức danh & địa điểm làm việc rất phù hợp' ?>
+                            <?= !empty($aiFitAnalysis['matched_skills']) ? ('✓ Trùng khớp: ' . htmlspecialchars(implode(', ', array_slice($aiFitAnalysis['matched_skills'], 0, 3)))) : '✓ Chức danh và địa điểm làm việc rất phù hợp' ?>
                         </span>
                     </div>
                     <span style="color: #0d9488; font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap;">
@@ -403,7 +403,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                 </div>
 
                 <div style="margin-bottom: 1.5rem;">
-                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Ca làm & Ngày làm việc</h3>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Ca làm và Ngày làm việc</h3>
                     <div style="margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                         <strong>Ca làm việc:</strong>
                         <div style="display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
@@ -544,7 +544,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                     <?php if (!empty($otherTraits)): ?>
                         <div style="border-top: 1px dashed #cbd5e1; padding-top: 0.75rem;">
                             <div style="font-size: 0.8rem; color: #475569; font-weight: 700; margin-bottom: 0.45rem;">
-                                Tiêu chí & Kỹ năng mong muốn:
+                                Tiêu chí và Kỹ năng mong muốn:
                             </div>
                             <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
                                 <?php foreach ($otherTraits as $trait): ?>
@@ -567,7 +567,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
 
                 <?php if (!empty($job['additional_requirements'])): ?>
                     <div style="margin-bottom: 1.5rem;">
-                        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Yêu cầu bổ sung & Quyền lợi</h3>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem;">Yêu cầu bổ sung và Quyền lợi</h3>
                         <div style="background: var(--slate-50); padding: 1rem; border-radius: var(--radius-sm); line-height: 1.7;">
                             <?= nl2br(htmlspecialchars($job['additional_requirements'])) ?>
                         </div>
@@ -646,7 +646,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                         <?php else: ?>
                             <!-- Bán thời gian / Thời vụ / Xoay ca: Mở modal chọn ngày có thể đi làm -->
                             <button type="button" id="btnOpenApplyModal" class="btn btn-primary" style="padding: 0.8rem 2rem; font-size: 1rem; display: inline-flex; align-items: center; gap: 0.4rem;">
-                                <?= icon('rocket', '', 18) ?> <span>Đăng ký ngày làm & ứng tuyển</span>
+                                <?= icon('rocket', '', 18) ?> <span>Đăng ký ngày làm và ứng tuyển</span>
                             </button>
                         <?php endif; ?>
 
@@ -729,7 +729,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
 </div>
 
 <!-- ========================================================================= -->
-<!-- MODAL ĐĂNG KÝ NGÀY CÓ THỂ ĐI LÀM (CHO BÁN THỜI GIAN & THỜI VỤ / XOAY CA) -->
+<!-- MODAL ĐĂNG KÝ NGÀY CÓ THỂ ĐI LÀM (CHO BÁN THỜI GIAN và THỜI VỤ / XOAY CA) -->
 <!-- ========================================================================= -->
 <?php if (!$isExpired): ?>
 <div id="applyDateModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 9999; backdrop-filter: blur(3px); justify-content: center; align-items: center; padding: 1rem;">
@@ -777,7 +777,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
                     <button type="button" class="btn-candidate-preset" data-val="Thứ 3, Thứ 5, Thứ 7" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 6px; border: 1px solid #475569; background: #475569; color: #ffffff; cursor: pointer; font-weight: 700;">
                         Thứ 3 - 5 - 7
                     </button>
-                    <button type="button" class="btn-candidate-preset" data-val="Thứ 7 & Chủ nhật (Cuối tuần)" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 6px; border: 1px solid #475569; background: #475569; color: #ffffff; cursor: pointer; font-weight: 700;">
+                    <button type="button" class="btn-candidate-preset" data-val="Thứ 7 và Chủ nhật (Cuối tuần)" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 6px; border: 1px solid #475569; background: #475569; color: #ffffff; cursor: pointer; font-weight: 700;">
                         Cuối tuần (T7, CN)
                     </button>
                 </div>
@@ -822,7 +822,7 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
             <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
                 <button type="button" id="btnCancelApplyModal" class="btn btn-outline">Hủy bỏ</button>
                 <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
-                    <?= icon('check', '', 14) ?> <span>Xác nhận & nộp đơn ứng tuyển</span>
+                    <?= icon('check', '', 14) ?> <span>Xác nhận và nộp đơn ứng tuyển</span>
                 </button>
             </div>
         </form>

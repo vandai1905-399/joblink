@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
     hideFloatingJobyLauncher();
     setInterval(hideFloatingJobyLauncher, 800);
 
-    // 2. Tự động co giãn textarea khi gõ & Phím enter / Shift+Enter
+    // 2. Tự động co giãn textarea khi gõ và Phím enter / Shift+Enter
     if (chatInput) {
         chatInput.addEventListener('input', function () {
             this.style.height = 'auto';
@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // =========================================================================
-    // SMART TIME HELPERS (TOOLTIP & DIVIDER)
+    // SMART TIME HELPERS (TOOLTIP và DIVIDER)
     // =========================================================================
     const WEEKDAY_MAP = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
@@ -570,7 +570,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 9. Lọc & Tìm kiếm liên hệ Messenger đa tiêu chí (Tất cả, Chưa đọc, Nhà tuyển dụng, Người lao động, JobLink)
+    // 9. Lọc và Tìm kiếm liên hệ Messenger đa tiêu chí (Tất cả, Chưa đọc, Nhà tuyển dụng, Người lao động, JobLink)
     let currentFilterType = 'all';
 
     function applyConversationFilters() {
@@ -1028,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // =========================================================================
-    // 11. DIALOG DUYỆT NHẬN VIỆC & THIẾT LẬP ONBOARDING TRỰC TIẾP TỪ CHAT (EMPLOYER)
+    // 11. DIALOG DUYỆT NHẬN VIỆC và THIẾT LẬP ONBOARDING TRỰC TIẾP TỪ CHAT (EMPLOYER)
     // =========================================================================
     const acceptModal = document.getElementById('chatAcceptOnboardingModal');
     const btnOpenChatAcceptModal = document.getElementById('btnOpenChatAcceptModal');
@@ -1090,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span>Đang xác nhận & gửi thông báo...</span>';
+                submitBtn.innerHTML = '<span>Đang xác nhận và gửi thông báo...</span>';
             }
 
             const formData = new FormData(acceptForm);
@@ -1126,7 +1126,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     // Cập nhật last message trên sidebar
                     updateSidebarLastMessage(
                         formData.get('partner_id'),
-                        data.data.message_title || 'Thông báo nhận việc & ngày đầu',
+                        data.data.message_title || 'Thông báo nhận việc và ngày đầu',
                         'Vừa xong'
                     );
 
@@ -1899,7 +1899,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     applyPinnedAndHiddenOrder();
 
-    // 15. Đóng context menu & reaction bar khi click ra ngoài
+    // 15. Đóng context menu và reaction bar khi click ra ngoài
     document.addEventListener('click', function(e) {
         if (!e.target.closest('#messageContextMenu')) {
             const menu = document.getElementById('messageContextMenu');
@@ -1935,6 +1935,73 @@ window.toggleBroadcastIndividualList = function (targetType) {
     const list = document.getElementById('broadcastIndividualList');
     if (list) list.style.display = targetType === 'individual' ? 'block' : 'none';
 };
+
+window.openComposeModal = function () {
+    const modal = document.getElementById('composeModal');
+    if (!modal) return;
+    modal.style.display = 'flex';
+    const search = document.getElementById('composeSearchInput');
+    if (search) {
+        search.value = '';
+        setTimeout(() => search.focus(), 50);
+    }
+    filterComposeContacts();
+};
+
+window.closeComposeModal = function () {
+    const modal = document.getElementById('composeModal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.openPartnerChat = function (accountId) {
+    if (!accountId) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('partner_id', String(accountId));
+    window.location.href = url.toString();
+};
+
+function filterComposeContacts() {
+    const searchInput = document.getElementById('composeSearchInput');
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    const activeTab = document.querySelector('.compose-role-tab.active');
+    const role = activeTab?.dataset.role || 'all';
+    let visibleCount = 0;
+
+    document.querySelectorAll('.compose-contact-item').forEach(item => {
+        const roleMatches = role === 'all' || item.dataset.role === role;
+        const searchMatches = !query || (item.dataset.search || '').includes(query);
+        const visible = roleMatches && searchMatches;
+        item.style.display = visible ? 'flex' : 'none';
+        if (visible) visibleCount++;
+    });
+
+    const emptyState = document.getElementById('composeEmptyState');
+    if (emptyState) emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const composeSearch = document.getElementById('composeSearchInput');
+    if (composeSearch) {
+        composeSearch.addEventListener('input', filterComposeContacts);
+    }
+
+    document.querySelectorAll('.compose-role-tab').forEach(tab => {
+        tab.addEventListener('click', function () {
+            document.querySelectorAll('.compose-role-tab').forEach(other => other.classList.remove('active'));
+            this.classList.add('active');
+            filterComposeContacts();
+        });
+    });
+
+    document.querySelectorAll('.chat-modal-overlay').forEach(modal => {
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) {
+                if (modal.id === 'composeModal') closeComposeModal();
+                if (modal.id === 'broadcastModal') closeBroadcastModal();
+            }
+        });
+    });
+});
 
 window.openJobyHistoryModal = function () {
     const modal = document.getElementById('jobyHistoryModal');

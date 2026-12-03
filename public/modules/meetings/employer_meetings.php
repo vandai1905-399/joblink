@@ -19,6 +19,7 @@
     transition: all 0.15s ease !important;
     line-height: 1.2 !important;
     cursor: pointer !important;
+    font-family: inherit !important;
 }
 .btn-table-action:hover {
     background: #f0fdfa !important;
@@ -45,7 +46,7 @@
 
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
     <div>
-        <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Quản lý & Lên lịch phỏng vấn</h1>
+        <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Quản lý và Lên lịch phỏng vấn</h1>
         <p style="color: var(--slate-500); font-size: 0.95rem;">Theo dõi lịch hẹn trao đổi trực tiếp hoặc phỏng vấn trực tuyến với người lao động</p>
     </div>
     <div>
@@ -163,7 +164,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
         </div>
 
         <div style="margin-bottom: 1rem;">
-            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Khoảng ngày dự kiến phỏng vấn (để người lao động chuẩn bị thời gian & xin dời lịch nếu cần):</label>
+            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Khoảng ngày dự kiến phỏng vấn (để người lao động chuẩn bị thời gian và xin dời lịch nếu cần):</label>
             <input type="text" name="interview_range" class="form-control" value="<?= date('d/m/Y', strtotime('+1 day')) ?> - <?= date('d/m/Y', strtotime('+4 days')) ?>" placeholder="Ví dụ: <?= date('d/m/Y', strtotime('+1 day')) ?> - <?= date('d/m/Y', strtotime('+4 days')) ?>" style="padding: 0.55rem;">
         </div>
 
@@ -185,7 +186,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
         <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
             <button type="button" id="cancelCreateMeetingBtn" class="btn btn-outline">Hủy bỏ</button>
             <button type="submit" class="btn btn-primary" style="font-weight: 700;">
-                <?= icon('meetings', '', 16) ?> <span style="margin-left: 5px;">Xác nhận & Tạo lịch hẹn</span>
+                <?= icon('meetings', '', 16) ?> <span style="margin-left: 5px;">Xác nhận và Tạo lịch hẹn</span>
             </button>
         </div>
     </form>
@@ -206,7 +207,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                     <th style="padding: 0.75rem 1rem; text-align: left; white-space: nowrap; min-width: 220px;">Người lao động</th>
                     <th style="padding: 0.75rem 1rem; text-align: left; white-space: nowrap; min-width: 150px;">Thời gian</th>
                     <th style="padding: 0.75rem 1rem; text-align: left; min-width: 220px;">Hình thức / Địa điểm</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; white-space: nowrap; width: 150px;">Trạng thái & Tiến độ</th>
+                    <th style="padding: 0.75rem 1rem; text-align: center; white-space: nowrap; width: 150px;">Trạng thái và Tiến độ</th>
                     <th style="padding: 0.75rem 1rem; text-align: right; white-space: nowrap; min-width: 180px;">Xử lý</th>
                 </tr>
             </thead>
@@ -355,10 +356,10 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
         <div style="background: linear-gradient(135deg, #059669 0%, #0d9488 100%); color: #ffffff; padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
             <div>
                 <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #ffffff;">
-                    <?= icon('check_circle', '', 20) ?> phỏng vấn thành công & Thiết lập Ngày làm đầu tiên
+                    <?= icon('check_circle', '', 20) ?> phỏng vấn thành công và Thiết lập Ngày làm đầu tiên
                 </h3>
                 <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #d1fae5;" id="modalCandidateSubTitle">
-                    Thông báo tiếp nhận & hành trang chuẩn bị sẽ gửi trực tiếp đến người lao động
+                    Thông báo tiếp nhận và hành trang chuẩn bị sẽ gửi trực tiếp đến người lao động
                 </p>
             </div>
             <button type="button" onclick="document.getElementById('acceptCandidateModal').style.display='none'" style="background: none; border: none; color: #ffffff; font-size: 1.5rem; cursor: pointer; line-height: 1;">&times;</button>
@@ -392,16 +393,16 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
 
             <div>
                 <label class="form-label" style="font-weight: 700; font-size: 0.88rem; margin-bottom: 0.4rem;">
-                    Hồ sơ & trang phục cần chuẩn bị cho buổi đầu:
+                    Hồ sơ và trang phục cần chuẩn bị cho buổi đầu:
                 </label>
                 <div style="display: flex; flex-direction: column; gap: 0.4rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem; font-size: 0.85rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                        <input type="checkbox" name="checklist[]" value="Căn cước công dân (CCCD / VNeID) bản gốc & photo" checked style="accent-color: #059669;">
-                        <span>Căn cước công dân (CCCD / VNeID) bản gốc & photo</span>
+                        <input type="checkbox" name="checklist[]" value="Căn cước công dân (CCCD / VNeID) bản gốc và photo" checked style="accent-color: #059669;">
+                        <span>Căn cước công dân (CCCD / VNeID) bản gốc và photo</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                        <input type="checkbox" name="checklist[]" value="Hồ sơ cá nhân trên JobLink & giấy khám sức khỏe" checked style="accent-color: #059669;">
-                        <span>Hồ sơ cá nhân trên JobLink & giấy khám sức khỏe</span>
+                        <input type="checkbox" name="checklist[]" value="Hồ sơ cá nhân trên JobLink và giấy khám sức khỏe" checked style="accent-color: #059669;">
+                        <span>Hồ sơ cá nhân trên JobLink và giấy khám sức khỏe</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                         <input type="checkbox" name="checklist[]" value="02 ảnh 3x4 làm thẻ nhân viên" checked style="accent-color: #059669;">
@@ -426,7 +427,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem;">
                 <button type="button" class="btn btn-outline" onclick="document.getElementById('acceptCandidateModal').style.display='none'">Đóng</button>
                 <button type="submit" class="btn btn-success" style="font-weight: 700; background: #059669; border-color: #059669; padding: 0.6rem 1.25rem;">
-                    Xác nhận nhận việc & Gửi thông báo
+                    Xác nhận nhận việc và Gửi thông báo
                 </button>
             </div>
         </form>
@@ -466,7 +467,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                     </div>
                     <div>
                         <div style="font-size: 1rem; font-weight: 800; color: #065f46;">ĐẠT (ĐẬU)</div>
-                        <div style="font-size: 0.76rem; color: #047857; margin-top: 0.2rem; font-weight: 500;">Tiếp nhận & đi làm</div>
+                        <div style="font-size: 0.76rem; color: #047857; margin-top: 0.2rem; font-weight: 500;">Tiếp nhận và đi làm</div>
                     </div>
                 </button>
 
@@ -537,7 +538,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const workplace = this.getAttribute('data-workplace');
 
             acceptForm.action = '<?= url('/employer/applications/accept-onboarding/') ?>' + reqId;
-            modalSubtitle.textContent = 'Gửi thông báo trúng tuyển & ngày đi làm cho ' + seekerName + ' (' + jobTitle + ')';
+            modalSubtitle.textContent = 'Gửi thông báo trúng tuyển và ngày đi làm cho ' + seekerName + ' (' + jobTitle + ')';
             if (workplace) {
                 modalWorkplace.value = workplace;
             }
@@ -589,7 +590,7 @@ document.addEventListener('DOMContentLoaded', function() {
         resultPassBtn.addEventListener('click', function() {
             resultModal.style.display = 'none';
             acceptForm.action = '<?= url('/employer/applications/accept-onboarding/') ?>' + _resultData.requestId;
-            modalSubtitle.textContent = 'Gửi thông báo trúng tuyển & ngày đi làm cho ' + _resultData.seekerName + ' (' + _resultData.jobTitle + ')';
+            modalSubtitle.textContent = 'Gửi thông báo trúng tuyển và ngày đi làm cho ' + _resultData.seekerName + ' (' + _resultData.jobTitle + ')';
             if (_resultData.workplace) {
                 modalWorkplace.value = _resultData.workplace;
             }
@@ -597,7 +598,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Nút trượt → toggle phần lý do & xác nhận
+    // Nút trượt → toggle phần lý do và xác nhận
     const resultFailToggleBtn = document.getElementById('resultFailToggleBtn');
     if (resultFailToggleBtn && resultFailForm) {
         resultFailToggleBtn.addEventListener('click', function() {

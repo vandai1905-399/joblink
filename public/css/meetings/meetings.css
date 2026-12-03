@@ -1,7 +1,21 @@
-﻿/**
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+/**
  * public/css/meetings/meetings.css
- * CSS riêng cho giao diện Lịch Phỏng Vấn & Cuộc Hẹn (meetings)
+ * CSS riêng cho giao diện Lịch Phỏng Vấn và Cuộc Hẹn (meetings)
  */
+
+.meeting-overview-item,
+.meetings-overview,
+.meeting-card,
+.meeting-detail-dialog,
+.meeting-detail-list,
+.btn-table-action,
+.meetings-overview *,
+.meeting-card *,
+.meeting-detail-dialog * {
+    font-family: var(--font-main, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif) !important;
+}
 
 .meeting-card {
     background: #ffffff;

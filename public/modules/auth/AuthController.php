@@ -999,7 +999,7 @@ class AuthController {
             }
         }
 
-        // Thống kê doanh nghiệp & GPKD
+        // Thống kê doanh nghiệp và GPKD
         $pendingEmployers = [];
         $verifiedEmployersCount = 0;
         $failedEmployersCount = 0;
@@ -1039,7 +1039,7 @@ class AuthController {
         $profileAdvice = AIService::optimizeProfileAdvice($seeker, false);
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         $historyLogs = ProfileHistoryService::getHistoryForTarget('SEEKER', $seeker['seeker_id'], 50);
-        $pageTitle = 'Quản lý hồ sơ Cá nhân & Tối Ưu AI - JobLink';
+        $pageTitle = 'Quản lý hồ sơ Cá nhân và Tối Ưu AI - JobLink';
         require_once __DIR__ . '/../profiles/seeker_profile.php';
     }
 
@@ -1148,7 +1148,7 @@ class AuthController {
             require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
             ProfileHistoryService::logChanges('SEEKER', $seeker['seeker_id'], $seeker['account_id'], $oldData, $newData, $user);
 
-            $_SESSION['flash_msg'] = 'Cập nhật thông tin hồ sơ & kỹ năng thành công! Điểm đề xuất AI đã được tối ưu hóa.';
+            $_SESSION['flash_msg'] = 'Cập nhật thông tin hồ sơ và kỹ năng thành công! Điểm đề xuất AI đã được tối ưu hóa.';
             $_SESSION['user']['display_name'] = trim($_POST['full_name'] ?? ($seeker['full_name'] ?? $user['username']));
             $_SESSION['user']['profile'] = $newData;
         }
@@ -1180,7 +1180,7 @@ class AuthController {
         $employer = UserEmployer::findByAccountId($user['account_id']);
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         $historyLogs = $employer ? ProfileHistoryService::getHistoryForTarget('EMPLOYER', $employer['employer_id'], 50) : [];
-        $pageTitle = 'Cấu hình hồ sơ công ty & GPKD - JobLink';
+        $pageTitle = 'Cấu hình hồ sơ công ty và GPKD - JobLink';
         require_once __DIR__ . '/../profiles/employer_profile.php';
     }
 
@@ -1589,7 +1589,7 @@ class AuthController {
         $status = trim($_GET['status'] ?? '');
         $sort = trim($_GET['sort'] ?? 'newest');
 
-        // Lấy danh sách tài khoản theo bộ lọc & tìm kiếm
+        // Lấy danh sách tài khoản theo bộ lọc và tìm kiếm
         $accounts = UserAccount::filterAccounts($search, $role, $status, $sort);
 
         // Lấy toàn bộ tài khoản để tính KPI chips
@@ -2058,7 +2058,7 @@ class AuthController {
             'search' => $search
         ]);
 
-        $pageTitle = 'Nhật ký & lịch sử thay đổi hồ sơ người dùng (Audit trail) - JobLink Admin';
+        $pageTitle = 'Nhật ký và lịch sử thay đổi hồ sơ người dùng (Audit trail) - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_profile_history.php';
     }
 
@@ -2083,7 +2083,7 @@ class AuthController {
             }
             return ($b['employer_id'] ?? 0) - ($a['employer_id'] ?? 0);
         });
-        $pageTitle = 'Xác minh doanh nghiệp & GPKD - JobLink Admin';
+        $pageTitle = 'Xác minh doanh nghiệp và GPKD - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_employers.php';
     }
 
@@ -2128,7 +2128,7 @@ class AuthController {
             }
         } catch (Exception $e) {}
 
-        // 2. Doanh nghiệp & GPKD chờ xác minh
+        // 2. Doanh nghiệp và GPKD chờ xác minh
         $pendingEmployers = [];
         try {
             $stmtEmp = $db->query("
@@ -2175,7 +2175,7 @@ class AuthController {
         } catch (Exception $e) {}
 
         $aiSummary = getAiNotiSummary($user);
-        $pageTitle = 'Tất cả thông báo & hoạt động - JobLink Admin';
+        $pageTitle = 'Tất cả thông báo và hoạt động - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_notifications.php';
     }
 
@@ -2222,7 +2222,7 @@ class AuthController {
     public function adminSupport() {
         $user = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
         $messages = Message::getInbox($user['account_id']);
-        $pageTitle = 'Trung tâm CSKH & xử lý khiếu nại - JobLink Admin';
+        $pageTitle = 'Trung tâm CSKH và xử lý khiếu nại - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_support.php';
     }
 
@@ -2290,7 +2290,7 @@ class AuthController {
 
     public function adminAiAnalytics() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $pageTitle = 'Báo cáo & dữ liệu huấn luyện AI - JobLink Admin';
+        $pageTitle = 'Báo cáo và dữ liệu huấn luyện AI - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_ai_analytics.php';
     }
 
@@ -2335,14 +2335,14 @@ class AuthController {
     }
 
     // =========================================================================
-    // 8. ADMIN: HỢP ĐỒNG ĐIỆN TỬ, ỦY QUYỀN PHÁP LÝ & CÀI ĐẶT HỆ THỐNG
+    // 8. ADMIN: HỢP ĐỒNG ĐIỆN TỬ, ỦY QUYỀN PHÁP LÝ và CÀI ĐẶT HỆ THỐNG
     // =========================================================================
 
     public function adminContracts() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN']);
         $contracts = PlatformContract::all();
         $employers = UserEmployer::all();
-        $pageTitle = 'Hợp đồng điện tử sàn & chữ ký số - JobLink Admin';
+        $pageTitle = 'Hợp đồng điện tử sàn và chữ ký số - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_contracts.php';
     }
 
@@ -2375,7 +2375,7 @@ class AuthController {
     public function adminAuthorizations() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN']);
         $authorizations = IntermediaryAuth::all();
-        $pageTitle = 'Xác minh tính pháp lý DN & người trung gian - JobLink Admin';
+        $pageTitle = 'Xác minh tính pháp lý DN và người trung gian - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_authorizations.php';
     }
 
@@ -2406,7 +2406,7 @@ class AuthController {
             UserStaff::createDefault($_SESSION['user']['account_id'], $_SESSION['user']['display_name'] ?? $_SESSION['user']['username'], '');
             $currentStaff = UserStaff::findByAccountId($_SESSION['user']['account_id']);
         }
-        $pageTitle = 'Thiết lập hệ thống & Cấu hình Sàn - JobLink Admin';
+        $pageTitle = 'Thiết lập hệ thống và Cấu hình Sàn - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_settings.php';
     }
 
@@ -2547,7 +2547,7 @@ class AuthController {
                 $val = trim($_POST[$k] ?? '');
                 $stmt->execute([':k' => $k, ':v' => $val, ':v2' => $val]);
             }
-            $_SESSION['flash_msg'] = 'Lưu thông số quy chế ràng buộc & điểm uy tín người lao động thành công!';
+            $_SESSION['flash_msg'] = 'Lưu thông số quy chế ràng buộc và điểm uy tín người lao động thành công!';
             $_SESSION['flash_type'] = 'success';
         }
         header('Location: ' . url('/admin/settings?tab=binding'));
@@ -2555,7 +2555,7 @@ class AuthController {
     }
 
     // =========================================================================
-    // 9. EMPLOYER: THIẾT LẬP, CHỮ KÝ SỐ, HỢP ĐỒNG & ỦY QUYỀN
+    // 9. EMPLOYER: THIẾT LẬP, CHỮ KÝ SỐ, HỢP ĐỒNG và ỦY QUYỀN
     // =========================================================================
 
     public function employerSettings() {
@@ -2567,7 +2567,7 @@ class AuthController {
         $intermediaries = UserIntermediary::all();
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         $historyLogs = $employer ? ProfileHistoryService::getHistoryForTarget('EMPLOYER', $employer['employer_id'], 50) : [];
-        $pageTitle = 'Thiết lập doanh nghiệp & chữ ký số - JobLink';
+        $pageTitle = 'Thiết lập doanh nghiệp và chữ ký số - JobLink';
         require_once __DIR__ . '/../profiles/employer_settings.php';
     }
 
@@ -2617,7 +2617,7 @@ class AuthController {
     }
 
     // =========================================================================
-    // 10. INTERMEDIARY: BẢNG ĐIỀU KHIỂN & THIẾT LẬP TRUNG GIAN
+    // 10. INTERMEDIARY: BẢNG ĐIỀU KHIỂN và THIẾT LẬP TRUNG GIAN
     // =========================================================================
 
     public function intermediaryDashboard() {
@@ -2677,7 +2677,7 @@ class AuthController {
     }
 
     // =========================================================================
-    // 11. JOB SEEKER: ĐIỂM UY TÍN, CAM KẾT RÀNG BUỘC & THIẾT LẬP
+    // 11. JOB SEEKER: ĐIỂM UY TÍN, CAM KẾT RÀNG BUỘC và THIẾT LẬP
     // =========================================================================
 
     public function seekerSettings() {
@@ -2685,7 +2685,7 @@ class AuthController {
         $seeker = UserSeeker::findByAccountId($user['account_id']);
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         $historyLogs = $seeker ? ProfileHistoryService::getHistoryForTarget('SEEKER', $seeker['seeker_id'], 50) : [];
-        $pageTitle = 'Thiết lập Tài khoản & Điểm uy tín - JobLink';
+        $pageTitle = 'Thiết lập Tài khoản và Điểm uy tín - JobLink';
         require_once __DIR__ . '/../profiles/seeker_settings.php';
     }
 

@@ -154,7 +154,7 @@ class JobRequest {
                 return 'already_applied';
             }
 
-            // Kiểm tra tính ràng buộc & Điểm uy tín của người lao động
+            // Kiểm tra tính ràng buộc và Điểm uy tín của người lao động
             $stmtSeeker = $db->prepare("SELECT full_name, trust_score, agreement_signed FROM user_seekers WHERE seeker_id = :sid");
             $stmtSeeker->execute([':sid' => $seekerId]);
             $seeker = $stmtSeeker->fetch(PDO::FETCH_ASSOC);
@@ -289,7 +289,7 @@ class JobRequest {
 
             $msgTitle = "Chúc mừng bạn đã trúng tuyển vị trí: " . $row['job_title'];
             $msgContent = "Xin chúc mừng " . $row['seeker_name'] . ",\n\nDoanh nghiệp **" . $row['employer_name'] . "** xin trân trọng thông báo bạn đã xuất sắc vượt qua vòng phỏng vấn và chính thức trúng tuyển vị trí **" . $row['job_title'] . "**.\n\n"
-                . "**HÀNH TRANG & YÊU CẦU BUỔI ĐẦU ĐI LÀM:**\n"
+                . "**HÀNH TRANG và YÊU CẦU BUỔI ĐẦU ĐI LÀM:**\n"
                 . "• Ngày bắt đầu đi làm: **" . $startDate . "** (lúc " . $startTime . ")\n"
                 . "• Địa chỉ làm việc: " . $workplace . "\n"
                 . "• Người đón tiếp: " . $contactPerson . "\n\n"
@@ -300,7 +300,7 @@ class JobRequest {
                     $msgContent .= "- [x] " . $item . "\n";
                 }
             } else {
-                $msgContent .= "- [x] Căn cước công dân (CCCD / VNeID) bản gốc & photo\n"
+                $msgContent .= "- [x] Căn cước công dân (CCCD / VNeID) bản gốc và photo\n"
                              . "- [x] Hồ sơ cá nhân trên JobLink / Bằng cấp liên quan\n"
                              . "- [x] Trang phục gọn gàng, lịch sự\n";
             }

@@ -248,7 +248,7 @@ ob_start();
                 </div>
 
                 <button type="submit" id="btn-submit-step-3" class="btn btn-primary" style="width: 100%; padding: 0.8rem; font-size: 0.95rem; font-weight: 700; border-radius: 8px;">
-                    Hoàn tất & Lưu mật khẩu Mới
+                    Hoàn tất và Lưu mật khẩu Mới
                 </button>
             </form>
         </div>

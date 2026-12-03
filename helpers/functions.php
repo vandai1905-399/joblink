@@ -51,7 +51,7 @@ spl_autoload_register(function ($class) {
 });
 
 // ============================================================================
-// CÁC HÀM TIỆN ÍCH URL & GIAO DIỆN
+// CÁC HÀM TIỆN ÍCH URL và GIAO DIỆN
 // ============================================================================
 if (!function_exists('getBaseUrl')) {
     function getBaseUrl() {
@@ -445,7 +445,7 @@ function icon($name, $class = '', $size = 18) {
  * Ví dụ:
  * - "Xoay ca (Ca 1: 7h–12h, Ca 2: 12h–17h, Ca 3: 17h–22h)" -> mode: "Xoay ca", shifts: ["Ca 1: 7h-12h", "Ca 2: 12h-17h", "Ca 3: 17h-22h"]
  * - "Hành chính (8:00 - 17:00)" -> mode: "Hành chính", shifts: ["8:00 - 17:00"]
- * - "Ca gãy (10:00 - 14:00 & 17:00 - 21:30)" -> mode: "Ca gãy", shifts: ["10:00 - 14:00", "17:00 - 21:30"]
+ * - "Ca gãy (10:00 - 14:00 và 17:00 - 21:30)" -> mode: "Ca gãy", shifts: ["10:00 - 14:00", "17:00 - 21:30"]
  * - "Ca 1: 7h-12h, Ca 2: 12h-17h" -> mode: null, shifts: ["Ca 1: 7h-12h", "Ca 2: 12h-17h"]
  * - "xoay ca 12h -17h" -> mode: "Xoay ca", shifts: ["12h - 17h"]
  * - "Linh hoạt" -> mode: null, shifts: ["Linh hoạt"]
@@ -470,7 +470,7 @@ function parseWorkShiftBadges($str) {
         $prefix = trim($m[1]);
         $inner = trim($m[2]);
 
-        // Nếu trong ngoặc có nhiều ca (vd: "Ca 1: 7h-12h, Ca 2: 12h-17h, Ca 3: 17h-22h" hoặc "10:00 - 14:00 & 17:00 - 21:30")
+        // Nếu trong ngoặc có nhiều ca (vd: "Ca 1: 7h-12h, Ca 2: 12h-17h, Ca 3: 17h-22h" hoặc "10:00 - 14:00 và 17:00 - 21:30")
         if (preg_match('/ca\s*\d+/ui', $inner) || strpos($inner, '&') !== false || strpos($inner, ',') !== false || strpos($inner, ';') !== false) {
             $mode = !empty($prefix) ? $prefix : null;
             // Tách các ca theo dấu phẩy, chấm phẩy hoặc dấu &
@@ -583,7 +583,7 @@ function get_homepage_slides() {
             'cta_primary' => ['text' => 'Tìm việc ngay', 'url' => url('/jobs'), 'icon' => 'search'],
             'cta_secondary' => ['text' => 'Đăng tin tuyển dụng', 'url' => url('/auth/register'), 'icon' => 'building'],
             'stat_badge' => '5.000+ Người lao động đã xác thực',
-            // Dải màu 1: Ngọc lục bảo & Lam ngọc sáng (Teal & Turquoise glow)
+            // Dải màu 1: Ngọc lục bảo và Lam ngọc sáng (Teal và Turquoise glow)
             'gradient' => 'linear-gradient(135deg, #042f2e 0%, #065f46 25%, #0d9488 65%, #2dd4bf 100%)',
             'glow_color_1' => 'rgba(45, 212, 191, 0.35)',
             'glow_color_2' => 'rgba(13, 148, 136, 0.4)',
@@ -598,8 +598,8 @@ function get_homepage_slides() {
             'subtitle' => 'Đăng tin rõ ràng, quản lý ứng viên tập trung và xây dựng đội ngũ phù hợp với nhu cầu thực tế của doanh nghiệp.',
             'cta_primary' => ['text' => 'Đăng tin tuyển dụng', 'url' => url('/auth/register'), 'icon' => 'building'],
             'cta_secondary' => ['text' => 'Xem nhà tuyển dụng', 'url' => url('/employers'), 'icon' => 'briefcase'],
-            'stat_badge' => '1.200+ Doanh nghiệp & Đại lý liên kết',
-            // Dải màu 2: Biển lam ngọc & Xanh đại dương sâu (Deep ocean cyan & Sapphire spark)
+            'stat_badge' => '1.200+ Doanh nghiệp và Đại lý liên kết',
+            // Dải màu 2: Biển lam ngọc và Xanh đại dương sâu (Deep ocean cyan và Sapphire spark)
             'gradient' => 'linear-gradient(135deg, #082f49 0%, #0e7490 35%, #0891b2 70%, #38bdf8 100%)',
             'glow_color_1' => 'rgba(56, 189, 248, 0.35)',
             'glow_color_2' => 'rgba(8, 145, 178, 0.45)',
@@ -614,8 +614,8 @@ function get_homepage_slides() {
             'subtitle' => 'Theo dõi đánh giá, cam kết ca làm và thông tin minh bạch để cả người lao động lẫn doanh nghiệp yên tâm hợp tác.',
             'cta_primary' => ['text' => 'Tạo hồ sơ miễn phí', 'url' => url('/auth/register'), 'icon' => 'user'],
             'cta_secondary' => ['text' => 'Tìm việc theo ca', 'url' => url('/jobs?employment_type=part_time'), 'icon' => 'search'],
-            'stat_badge' => '99.8% Tỷ lệ phỏng vấn & ca làm chuẩn giờ',
-            // Dải màu 3: Ngọc bích hoàng gia & Xanh tươi mới (Royal jade & Vibrant mint)
+            'stat_badge' => '99.8% Tỷ lệ phỏng vấn và ca làm chuẩn giờ',
+            // Dải màu 3: Ngọc bích hoàng gia và Xanh tươi mới (Royal jade và Vibrant mint)
             'gradient' => 'linear-gradient(135deg, #022c22 0%, #064e3b 35%, #059669 70%, #34d399 100%)',
             'glow_color_1' => 'rgba(52, 211, 153, 0.35)',
             'glow_color_2' => 'rgba(5, 150, 105, 0.45)',
@@ -631,7 +631,7 @@ function get_homepage_slides() {
             'cta_primary' => ['text' => 'Khám phá việc làm', 'url' => url('/jobs?ai_recommend=1'), 'icon' => 'bot'],
             'cta_secondary' => ['text' => 'Tìm việc gần bạn', 'url' => url('/jobs'), 'icon' => 'map_pin'],
             'stat_badge' => '100% Gửi thông báo Gmail tự động 24/7',
-            // Dải màu 4: Lam ngọc huyền Ảo Pha tím hoàng gia (Twilight teal & Aurora indigo)
+            // Dải màu 4: Lam ngọc huyền Ảo Pha tím hoàng gia (Twilight teal và Aurora indigo)
             'gradient' => 'linear-gradient(135deg, #0f172a 0%, #134e4a 30%, #0f766e 65%, #4f46e5 100%)',
             'glow_color_1' => 'rgba(129, 140, 248, 0.35)',
             'glow_color_2' => 'rgba(15, 118, 110, 0.45)',
@@ -831,7 +831,7 @@ function getJobyAvatar() {
 }
 
 /**
- * Lấy dữ liệu thông báo, tin nhắn & AI insight dành riêng cho Header bar
+ * Lấy dữ liệu thông báo, tin nhắn và AI insight dành riêng cho Header bar
  * @param array|null $user
  * @return array
  */
@@ -860,7 +860,7 @@ function getHeaderNotificationsData($user = null) {
     $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
 
     try {
-        // 1. LẤY SỐ TIN NHẮN CHƯA ĐỌC & DANH SÁCH CUỘC TRÒ CHUYỆN (MESSENGER STYLE)
+        // 1. LẤY SỐ TIN NHẮN CHƯA ĐỌC và DANH SÁCH CUỘC TRÒ CHUYỆN (MESSENGER STYLE)
         if ($accountId > 0) {
             try {
                 $stmtUnread = $db->prepare("SELECT COUNT(*) FROM messages WHERE receiver_account_id = :acc AND is_read = 0");
@@ -1104,7 +1104,7 @@ function getAiNotiSummary($user = null) {
              . '<div class="ai-summary-text">' . $desc . '</div>';
     }
 
-    // 2. Nhà tuyển dụng & Người trung gian (EMPLOYER_ADMIN, INTERMEDIARY)
+    // 2. Nhà tuyển dụng và Người trung gian (EMPLOYER_ADMIN, INTERMEDIARY)
     if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
         $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
         $eid = $employer['employer_id'] ?? 0;
@@ -1218,7 +1218,7 @@ function getAiGreeting($user = null) {
     $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
     $accountId = $user['account_id'] ?? 0;
 
-    // 1. Nhà tuyển dụng & Người trung gian (EMPLOYER_ADMIN / INTERMEDIARY)
+    // 1. Nhà tuyển dụng và Người trung gian (EMPLOYER_ADMIN / INTERMEDIARY)
     if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
         $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
         $eid = $employer['employer_id'] ?? 0;
@@ -1460,7 +1460,7 @@ function getAiProactiveSummary($user = null) {
 }
 
 /**
- * Render cụm icon Trao đổi tin nhắn & Thông báo (đặt ở bên trái user-dropdown-container)
+ * Render cụm icon Trao đổi tin nhắn và Thông báo (đặt ở bên trái user-dropdown-container)
  * @param array|null $user
  * @return string
  */
@@ -1480,7 +1480,7 @@ function renderHeaderIcons($user = null) {
         $msgTabTitle = 'Tin nhắn trao đổi';
     } elseif (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
         $msgUrl = url('/admin/messages');
-        $msgTabTitle = 'Tin nhắn & hỗ trợ';
+        $msgTabTitle = 'Tin nhắn và hỗ trợ';
     }
 
     $notiUrl = url('/seeker/applied-jobs');
@@ -1502,7 +1502,7 @@ function renderHeaderIcons($user = null) {
     ob_start();
     ?>
     <div class="nav-header-icons">
-        <!-- 1. NOTIFICATION ICON & DROPDOWN -->
+        <!-- 1. NOTIFICATION ICON và DROPDOWN -->
         <div class="header-icon-container nav-noti-container">
             <button type="button" class="header-icon-btn noti-trigger" title="Thông báo" aria-label="Thông báo">
                 <?= icon('bell', 'noti-icon-svg', 18) ?>
@@ -1591,9 +1591,9 @@ function renderHeaderIcons($user = null) {
             </div>
         </div>
 
-        <!-- 2. MESSAGE ICON & DROPDOWN (MESSENGER POPUP STYLE) -->
+        <!-- 2. MESSAGE ICON và DROPDOWN (MESSENGER POPUP STYLE) -->
         <div class="header-icon-container nav-msg-container">
-            <button type="button" class="header-icon-btn msg-trigger" title="Đoạn chat & Hộp thư trao đổi" aria-label="Tin nhắn">
+            <button type="button" class="header-icon-btn msg-trigger" title="Đoạn chat và Hộp thư trao đổi" aria-label="Tin nhắn">
                 <?= icon('chat', 'msg-icon-svg', 18) ?>
                 <?php if ($unreadMsgs > 0): ?>
                     <span class="header-badge"><?= $unreadMsgs > 9 ? '9+' : $unreadMsgs ?></span>
@@ -1661,7 +1661,7 @@ function renderHeaderIcons($user = null) {
                                 <span class="msg-ai-sparkle-tag">✨ 24/7</span>
                             </div>
                             <div class="msg-popup-snippet-row">
-                                <span class="msg-popup-snippet">Hỏi đáp việc làm, hồ sơ cá nhân & phân tích thông minh</span>
+                                <span class="msg-popup-snippet">Hỏi đáp việc làm, hồ sơ cá nhân và phân tích thông minh</span>
                             </div>
                         </div>
                     </a>

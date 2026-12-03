@@ -16,7 +16,7 @@ class MeetingController {
         $user = AuthController::checkRole(['JOB_SEEKER']);
         $seeker = UserSeeker::findByAccountId($user['account_id']);
         $meetings = CandidateMeeting::getBySeeker($seeker['seeker_id'] ?? 0);
-        $pageTitle = 'Lịch phỏng vấn & cuộc hẹn - JobLink';
+        $pageTitle = 'Lịch phỏng vấn và cuộc hẹn - JobLink';
         require_once __DIR__ . '/seeker_meetings.php';
     }
 
@@ -28,7 +28,7 @@ class MeetingController {
         $employer = UserEmployer::findByAccountId($user['account_id']);
         $meetings = CandidateMeeting::getByEmployer($employer['employer_id'] ?? 0);
         $applications = JobRequest::getByEmployer($employer['employer_id'] ?? 0);
-        $pageTitle = 'Quản lý Lịch phỏng vấn & cuộc hẹn - JobLink';
+        $pageTitle = 'Quản lý Lịch phỏng vấn và cuộc hẹn - JobLink';
         require_once __DIR__ . '/employer_meetings.php';
     }
 
@@ -260,7 +260,7 @@ class MeetingController {
 
             if ($seeker) {
                 $msgTitle = "Lời mời phỏng vấn cơ hội mới: " . $jobTitle;
-                $msgContent = "Xin chào " . $seeker['full_name'] . ",\n\nDoanh nghiệp **" . $employer['employer_name'] . "** trân trọng mời bạn tham gia buổi phỏng vấn cho vị trí mới **\"" . $jobTitle . "\"**.\n\nThời gian: " . date('d/m/Y', strtotime($meetingDate)) . " lúc " . $startTime . "\nĐịa điểm: " . $location . (!empty($interviewRange) ? "\nKhung ngày dự kiến: " . $interviewRange : "") . "\n\n" . (!empty($meetingNote) ? "Lời nhắn từ NTD: *" . $meetingNote . "*\n\n" : "") . "Vui lòng vào mục 'Lịch hẹn & phỏng vấn' để xem chi tiết hoặc đề xuất dời lịch nếu cần nhé!";
+                $msgContent = "Xin chào " . $seeker['full_name'] . ",\n\nDoanh nghiệp **" . $employer['employer_name'] . "** trân trọng mời bạn tham gia buổi phỏng vấn cho vị trí mới **\"" . $jobTitle . "\"**.\n\nThời gian: " . date('d/m/Y', strtotime($meetingDate)) . " lúc " . $startTime . "\nĐịa điểm: " . $location . (!empty($interviewRange) ? "\nKhung ngày dự kiến: " . $interviewRange : "") . "\n\n" . (!empty($meetingNote) ? "Lời nhắn từ NTD: *" . $meetingNote . "*\n\n" : "") . "Vui lòng vào mục 'Lịch hẹn và phỏng vấn' để xem chi tiết hoặc đề xuất dời lịch nếu cần nhé!";
 
                 $db->prepare("
                     INSERT INTO messages (sender_account_id, receiver_account_id, message_title, message_content, message_type, sent_at)
@@ -388,7 +388,7 @@ class MeetingController {
             'interview_range' => $interviewRange
         ]);
 
-        // 4. Job & Seeker info
+        // 4. Job và Seeker info
         $stmtJob = $db->prepare("SELECT job_title FROM job_posts WHERE job_post_id = :jid");
         $stmtJob->execute([':jid' => $jobPostId]);
         $jobInfo = $stmtJob->fetch(PDO::FETCH_ASSOC);
@@ -422,7 +422,7 @@ class MeetingController {
             . "Doanh nghiệp **" . $employer['employer_name'] . "** trân trọng gửi lời mời bạn tham gia buổi phỏng vấn cho vị trí **\"" . $jobTitle . "\"**.\n\n"
             . "**Thời gian:** " . $timeFormatted . "\n"
             . (!empty($interviewRange) ? "**Khung ngày dự kiến:** " . $interviewRange . "\n" : "")
-            . "**Hình thức & Địa điểm:** " . $formatLabel . " — " . $location . "\n"
+            . "**Hình thức và Địa điểm:** " . $formatLabel . " — " . $location . "\n"
             . (!empty($prepGuide) ? "\n**Cẩm nang chuẩn bị:**\n" . $prepGuide . "\n" : "")
             . (!empty($meetingNote) ? "\n**Ghi chú thêm:** " . $meetingNote . "\n" : "")
             . "\nBạn có thể phản hồi trực tiếp tại khung chat này hoặc vào mục **Lịch phỏng vấn** để xem chi tiết nhé!";

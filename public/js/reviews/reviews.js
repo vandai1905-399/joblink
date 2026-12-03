@@ -1,5 +1,5 @@
 /**
- * controllers/ReviewController.js - Xử lý đánh giá 2 chiều & tiêu chí Client
+ * controllers/ReviewController.js - Xử lý đánh giá 2 chiều và tiêu chí Client
  */
 
 const ReviewController = {

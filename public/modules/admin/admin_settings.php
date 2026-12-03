@@ -4,7 +4,7 @@ $activeTab = $_GET['tab'] ?? 'mail';
 
 <div style="margin-bottom: 2rem;">
     <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
-        <?= icon('sliders', 'text-primary', 26) ?> Thiết lập hệ thống & Cấu hình Sàn JobLink
+        <?= icon('sliders', 'text-primary', 26) ?> Thiết lập hệ thống và Cấu hình Sàn JobLink
     </h1>
     <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
         Cấu hình toàn diện máy chủ gửi thư Gmail SMTP, Chữ ký số Sàn JobLink Root CA, Google AI Gemini và Quy chế ràng buộc điểm uy tín người lao động.
@@ -23,7 +23,7 @@ $activeTab = $_GET['tab'] ?? 'mail';
         <?= icon('zap', '', 16) ?> <span>3. Cấu hình AI (Gemini)</span>
     </a>
     <a href="?tab=binding" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'binding' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'binding' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'binding' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('scale', '', 16) ?> <span>4. Điểm uy tín & Ràng buộc NLĐ</span>
+        <?= icon('scale', '', 16) ?> <span>4. Điểm uy tín và Ràng buộc NLĐ</span>
     </a>
     <a href="?tab=profile" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'profile' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'profile' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'profile' ? '#0d9488' : '#64748b' ?>;">
         <?= icon('user', '', 16) ?> <span>5. thông tin Cá nhân</span>
@@ -156,7 +156,7 @@ $activeTab = $_GET['tab'] ?? 'mail';
     <!-- TAB 3: AI GEMINI -->
     <div class="card">
         <div style="margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
-            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Cấu hình Google Gemini AI & Chatbot trợ lý sàn</h3>
+            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Cấu hình Google Gemini AI và Chatbot trợ lý sàn</h3>
             <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
                 Tích hợp AI đề xuất việc làm thông minh và Chatbot hướng dẫn sử dụng web 24/7.
             </p>
@@ -172,7 +172,7 @@ $activeTab = $_GET['tab'] ?? 'mail';
                 <div>
                     <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">mô hình (Model)</label>
                     <select name="gemini_model" class="form-control" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid #cbd5e1;">
-                        <option value="gemini-3.7-flash" <?= ($settings['gemini_model'] ?? '') === 'gemini-3.7-flash' ? 'selected' : '' ?>>gemini-3.7-flash (Khuyên dùng - Siêu nhanh & Thông minh)</option>
+                        <option value="gemini-3.7-flash" <?= ($settings['gemini_model'] ?? '') === 'gemini-3.7-flash' ? 'selected' : '' ?>>gemini-3.7-flash (Khuyên dùng - Siêu nhanh và Thông minh)</option>
                         <option value="gemini-2.0-flash" <?= ($settings['gemini_model'] ?? '') === 'gemini-2.0-flash' ? 'selected' : '' ?>>gemini-2.0-flash</option>
                         <option value="gemini-1.5-flash" <?= ($settings['gemini_model'] ?? '') === 'gemini-1.5-flash' ? 'selected' : '' ?>>gemini-1.5-flash</option>
                     </select>
@@ -194,10 +194,10 @@ $activeTab = $_GET['tab'] ?? 'mail';
         </form>
     </div>
 <?php else: ?>
-    <!-- TAB 4: QUY CHẾ & ĐIỂM UY TÍN NLĐ -->
+    <!-- TAB 4: QUY CHẾ và ĐIỂM UY TÍN NLĐ -->
     <div class="card">
         <div style="margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
-            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Quy chế ràng buộc & Điểm uy tín (Trust score) Người lao động</h3>
+            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Quy chế ràng buộc và Điểm uy tín (Trust score) Người lao động</h3>
             <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
                 Thiết lập mức điểm uy tín tối thiểu và chế tài phạt khi người lao động bùng hẹn phỏng vấn hoặc hủy nhận việc trái quy định.
             </p>
@@ -290,7 +290,7 @@ function sendTestMail() {
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
             <div>
-                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">hồ sơ Cá nhân & Định danh quản trị viên</h3>
+                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">hồ sơ Cá nhân và Định danh quản trị viên</h3>
                 <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
                     Cập nhật tên hiển thị, số điện thoại nội bộ, email và ảnh đại diện của bạn trên hệ thống JobLink.
                 </p>
@@ -312,7 +312,7 @@ function sendTestMail() {
                 </div>
             </div>
 
-            <!-- Tên đăng nhập & Vai trò (chỉ xem) -->
+            <!-- Tên đăng nhập và Vai trò (chỉ xem) -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                 <div>
                     <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Tên đăng nhập (Username)</label>
@@ -326,7 +326,7 @@ function sendTestMail() {
                 </div>
             </div>
 
-            <!-- Họ tên & SĐT -->
+            <!-- Họ tên và SĐT -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                 <div>
                     <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Họ và tên Quản trị viên *</label>
@@ -338,7 +338,7 @@ function sendTestMail() {
                 </div>
             </div>
 
-            <!-- Email & Phòng ban -->
+            <!-- Email và Phòng ban -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                 <div>
                     <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Email quản trị hệ thống *</label>

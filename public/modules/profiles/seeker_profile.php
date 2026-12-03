@@ -106,10 +106,10 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
 </style>
 
 <div style="width: 100%; max-width: 100%; margin: 0 auto; padding-bottom: 2.5rem;">
-    <!-- TIÊU ĐỀ TRANG & NÚT AI TỐI ƯU -->
+    <!-- TIÊU ĐỀ TRANG và NÚT AI TỐI ƯU -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
         <div>
-            <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin: 0 0 0.25rem 0;">Hồ sơ năng lực & tối ưu AI đề xuất</h1>
+            <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin: 0 0 0.25rem 0;">Hồ sơ năng lực và tối ưu AI đề xuất</h1>
             <p style="color: var(--slate-500); font-size: 0.95rem; margin: 0;">Hoàn thiện thông tin kỹ năng để hệ thống AI đề xuất chính xác các công việc phù hợp với bạn nhất</p>
         </div>
     </div>
@@ -129,7 +129,7 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
             <!-- ========================================================================= -->
             <div class="profile-main-column" style="display: flex; flex-direction: column; gap: 1.5rem; min-width: 0;">
 
-                <!-- THẺ AVATAR & DANH TÍNH TỔNG QUAN -->
+                <!-- THẺ AVATAR và DANH TÍNH TỔNG QUAN -->
                 <div class="card" style="box-shadow: 0 4px 16px rgba(0,0,0,0.04); border-radius: 14px; padding: 1.25rem 1.5rem;">
                     <div style="display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;">
                         <div style="position: relative; flex-shrink: 0; text-align: center;">
@@ -159,12 +159,12 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                     </div>
                 </div>
 
-                <!-- PHẦN 1: THÔNG TIN CÁ NHÂN & LIÊN LẠC -->
+                <!-- PHẦN 1: THÔNG TIN CÁ NHÂN và LIÊN LẠC -->
                 <div class="card" style="box-shadow: 0 4px 16px rgba(0,0,0,0.04); border-radius: 14px; border-left: 4px solid var(--primary); padding: 1.5rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.65rem;">
                         <h4 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                             <span style="background: #e0f2fe; color: #0284c7; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">1</span>
-                            <span>Thông tin cá nhân & liên lạc</span>
+                            <span>Thông tin cá nhân và liên lạc</span>
                         </h4>
                         <?php if ($age): ?>
                             <span class="badge badge-primary" style="font-size: 0.8rem; font-weight: 700;">Tuổi: <?= $age ?> tuổi</span>
@@ -195,7 +195,7 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                         </div>
                     </div>
 
-                    <!-- Hàng 1.5: Email & CCCD -->
+                    <!-- Hàng 1.5: Email và CCCD -->
                     <div class="profile-form-row-2" style="margin-top: 0.25rem;">
                         <div class="form-group">
                             <label class="form-label">Địa chỉ email tài khoản *</label>
@@ -252,14 +252,14 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                             <input type="text" name="preferred_location" value="<?= htmlspecialchars($seeker['preferred_location'] ?? '') ?>" placeholder="Ví dụ: TP. Thủ Dầu Một, Thuận An..." class="form-control">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Địa chỉ thường trú & nơi ở hiện tại</label>
+                            <label class="form-label">Địa chỉ thường trú và nơi ở hiện tại</label>
                             <input type="text" name="address" value="<?= htmlspecialchars($seeker['address'] ?? '') ?>" placeholder="Ví dụ: Số 12 Đường trần ngọc lên..." class="form-control">
                         </div>
                     </div>
 
                     <!-- Hàng 4: Giới thiệu bản thân -->
                     <div class="form-group" style="margin-bottom: 0; margin-top: 0.25rem;">
-                        <label class="form-label">Giới thiệu bản thân & Mục tiêu nghề nghiệp</label>
+                        <label class="form-label">Giới thiệu bản thân và Mục tiêu nghề nghiệp</label>
                         <textarea name="bio" rows="2" class="form-control" placeholder="Tóm tắt ngắn về bản thân, kinh nghiệm nổi bật và mục tiêu phát triển công việc..."><?= htmlspecialchars($seeker['bio'] ?? '') ?></textarea>
                     </div>
                 </div>
@@ -269,14 +269,14 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.65rem; flex-wrap: wrap; gap: 0.5rem;">
                         <h4 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                             <span style="background: #e0f2fe; color: #0284c7; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">2</span>
-                            <span>Kỹ năng chuyên môn & minh chứng kèm theo</span>
+                            <span>Kỹ năng chuyên môn và minh chứng kèm theo</span>
                         </h4>
                         <span style="font-size: 0.8rem; color: #0284c7; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('sparkle', '', 12) ?> AI dùng trường này để so khớp tuyển dụng</span>
                     </div>
 
                     <div class="profile-form-row-3">
                         <div class="form-group" style="grid-column: span 2;">
-                            <label class="form-label">Kỹ năng chuyên môn & năng khiếu (phân cách bởi dấu phẩy) *</label>
+                            <label class="form-label">Kỹ năng chuyên môn và năng khiếu (phân cách bởi dấu phẩy) *</label>
                             <input type="text" id="seeker_skills_input" name="skills" value="<?= htmlspecialchars($seeker['skills'] ?? '') ?>" placeholder="Ví dụ: Tư vấn sản phẩm, Bán hàng, Tiếng Anh giao tiếp..." class="form-control">
                             <div style="font-size: 0.8rem; color: #64748b; margin-top: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
                                 <span>Gợi ý:</span>
@@ -299,11 +299,11 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                         </div>
                     </div>
 
-                    <!-- MINH CHỨNG KỸ NĂNG & CHỨNG CHỈ (REPEATER) -->
+                    <!-- MINH CHỨNG KỸ NĂNG và CHỨNG CHỈ (REPEATER) -->
                     <div style="margin-top: 1rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
                             <label class="form-label" style="font-weight: 800; color: #0f172a; margin: 0; font-size: 0.92rem; display: flex; align-items: center; gap: 0.35rem;">
-                                <?= icon('file_text', '', 14) ?> Danh sách minh chứng kỹ năng & chứng chỉ nghề nghiệp (nếu có):
+                                <?= icon('file_text', '', 14) ?> Danh sách minh chứng kỹ năng và chứng chỉ nghề nghiệp (nếu có):
                             </label>
                             <button type="button" class="btn btn-outline btn-sm" onclick="addProofRow()" style="font-size: 0.78rem; font-weight: 700; color: #ffffff; border-color: #0284c7; background: #0284c7;">
                                 + Thêm minh chứng
@@ -344,12 +344,12 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                     </div>
                 </div>
 
-                <!-- PHẦN 4: LỊCH SỬ LÀM VIỆC & KINH NGHIỆM THỰC TẾ -->
+                <!-- PHẦN 4: LỊCH SỬ LÀM VIỆC và KINH NGHIỆM THỰC TẾ -->
                 <div class="card" style="box-shadow: 0 4px 16px rgba(0,0,0,0.04); border-radius: 14px; border-left: 4px solid #8b5cf6; padding: 1.5rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.65rem; flex-wrap: wrap; gap: 0.5rem;">
                         <h4 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                             <span style="background: #ede9fe; color: #7c3aed; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">4</span>
-                            <span>Lịch sử làm việc & kinh nghiệm thực tế</span>
+                            <span>Lịch sử làm việc và kinh nghiệm thực tế</span>
                         </h4>
                         <button type="button" class="btn btn-outline btn-sm" onclick="addWorkRow()" style="font-size: 0.78rem; font-weight: 700; color: #ffffff; border-color: #7c3aed; background: #7c3aed;">
                             + Thêm lịch sử làm việc
@@ -385,7 +385,7 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                                     </div>
 
                                     <div>
-                                        <label style="font-size: 0.78rem; font-weight: 700; color: #4c1d95;">Mô tả công việc & thành tích chính</label>
+                                        <label style="font-size: 0.78rem; font-weight: 700; color: #4c1d95;">Mô tả công việc và thành tích chính</label>
                                         <textarea name="work_desc[]" rows="2" class="form-control" style="font-size: 0.85rem; padding: 0.4rem 0.6rem;" placeholder="Mô tả tóm tắt nhiệm vụ chính, kinh nghiệm tích lũy..."><?= htmlspecialchars($work['description'] ?? '') ?></textarea>
                                     </div>
                                 </div>
@@ -404,7 +404,7 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                         <?= icon('shield_check', '', 14) ?> Dữ liệu hồ sơ được mã hóa và tự động đồng bộ cùng hệ thống so khớp việc làm AI.
                     </span>
                     <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2.25rem; font-weight: 800; font-size: 0.95rem; border-radius: 8px;">
-                        Lưu thay đổi & Cập nhật hồ sơ
+                        Lưu thay đổi và Cập nhật hồ sơ
                     </button>
                 </div>
 
@@ -468,7 +468,7 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
             </div>
 
             <!-- ========================================================================= -->
-            <!-- CỘT PHẢI (SIDEBAR): TỐI ƯU AI & ĐIỂM UY TÍN (~32% MÀN HÌNH, STICKY)        -->
+            <!-- CỘT PHẢI (SIDEBAR): TỐI ƯU AI và ĐIỂM UY TÍN (~32% MÀN HÌNH, STICKY)        -->
             <!-- ========================================================================= -->
             <div class="profile-sidebar-column" style="display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 1rem;">
 
@@ -519,12 +519,12 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                     <?php endif; ?>
                 </div>
 
-                <!-- PHẦN 3: ĐIỂM ĐÁNH GIÁ & ĐIỂM UY TÍN NỀN TẢNG (HỆ 5 SAO, TRUST SCORE, CCCD) -->
+                <!-- PHẦN 3: ĐIỂM ĐÁNH GIÁ và ĐIỂM UY TÍN NỀN TẢNG (HỆ 5 SAO, TRUST SCORE, CCCD) -->
                 <div class="card" style="box-shadow: 0 4px 16px rgba(0,0,0,0.04); border-radius: 14px; border-left: 4px solid #f59e0b; padding: 1.25rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.65rem;">
                         <h4 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                             <span style="background: #fef3c7; color: #b45309; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800;">3</span>
-                            <span>Uy tín & đánh giá</span>
+                            <span>Uy tín và đánh giá</span>
                         </h4>
                         <span class="badge" style="background: <?= $scoreColor ?>20; color: <?= $scoreColor ?>; font-weight: 700; font-size: 0.72rem;">
                             <?= $scoreLevel ?>
@@ -564,7 +564,7 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                             </span>
                         </div>
 
-                        <!-- THẺ CAM KẾT & CCCD -->
+                        <!-- THẺ CAM KẾT và CCCD -->
                         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
                                 <strong style="font-size: 0.85rem; color: #0f172a;">CCCD / Định danh</strong>
@@ -678,7 +678,7 @@ function addWorkRow() {
             </div>
         </div>
         <div>
-            <label style="font-size: 0.78rem; font-weight: 700; color: #4c1d95;">Mô tả công việc & Thành tích chính</label>
+            <label style="font-size: 0.78rem; font-weight: 700; color: #4c1d95;">Mô tả công việc và Thành tích chính</label>
             <textarea name="work_desc[]" rows="2" class="form-control" style="font-size: 0.85rem; padding: 0.4rem 0.6rem;" placeholder="Mô tả tóm tắt nhiệm vụ chính, kinh nghiệm tích lũy..."></textarea>
         </div>
     `;

@@ -150,7 +150,7 @@ ob_start();
 }
 </style>
 
-<!-- KHU 1 CỦA KHU 3: HEADER CỐ ĐỊNH CHỈ CHỨA MỖI TIÊU ĐỀ & NÚT HÀNH ĐỘNG -->
+<!-- KHU 1 CỦA KHU 3: HEADER CỐ ĐỊNH CHỈ CHỨA MỖI TIÊU ĐỀ và NÚT HÀNH ĐỘNG -->
 <div class="workspace-zone-header">
     <div class="workspace-header-title-box">
         <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
@@ -159,10 +159,10 @@ ob_start();
             </span>
         </div>
         <h1 class="workspace-page-title" style="font-size: 1.4rem;">
-            Quản lý người lao động đề xuất & kho hồ sơ tiềm năng
+            Quản lý người lao động đề xuất và kho hồ sơ tiềm năng
         </h1>
         <p class="workspace-page-subtitle">
-            Chủ động khai thác nguồn nhân lực phù hợp do AI gợi ý & tái kết nối nhân tài đã hẹn dịp sau
+            Chủ động khai thác nguồn nhân lực phù hợp do AI gợi ý và tái kết nối nhân tài đã hẹn dịp sau
         </p>
     </div>
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -230,7 +230,7 @@ ob_start();
         </a>
     </div>
     <div style="font-size: 0.82rem; color: #64748b;">
-        <?= $activeTab === 'ai_recommendations' ? 'Tự động quét & đề xuất dựa trên mô tả công việc' : 'Lưu trữ tự động từ các buổi phỏng vấn trước' ?>
+        <?= $activeTab === 'ai_recommendations' ? 'Tự động quét và đề xuất dựa trên mô tả công việc' : 'Lưu trữ tự động từ các buổi phỏng vấn trước' ?>
     </div>
 </div>
 
@@ -238,7 +238,7 @@ ob_start();
 <!-- MỤC 1 (HIỂN THỊ ĐẦU TIÊN): TOÀN BỘ NLĐ ĐƯỢC AI ĐỀ XUẤT CHO DOANH NGHIỆP   -->
 <!-- ========================================================================= -->
 <?php if ($activeTab === 'ai_recommendations'): ?>
-    <!-- BỘ LỌC CHỌN CÔNG VIỆC & THANH CÔNG CỤ HẠN MỨC % TƯƠNG THÍCH DO NTD TỰ CHỈNH -->
+    <!-- BỘ LỌC CHỌN CÔNG VIỆC và THANH CÔNG CỤ HẠN MỨC % TƯƠNG THÍCH DO NTD TỰ CHỈNH -->
     <div class="threshold-box" style="margin-bottom: 1.5rem;">
         <form method="GET" action="<?= url('/employer/candidates/recommended') ?>" id="recommendFilterForm">
             <input type="hidden" name="tab" value="ai_recommendations">
@@ -327,7 +327,7 @@ ob_start();
                 </span>
             </div>
             <span style="font-size: 0.8rem; color: #059669; font-weight: 600;">
-                Đáp ứng tiêu chuẩn phỏng vấn & mời làm việc ngay
+                Đáp ứng tiêu chuẩn phỏng vấn và mời làm việc ngay
             </span>
         </div>
 
@@ -367,7 +367,7 @@ ob_start();
                             </span>
                         </div>
 
-                        <!-- Điểm uy tín & Khu vực -->
+                        <!-- Điểm uy tín và Khu vực -->
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
                             <span class="badge" style="background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px;">
                                 <?= icon('shield', '', 12) ?> Điểm uy tín: <strong><?= $rec['trust_score'] ?? 80 ?>/100</strong>
@@ -498,7 +498,7 @@ ob_start();
                             </span>
                         </div>
 
-                        <!-- Điểm uy tín & Khu vực -->
+                        <!-- Điểm uy tín và Khu vực -->
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
                             <span class="badge" style="background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px;">
                                 <?= icon('shield', '', 12) ?> Điểm uy tín: <strong><?= $rec['trust_score'] ?? 80 ?>/100</strong>
@@ -574,7 +574,7 @@ ob_start();
         </span>
         <div>
             <div style="font-size: 0.9rem; font-weight: 700; color: #0f172a; margin-bottom: 0.25rem;">
-                Cơ chế tái tuyển dụng & tối ưu chi phí
+                Cơ chế tái tuyển dụng và tối ưu chi phí
             </div>
             <div style="font-size: 0.86rem; color: #475569; line-height: 1.55;">
                 Đây là những người lao động từng tham gia ứng tuyển hoặc phỏng vấn tại doanh nghiệp bạn và được lưu trữ lại hẹn cơ hội sau. Hệ thống tự động đối chiếu năng lực người lao động với <strong><?= count($activeJobs) ?> vị trí đang mở tuyển</strong> hiện tại. Nếu người lao động <strong>Gần đạt yêu cầu</strong>, bạn có thể gửi lời <strong>"Mời phỏng vấn Lại"</strong> ngay mà không mất thời gian tìm kiếm từ đầu.
@@ -667,7 +667,7 @@ ob_start();
                         <!-- Kỹ năng của người lao động -->
                         <?php if (!empty($cand['skills'])): ?>
                             <div style="margin-bottom: 0.85rem;">
-                                <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; margin-bottom: 0.25rem;">Kỹ năng & Chuyên môn:</div>
+                                <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; margin-bottom: 0.25rem;">Kỹ năng và Chuyên môn:</div>
                                 <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
                                     <?php
                                         $skills = array_filter(array_map('trim', explode(',', $cand['skills'])));
@@ -756,7 +756,7 @@ ob_start();
 
             <div style="margin-bottom: 0.85rem;">
                 <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: flex; align-items: center; gap: 4px; margin-bottom: 0.25rem;">
-                    <?= icon('calendar', '', 14) ?> Khoảng ngày dự kiến phỏng vấn (để người lao động chuẩn bị thời gian & xin dời lịch nếu bận):
+                    <?= icon('calendar', '', 14) ?> Khoảng ngày dự kiến phỏng vấn (để người lao động chuẩn bị thời gian và xin dời lịch nếu bận):
                 </label>
                 <input type="text" name="interview_range" class="form-control" value="<?= date('d/m/Y', strtotime('+1 day')) ?> - <?= date('d/m/Y', strtotime('+5 days')) ?>" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.88rem;">
             </div>
@@ -1171,7 +1171,7 @@ function showScoreModalFromCard(el) {
 
             <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.85rem;">
                 <strong style="color: #0f766e; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ➔ 3. Kết quả đánh giá & Khuyến nghị:
+                    ➔ 3. Kết quả đánh giá và Khuyến nghị:
                 </strong>
                 <div id="modalResultText" style="font-size: 0.82rem; color: #115e59; line-height: 1.45;"></div>
             </div>

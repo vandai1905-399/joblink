@@ -1,7 +1,7 @@
 <?php
 /**
  * public/modules/layouts/mobile_nav.php
- * Unified mobile app navigation shell for JobLink (All roles & Guests)
+ * Unified mobile app navigation shell for JobLink (All roles và Guests)
  * Cung cấp Header, Bottom navigation, Side drawer và Sub-bar mượt mà trên di động
  */
 
@@ -12,7 +12,7 @@ $mDisplayName = $mUser['display_name'] ?? ($mUser['username'] ?? 'Khách');
 $mUsername = $mUser['username'] ?? 'guest';
 $mEmail = $mUser['email'] ?? '';
 
-// Cấu hình URL Dashboard & Vai trò tương ứng
+// Cấu hình URL Dashboard và Vai trò tương ứng
 $mDashUrl = url('/');
 $mRoleBadge = 'Khách';
 $mRoleFullName = 'Khách truy cập';
@@ -159,7 +159,7 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
             <div class="jbn-icon"><?= icon('applied', '', 20) ?></div>
             <span class="jbn-label">Ứng tuyển</span>
         </a>
-        <a href="<?= url('/seeker/meetings') ?>" class="jbn-item workspace-nav-link" data-tab="meetings" data-title="Lịch hẹn & phỏng vấn">
+        <a href="<?= url('/seeker/meetings') ?>" class="jbn-item workspace-nav-link" data-tab="meetings" data-title="Lịch hẹn và phỏng vấn">
             <div class="jbn-icon"><?= icon('meetings', '', 20) ?></div>
             <span class="jbn-label">Lịch hẹn</span>
         </a>
@@ -285,7 +285,7 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <img src="<?= getSystemLogo() ?>" alt="JobLink Logo" class="jmd-guest-logo">
                     <div>
                         <h4 class="jmd-guest-title">Chào mừng bạn đến với JobLink</h4>
-                        <p class="jmd-guest-sub">Cổng kết nối việc làm minh bạch & đánh giá 2 chiều</p>
+                        <p class="jmd-guest-sub">Cổng kết nối việc làm minh bạch và đánh giá 2 chiều</p>
                     </div>
                     <div class="jmd-guest-actions">
                         <a href="<?= url('/auth/login') ?>" class="btn btn-primary btn-sm" style="flex:1; justify-content:center; text-align:center;">Đăng nhập</a>
@@ -310,7 +310,7 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <?= icon('building', '', 18) ?> <span>Danh sách doanh nghiệp</span>
                 </a>
                 <a href="<?= url('/about') ?>" class="jmd-link">
-                    <?= icon('certificate', '', 18) ?> <span>Về chúng tôi & GPKD</span>
+                    <?= icon('certificate', '', 18) ?> <span>Về chúng tôi và GPKD</span>
                 </a>
 
                 <div class="jmd-group-title">Dành cho người dùng mới</div>
@@ -326,8 +326,8 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                 <a href="<?= url('/seeker/dashboard') ?>" class="jmd-link workspace-nav-link active" data-title="Bảng điều khiển">
                     <?= icon('dashboard', '', 18) ?> <span>Bảng điều khiển</span>
                 </a>
-                <a href="<?= url('/jobs') ?>" class="jmd-link workspace-nav-link" data-title="Tìm việc & gợi ý AI">
-                    <?= icon('search', '', 18) ?> <span>Tìm việc & gợi ý AI</span>
+                <a href="<?= url('/jobs') ?>" class="jmd-link workspace-nav-link" data-title="Tìm việc và gợi ý AI">
+                    <?= icon('search', '', 18) ?> <span>Tìm việc và gợi ý AI</span>
                     <span class="jmd-badge-new">AI Match</span>
                 </a>
                 <a href="<?= url('/seeker/saved-jobs') ?>" class="jmd-link workspace-nav-link" data-title="Việc làm đã lưu">
@@ -338,8 +338,8 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                 <a href="<?= url('/seeker/applied-jobs') ?>" class="jmd-link workspace-nav-link" data-title="Hồ sơ đã ứng tuyển">
                     <?= icon('applied', '', 18) ?> <span>Hồ sơ đã ứng tuyển</span>
                 </a>
-                <a href="<?= url('/seeker/meetings') ?>" class="jmd-link workspace-nav-link" data-title="Lịch hẹn & phỏng vấn">
-                    <?= icon('meetings', '', 18) ?> <span>Lịch hẹn & phỏng vấn</span>
+                <a href="<?= url('/seeker/meetings') ?>" class="jmd-link workspace-nav-link" data-title="Lịch hẹn và phỏng vấn">
+                    <?= icon('meetings', '', 18) ?> <span>Lịch hẹn và phỏng vấn</span>
                 </a>
                 <a href="<?= url('/seeker/messages') ?>" class="jmd-link workspace-nav-link" data-title="Tin nhắn trao đổi">
                     <?= icon('chat', '', 18) ?> <span>Tin nhắn trao đổi</span>
@@ -352,12 +352,12 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <span style="font-size: 0.65rem; font-weight: 700; background: #e0f2fe; color: #0284c7; padding: 0.1rem 0.35rem; border-radius: 4px; margin-left: auto;">Part-time</span>
                 </a>
 
-                <div class="jmd-group-title">Hồ sơ & cài đặt</div>
+                <div class="jmd-group-title">Hồ sơ và cài đặt</div>
                 <a href="<?= url('/seeker/profile') ?>" class="jmd-link workspace-nav-link" data-title="Hồ sơ năng lực">
                     <?= icon('user', '', 18) ?> <span>Hồ sơ năng lực</span>
                 </a>
-                <a href="<?= url('/seeker/settings') ?>" class="jmd-link workspace-nav-link" data-title="Cài đặt & cam kết">
-                    <?= icon('settings', '', 18) ?> <span>Cài đặt & cam kết</span>
+                <a href="<?= url('/seeker/settings') ?>" class="jmd-link workspace-nav-link" data-title="Cài đặt và cam kết">
+                    <?= icon('settings', '', 18) ?> <span>Cài đặt và cam kết</span>
                 </a>
                 <a href="<?= url('/auth/change-password') ?>" class="jmd-link workspace-nav-link" data-title="Đổi mật khẩu">
                     <?= icon('lock', '', 18) ?> <span>Đổi mật khẩu</span>
@@ -375,7 +375,7 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <?= icon('list', '', 18) ?> <span>Danh sách tin đăng</span>
                 </a>
 
-                <div class="jmd-group-title">Tiếp nhận & phỏng vấn</div>
+                <div class="jmd-group-title">Tiếp nhận và phỏng vấn</div>
                 <a href="<?= url('/employer/applications') ?>" class="jmd-link workspace-nav-link" data-title="Hồ sơ người lao động">
                     <?= icon('applications', '', 18) ?> <span>Hồ sơ người lao động</span>
                 </a>
@@ -383,11 +383,11 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <?= icon('zap', '', 18) ?> <span>Ứng viên gợi ý AI</span>
                     <span class="jmd-badge-new">AI</span>
                 </a>
-                <a href="<?= url('/employer/meetings') ?>" class="jmd-link workspace-nav-link" data-title="Lịch hẹn & phỏng vấn">
-                    <?= icon('meetings', '', 18) ?> <span>Lịch hẹn & phỏng vấn</span>
+                <a href="<?= url('/employer/meetings') ?>" class="jmd-link workspace-nav-link" data-title="Lịch hẹn và phỏng vấn">
+                    <?= icon('meetings', '', 18) ?> <span>Lịch hẹn và phỏng vấn</span>
                 </a>
 
-                <div class="jmd-group-title">Trao đổi & đánh giá</div>
+                <div class="jmd-group-title">Trao đổi và đánh giá</div>
                 <a href="<?= url('/employer/messages') ?>" class="jmd-link workspace-nav-link" data-title="Tin nhắn trao đổi">
                     <?= icon('chat', '', 18) ?> <span>Tin nhắn trao đổi</span>
                     <?php if ($mUnreadMsgs > 0): ?>
@@ -399,12 +399,12 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <span style="font-size: 0.65rem; font-weight: 700; background: #e0f2fe; color: #0284c7; padding: 0.1rem 0.35rem; border-radius: 4px; margin-left: auto;">Part-time</span>
                 </a>
 
-                <div class="jmd-group-title">Doanh nghiệp & cài đặt</div>
+                <div class="jmd-group-title">Doanh nghiệp và cài đặt</div>
                 <a href="<?= url('/employer/company-profile') ?>" class="jmd-link workspace-nav-link" data-title="Thông tin doanh nghiệp">
                     <?= icon('employers', '', 18) ?> <span>Thông tin doanh nghiệp</span>
                 </a>
-                <a href="<?= url('/employer/settings?tab=cert') ?>" class="jmd-link workspace-nav-link" data-title="Chữ ký số & hợp đồng">
-                    <?= icon('certificate', '', 18) ?> <span>Chữ ký số & hợp đồng</span>
+                <a href="<?= url('/employer/settings?tab=cert') ?>" class="jmd-link workspace-nav-link" data-title="Chữ ký số và hợp đồng">
+                    <?= icon('certificate', '', 18) ?> <span>Chữ ký số và hợp đồng</span>
                 </a>
                 <a href="<?= url('/employer/settings?tab=auth') ?>" class="jmd-link workspace-nav-link" data-title="Ủy quyền tuyển dụng">
                     <?= icon('handshake', '', 18) ?> <span>Giấy ủy quyền tuyển dụng</span>
@@ -428,25 +428,25 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <?= icon('chat', '', 18) ?> <span>Tin nhắn trao đổi</span>
                 </a>
                 <a href="<?= url('/intermediary/settings?tab=contracts') ?>" class="jmd-link workspace-nav-link" data-title="Hợp đồng ủy quyền">
-                    <?= icon('handshake', '', 18) ?> <span>Hợp đồng & giấy ủy quyền</span>
+                    <?= icon('handshake', '', 18) ?> <span>Hợp đồng và giấy ủy quyền</span>
                 </a>
                 <a href="<?= url('/auth/change-password') ?>" class="jmd-link workspace-nav-link" data-title="Đổi mật khẩu">
                     <?= icon('lock', '', 18) ?> <span>Đổi mật khẩu</span>
                 </a>
 
             <?php elseif (in_array($mRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])): ?>
-                <div class="jmd-group-title">Hệ thống & báo cáo</div>
+                <div class="jmd-group-title">Hệ thống và báo cáo</div>
                 <a href="<?= url('/admin/dashboard') ?>" class="jmd-link workspace-nav-link active" data-title="Bảng điều khiển">
                     <?= icon('dashboard', '', 18) ?> <span>Bảng điều khiển</span>
                 </a>
                 <a href="<?= url('/admin/ai-analytics') ?>" class="jmd-link workspace-nav-link" data-title="Phân tích AI">
-                    <?= icon('reports', '', 18) ?> <span>Phân tích & thống kê AI</span>
+                    <?= icon('reports', '', 18) ?> <span>Phân tích và thống kê AI</span>
                 </a>
                 <a href="<?= url('/admin/profile-history') ?>" class="jmd-link workspace-nav-link" data-title="Lịch sử hồ sơ">
                     <?= icon('history', '', 18) ?> <span>Lịch sử thay đổi hồ sơ</span>
                 </a>
 
-                <div class="jmd-group-title">Quản trị người dùng & sàn</div>
+                <div class="jmd-group-title">Quản trị người dùng và sàn</div>
                 <a href="<?= url('/admin/accounts') ?>" class="jmd-link workspace-nav-link" data-title="Quản lý tài khoản">
                     <?= icon('users', '', 18) ?> <span>Quản lý tài khoản</span>
                 </a>
@@ -460,12 +460,12 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                     <?= icon('staffs', '', 18) ?> <span>Quản lý nhân viên CSKH</span>
                 </a>
 
-                <div class="jmd-group-title">Cấu hình & kỹ thuật</div>
+                <div class="jmd-group-title">Cấu hình và kỹ thuật</div>
                 <a href="<?= url('/admin/ai-settings') ?>" class="jmd-link workspace-nav-link" data-title="Cấu hình AI">
                     <?= icon('ai', '', 18) ?> <span>Cấu hình mô hình AI</span>
                 </a>
                 <a href="<?= url('/admin/settings') ?>" class="jmd-link workspace-nav-link" data-title="Cài đặt hệ thống">
-                    <?= icon('settings', '', 18) ?> <span>Cài đặt máy chủ & root CA</span>
+                    <?= icon('settings', '', 18) ?> <span>Cài đặt máy chủ và root CA</span>
                 </a>
                 <a href="<?= url('/auth/change-password') ?>" class="jmd-link workspace-nav-link" data-title="Đổi mật khẩu">
                     <?= icon('lock', '', 18) ?> <span>Đổi mật khẩu</span>

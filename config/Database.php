@@ -16,9 +16,9 @@ class Database {
     // =========================================================================
     private static $host     = "localhost";           // Hostname: 'localhost' trên hosting / 127.0.0.1
     private static $port     = 3306;                  // Cổng MySQL (3306)
-    private static $db_name  = "wjatahed_joblink";    // Tên CSDL (ví dụ: wjatahed_joblink hoặc joblink)
-    private static $username = "wjatahed_joblink";    // Tên user MySQL
-    private static $password = "7GIsj6nD3i";          // Mật khẩu MySQL
+    private static $db_name  = "";    // Tên CSDL (ví dụ: wjatahed_joblink hoặc joblink)
+    private static $username = "";    // Tên user MySQL
+    private static $password = "";          // Mật khẩu MySQL
     private static $charset  = "utf8mb4";             // Bảng mã tiếng Việt
     // =========================================================================
 
@@ -27,7 +27,7 @@ class Database {
     private static $lastError = null;
 
     /**
-     * Khởi tạo kết nối PDO MySQL tức thì (Dùng cơ chế Singleton & Tự nhận diện môi trường)
+     * Khởi tạo kết nối PDO MySQL tức thì (Dùng cơ chế Singleton và Tự nhận diện môi trường)
      * @return PDO|null
      */
     public static function getConnection() {
@@ -41,9 +41,9 @@ class Database {
 
         self::$connectionAttempted = true;
 
-        $dbName   = "wjatahed_joblink";
-        $username = "wjatahed_joblink";
-        $password = "7GIsj6nD3i";
+        $dbName   = "";
+        $username = "";
+        $password = "";
         $port     = 3306;
 
         // TỰ ĐỘNG ƯU TIÊN HOST CHÍNH XÁC ĐỂ KẾT NỐI TỨC THÌ (< 15MS)

@@ -13,7 +13,7 @@
                     <th>Loại</th>
                     <th>Doanh nghiệp</th>
                     <th>Người lao động</th>
-                    <th>Tiêu chí & Điểm</th>
+                    <th>Tiêu chí và Điểm</th>
                     <th>Nội dung nhận xét</th>
                     <th>Trạng thái</th>
                     <th>Hành động</th>

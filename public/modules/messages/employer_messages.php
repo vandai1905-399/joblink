@@ -1,12 +1,12 @@
 <?php ob_start(); ?>
 
 <div style="margin-bottom: 1.5rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Tin nhắn trực tiếp & Chốt lịch phỏng vấn</h1>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Tin nhắn trực tiếp và Chốt lịch phỏng vấn</h1>
     <p style="color: var(--slate-500); font-size: 0.95rem;">Trao đổi 1-1 với người lao động và sử dụng AI để đối chiếu khung giờ rảnh chống trùng lịch</p>
 </div>
 
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start;">
-    <!-- CỘT 1: SOẠN TIN NHẮN & CÔNG CỤ AI GỢI Ý LỊCH -->
+    <!-- CỘT 1: SOẠN TIN NHẮN và CÔNG CỤ AI GỢI Ý LỊCH -->
     <div class="card">
         <div style="margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
             <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a; display: flex; align-items: center; gap: 0.4rem;">
@@ -43,7 +43,7 @@
 
             <div style="margin-bottom: 1rem;">
                 <label style="font-size: 0.85rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.35rem;">Tiêu đề tin nhắn:</label>
-                <input type="text" name="message_title" id="msgTitleInput" class="form-control" placeholder="Ví dụ: Lời mời phỏng vấn & Hướng dẫn nhận việc..." style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.88rem;">
+                <input type="text" name="message_title" id="msgTitleInput" class="form-control" placeholder="Ví dụ: Lời mời phỏng vấn và Hướng dẫn nhận việc..." style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.88rem;">
             </div>
 
             <div style="margin-bottom: 1.25rem;">

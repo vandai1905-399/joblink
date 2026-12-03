@@ -1,6 +1,6 @@
 <?php
 /**
- * helpers/dialog_helper.php - PHP Helper hỗ trợ Dialog & Toast notification
+ * helpers/dialog_helper.php - PHP Helper hỗ trợ Dialog và Toast notification
  * Dùng để kích hoạt Toast, Confirm, Alert hoặc truyền thông báo từ Controller sang View
  */
 

@@ -311,7 +311,7 @@
         }
     }
 
-    // Tự động khởi tạo cho các trang hồ sơ & thiết lập
+    // Tự động khởi tạo cho các trang hồ sơ và thiết lập
     function initUnsavedNotices() {
         const candidateForms = document.querySelectorAll(
             '#employerProfileForm, #seekerProfileForm, form[data-unsaved-bar="true"], form[action*="profile/update"], form[action*="company-profile/update"], form[action*="intermediary/settings"]'

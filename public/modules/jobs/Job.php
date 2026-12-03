@@ -47,7 +47,7 @@ class Job {
     }
 
     /**
-     * Lọc & sắp xếp danh sách công việc theo bộ tham số.
+     * Lọc và sắp xếp danh sách công việc theo bộ tham số.
      * 
      * @param array $filters [q, location, category, job_types[], exp_levels[], min_salary, sort, tab]
      * @return array Danh sách job đã lọc

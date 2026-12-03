@@ -91,7 +91,7 @@ ob_start();
                     <th>Người lao động</th>
                     <th>Vị trí ứng tuyển</th>
                     <th>Độ phù hợp AI</th>
-                    <th>Email & SĐT</th>
+                    <th>Email và SĐT</th>
                     <th>Ngày nộp</th>
                     <th>Trạng thái</th>
                     <th style="min-width: 180px;">Xử lý</th>
@@ -107,7 +107,7 @@ ob_start();
                                 <div style="display: flex; align-items: center; gap: 0.75rem;">
                                     <img src="<?= htmlspecialchars(getAvatarUrl($app['seeker_avatar'] ?? '', 'JOB_SEEKER')) ?>" alt="avatar" style="width: 40px; height: 40px; border-radius: var(--radius-full); object-fit: cover; border: 1px solid var(--slate-200); flex-shrink: 0;" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'JOB_SEEKER') ?>';">
                                     <div>
-                                        <a href="<?= url('/employer/candidates/' . $app['seeker_id'] . '?job_id=' . $app['job_post_id']) ?>" class="workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($app['seeker_name']) ?>" style="font-weight: 700; color: var(--primary); text-decoration: none;" title="Bấm để xem hồ sơ & hiển thị % tương thích với vị trí này">
+                                        <a href="<?= url('/employer/candidates/' . $app['seeker_id'] . '?job_id=' . $app['job_post_id']) ?>" class="workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($app['seeker_name']) ?>" style="font-weight: 700; color: var(--primary); text-decoration: none;" title="Bấm để xem hồ sơ và hiển thị % tương thích với vị trí này">
                                             <span><?= htmlspecialchars($app['seeker_name']) ?></span>
                                         </a>
                                         <span style="font-size: 0.78rem; color: #64748b;">Mã NLĐ: <?= formatId('seeker', $app['seeker_id']) ?></span>
@@ -227,7 +227,7 @@ ob_start();
                             </td>
                             <td>
                                 <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
-                                    <a href="<?= url('/employer/candidates/' . $app['seeker_id'] . '?job_id=' . $app['job_post_id']) ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($app['seeker_name']) ?>" style="padding: 0.3rem 0.55rem; font-size: 0.78rem; font-weight: 700; color: #ffffff; border-color: #0d9488; background: #0d9488;" title="Xem chi tiết hồ sơ & thông tin %">
+                                    <a href="<?= url('/employer/candidates/' . $app['seeker_id'] . '?job_id=' . $app['job_post_id']) ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($app['seeker_name']) ?>" style="padding: 0.3rem 0.55rem; font-size: 0.78rem; font-weight: 700; color: #ffffff; border-color: #0d9488; background: #0d9488;" title="Xem chi tiết hồ sơ và thông tin %">
                                         <?= icon('user', '', 12) ?> hồ sơ (%)
                                     </a>
 
@@ -286,13 +286,13 @@ ob_start();
 </div>
 
 <!-- ========================================================================= -->
-<!-- MODAL DUYỆT NHẬN VIỆC & THIẾT LẬP HÀNH TRANG BUỔI ĐẦU ĐI LÀM (ONBOARDING) -->
+<!-- MODAL DUYỆT NHẬN VIỆC và THIẾT LẬP HÀNH TRANG BUỔI ĐẦU ĐI LÀM (ONBOARDING) -->
 <!-- ========================================================================= -->
 <div id="acceptOnboardingModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 9999; justify-content: center; align-items: center; padding: 1rem; backdrop-filter: blur(4px);">
     <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); padding: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
             <h3 style="margin: 0; font-size: 1.2rem; color: #065f46; display: flex; align-items: center; gap: 0.4rem; font-weight: 800;">
-                <?= icon('award', '', 18) ?> Quyết định tiếp nhận & Cẩm nang Buổi đầu đi làm
+                <?= icon('award', '', 18) ?> Quyết định tiếp nhận và Cẩm nang Buổi đầu đi làm
             </h3>
             <button type="button" id="closeAcceptModalBtn" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94a3b8;">&times;</button>
         </div>
@@ -327,12 +327,12 @@ ob_start();
             <!-- CHECKLIST HÀNH TRANG CẦN CHUẨN BỊ -->
             <div style="margin-bottom: 1rem;">
                 <label style="font-size: 0.85rem; font-weight: 700; color: #1e293b; display: block; margin-bottom: 0.4rem;">
-                    Hành trang & Giấy tờ yêu cầu mang theo ngày đầu tiên:
+                    Hành trang và Giấy tờ yêu cầu mang theo ngày đầu tiên:
                 </label>
                 <div style="display: flex; flex-direction: column; gap: 0.45rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; color: #334155; cursor: pointer;">
-                        <input type="checkbox" name="checklist[]" value="Căn cước công dân (CCCD/VNeID) bản gốc để đối chiếu & 01 bản photo" checked>
-                        <span>Căn cước công dân (CCCD/VNeID) bản gốc & 01 bản photo</span>
+                        <input type="checkbox" name="checklist[]" value="Căn cước công dân (CCCD/VNeID) bản gốc để đối chiếu và 01 bản photo" checked>
+                        <span>Căn cước công dân (CCCD/VNeID) bản gốc và 01 bản photo</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; color: #334155; cursor: pointer;">
                         <input type="checkbox" name="checklist[]" value="Hồ sơ cá nhân trên JobLink đã được cập nhật" checked>
@@ -358,14 +358,14 @@ ob_start();
             </div>
 
             <div style="margin-bottom: 1.25rem;">
-                <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Quy định trang phục & Lưu ý thêm ngày đầu:</label>
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Quy định trang phục và Lưu ý thêm ngày đầu:</label>
                 <textarea name="notes" rows="2" class="form-control" placeholder="Trang phục lịch sự: Áo sơ mi có cổ/đồng phục, quần sẫm màu, đi giày. Có mặt sớm 15 phút tại sảnh lễ tân..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85rem;">Trang phục lịch sự: Áo sơ mi có cổ/đồng phục cơ sở, mang giày kín mũi. Vui lòng có mặt sớm 10-15 phút để làm thủ tục tiếp nhận.</textarea>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
                 <button type="button" id="cancelAcceptModalBtn" class="btn btn-outline btn-sm" style="background: #64748b; color: #ffffff; border-color: #64748b;">Hủy bỏ</button>
                 <button type="submit" class="btn btn-success btn-sm" style="font-weight: 700; background: #059669; border-color: #059669; padding: 0.5rem 1.25rem; display: inline-flex; align-items: center; gap: 0.35rem;">
-                    <?= icon('check_circle', '', 14) ?> Xác nhận nhận việc & Gửi cẩm nang (100%)
+                    <?= icon('check_circle', '', 14) ?> Xác nhận nhận việc và Gửi cẩm nang (100%)
                 </button>
             </div>
         </form>
@@ -447,7 +447,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
 
                 if (details.notes) {
-                    html += `<div style="margin-top: 0.75rem; background: #f8fafc; padding: 0.6rem; border-radius: 6px; border: 1px solid #e2e8f0;"><strong>Ghi chú & Trang phục:</strong> ${details.notes}</div>`;
+                    html += `<div style="margin-top: 0.75rem; background: #f8fafc; padding: 0.6rem; border-radius: 6px; border: 1px solid #e2e8f0;"><strong>Ghi chú và Trang phục:</strong> ${details.notes}</div>`;
                 }
 
                 viewBody.innerHTML = html;
@@ -587,7 +587,7 @@ function showScoreModalFromCard(el) {
 
             <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.85rem;">
                 <strong style="color: #0f766e; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ➔ 3. Kết quả đánh giá & Khuyến nghị hành động:
+                    ➔ 3. Kết quả đánh giá và Khuyến nghị hành động:
                 </strong>
                 <div id="modalResultText" style="font-size: 0.82rem; color: #115e59; line-height: 1.45;"></div>
             </div>

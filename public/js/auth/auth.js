@@ -1,5 +1,5 @@
 /**
- * controllers/AuthController.js - Xử lý chức năng & thực thi lệnh Đăng nhập, Đăng ký, Phân quyền Client
+ * controllers/AuthController.js - Xử lý chức năng và thực thi lệnh Đăng nhập, Đăng ký, Phân quyền Client
  */
 
 const AuthController = {
@@ -29,7 +29,7 @@ const AuthController = {
     },
 
     /**
-     * Tự động điền tài khoản đã ghi nhớ từ bộ nhớ trình duyệt (localStorage & Cookie)
+     * Tự động điền tài khoản đã ghi nhớ từ bộ nhớ trình duyệt (localStorage và Cookie)
      */
     initRememberMePrefill() {
         const usernameInput = document.getElementById('username');
@@ -52,7 +52,7 @@ const AuthController = {
     },
 
     /**
-     * Xử lý Đăng nhập qua AJAX & Lưu mật khẩu vào trình duyệt
+     * Xử lý Đăng nhập qua AJAX và Lưu mật khẩu vào trình duyệt
      */
     async login(event) {
         if (event) event.preventDefault();
@@ -723,7 +723,7 @@ const AuthController = {
      * Khởi tạo lắng nghe sự kiện
      */
     init() {
-        // Khởi tạo các tiện ích đăng nhập & lưu mật khẩu
+        // Khởi tạo các tiện ích đăng nhập và lưu mật khẩu
         this.initPasswordToggle();
         this.initRememberMePrefill();
 

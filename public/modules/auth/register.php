@@ -17,7 +17,7 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
 
             <div class="wizard-step-item <?= $initialStep >= 1 ? ($initialStep === 1 ? 'active' : 'completed') : '' ?>" id="wizard-indicator-1">
                 <div class="wizard-step-circle">1</div>
-                <div class="wizard-step-label">Tài khoản & vai trò</div>
+                <div class="wizard-step-label">Tài khoản và vai trò</div>
             </div>
 
             <div class="wizard-step-item <?= $initialStep >= 2 ? ($initialStep === 2 ? 'active' : 'completed') : '' ?>" id="wizard-indicator-2">
@@ -33,7 +33,7 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
 
         <div class="wizard-card-body">
             <!-- ============================================================= -->
-            <!-- BƯỚC 1: TÀI KHOẢN ĐĂNG NHẬP & CHỌN VAI TRÒ                     -->
+            <!-- BƯỚC 1: TÀI KHOẢN ĐĂNG NHẬP và CHỌN VAI TRÒ                     -->
             <!-- ============================================================= -->
             <div class="wizard-step-panel <?= $initialStep === 1 ? 'active' : '' ?>" id="wizard-panel-1">
                 <div style="text-align: center; margin-bottom: 1.75rem;">
@@ -53,13 +53,13 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                                 <div class="role-badge-check"><?= icon('check', '', 12) ?></div>
                                 <span class="role-icon"><?= icon('user', '', 28) ?></span>
                                 <div class="role-name">Người lao động</div>
-                                <div class="role-desc">Tìm việc linh hoạt, nhận gợi ý AI & tích lũy điểm uy tín</div>
+                                <div class="role-desc">Tìm việc linh hoạt, nhận gợi ý AI và tích lũy điểm uy tín</div>
                             </div>
                             <div class="role-card-btn" data-role="EMPLOYER_ADMIN" onclick="selectRole('EMPLOYER_ADMIN')">
                                 <div class="role-badge-check"><?= icon('check', '', 12) ?></div>
                                 <span class="role-icon"><?= icon('building', '', 28) ?></span>
                                 <div class="role-name">Nhà tuyển dụng</div>
-                                <div class="role-desc">Đăng tin tuyển dụng, quản lý ca làm & xác thực doanh nghiệp</div>
+                                <div class="role-desc">Đăng tin tuyển dụng, quản lý ca làm và xác thực doanh nghiệp</div>
                             </div>
                         </div>
                     </div>
@@ -91,7 +91,7 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                     </div>
 
                     <button type="submit" id="btn-submit-step-1" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem; font-weight: 700; margin-top: 0.75rem; border-radius: 10px; box-shadow: 0 4px 12px rgba(13,148,136,0.25);">
-                        Lưu tài khoản & tiếp tục sang bước 2
+                        Lưu tài khoản và tiếp tục sang bước 2
                     </button>
                 </form>
 
@@ -150,7 +150,7 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                                 <span class="skill-tag-item" onclick="setLocationTag('TP. Thủ Dầu Một')">+ Thủ Dầu Một</span>
                                 <span class="skill-tag-item" onclick="setLocationTag('TP. Thuận An')">+ Thuận An</span>
                                 <span class="skill-tag-item" onclick="setLocationTag('TP. Dĩ An')">+ Dĩ An</span>
-                                <span class="skill-tag-item" onclick="setLocationTag('KCN VSIP 1 & 2')">+ KCN VSIP</span>
+                                <span class="skill-tag-item" onclick="setLocationTag('KCN VSIP 1 và 2')">+ KCN VSIP</span>
                                 <span class="skill-tag-item" onclick="setLocationTag('KCN Sóng thần')">+ KCN Sóng thần</span>
                                 <span class="skill-tag-item" onclick="setLocationTag('TP. Hồ Chí Minh')">+ TP.HCM</span>
                             </div>
@@ -173,7 +173,7 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
 
                         <div class="form-group">
                             <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-                                <span>Kỹ năng nổi bật & Năng khiếu</span>
+                                <span>Kỹ năng nổi bật và Năng khiếu</span>
                                 <span style="font-size: 0.75rem; color: #0d9488; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('sparkle', '', 11) ?> Tăng 50% độ khớp việc làm AI</span>
                             </label>
                             <input type="text" name="skills" id="step2_skills_input" class="form-control" placeholder="Ví dụ: Tin học văn phòng, Bán hàng, Tiếng Anh giao tiếp..." value="<?= htmlspecialchars($profile['skills'] ?? '') ?>">
@@ -181,7 +181,7 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                                 <span class="skill-tag-item" onclick="addSkillTag('Tin học văn phòng')">+ Tin học văn phòng</span>
                                 <span class="skill-tag-item" onclick="addSkillTag('Giao tiếp tốt')">+ Giao tiếp tốt</span>
                                 <span class="skill-tag-item" onclick="addSkillTag('Làm việc nhóm')">+ Làm việc nhóm</span>
-                                <span class="skill-tag-item" onclick="addSkillTag('Bán hàng & CSKH')">+ Bán hàng & CSKH</span>
+                                <span class="skill-tag-item" onclick="addSkillTag('Bán hàng và CSKH')">+ Bán hàng và CSKH</span>
                                 <span class="skill-tag-item" onclick="addSkillTag('Tiếng Anh')">+ Tiếng Anh</span>
                                 <span class="skill-tag-item" onclick="addSkillTag('Lái xe')">+ Lái xe</span>
                             </div>
@@ -213,7 +213,7 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Lĩnh vực hoạt động chính</label>
-                                <input type="text" name="business_field" class="form-control" placeholder="Ví dụ: Sản xuất điện tử, F&B, Logistics..." value="<?= htmlspecialchars($profile['business_field'] ?? '') ?>">
+                                <input type="text" name="business_field" class="form-control" placeholder="Ví dụ: Sản xuất điện tử, F và B, Logistics..." value="<?= htmlspecialchars($profile['business_field'] ?? '') ?>">
                             </div>
                         </div>
 
@@ -225,17 +225,17 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
 
                     <div style="display: flex; gap: 1rem; margin-top: 1.75rem; flex-wrap: wrap;">
                         <button type="button" id="btn-skip-step-2" class="btn" style="flex: 1; border: 1px solid #cbd5e1; color: #64748b; font-weight: 700; padding: 0.8rem; border-radius: 10px;">
-                            Bỏ qua & bổ sung sau
+                            Bỏ qua và bổ sung sau
                         </button>
                         <button type="submit" id="btn-submit-step-2" class="btn btn-primary" style="flex: 2; padding: 0.8rem; font-weight: 700; border-radius: 10px; box-shadow: 0 4px 12px rgba(13,148,136,0.25);">
-                            Lưu thông tin & Hoàn tất
+                            Lưu thông tin và Hoàn tất
                         </button>
                     </div>
                 </form>
             </div>
 
             <!-- ============================================================= -->
-            <!-- BƯỚC 3: HOÀN TẤT & KHÁM PHÁ / ĐỀ XUẤT AI                       -->
+            <!-- BƯỚC 3: HOÀN TẤT và KHÁM PHÁ / ĐỀ XUẤT AI                       -->
             <!-- ============================================================= -->
             <div class="wizard-step-panel <?= $initialStep === 3 ? 'active' : '' ?>" id="wizard-panel-3">
                 <div class="celebration-box">

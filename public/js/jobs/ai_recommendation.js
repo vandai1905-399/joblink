@@ -6,7 +6,7 @@
 document.addEventListener('DOMContentLoaded', function() {
     initAiJobFitButtons();
 
-    // Nút AI Đánh giá & Tối ưu hồ sơ cá nhân
+    // Nút AI Đánh giá và Tối ưu hồ sơ cá nhân
     const btnOptimize = document.getElementById('btn-ai-optimize-profile');
     if (btnOptimize) {
         btnOptimize.addEventListener('click', function(e) {
@@ -217,7 +217,7 @@ function renderAiFitModalBody(fit, body, jobId) {
             <div class="ai-breakdown-grid" style="margin-bottom:1rem;">
                 <div class="ai-breakdown-card">
                     <div class="ai-breakdown-score">${breakdown.skills || 80}%</div>
-                    <div class="ai-breakdown-label">Kỹ năng & Chức danh</div>
+                    <div class="ai-breakdown-label">Kỹ năng và Chức danh</div>
                 </div>
                 <div class="ai-breakdown-card">
                     <div class="ai-breakdown-score">${breakdown.experience !== undefined ? breakdown.experience : (breakdown.location || 80)}%</div>
@@ -229,7 +229,7 @@ function renderAiFitModalBody(fit, body, jobId) {
                 </div>
                 <div class="ai-breakdown-card">
                     <div class="ai-breakdown-score">${breakdown.employment || 80}%</div>
-                    <div class="ai-breakdown-label">Lương & Hình thức</div>
+                    <div class="ai-breakdown-label">Lương và Hình thức</div>
                 </div>
             </div>
                 <div class="ai-breakdown-card">
@@ -238,11 +238,11 @@ function renderAiFitModalBody(fit, body, jobId) {
                 </div>
                 <div class="ai-breakdown-card">
                     <div class="ai-breakdown-score">${breakdown.employment || 80}%</div>
-                    <div class="ai-breakdown-label">Lương & Hình thức</div>
+                    <div class="ai-breakdown-label">Lương và Hình thức</div>
                 </div>
                 <div class="ai-breakdown-card">
                     <div class="ai-breakdown-score">${breakdown.experience || 80}%</div>
-                    <div class="ai-breakdown-label">Kinh nghiệm & Uy tín</div>
+                    <div class="ai-breakdown-label">Kinh nghiệm và Uy tín</div>
                 </div>
             </div>
 
@@ -268,7 +268,7 @@ function renderAiFitModalBody(fit, body, jobId) {
 
             <div style="margin-top:1.5rem; display:flex; justify-content:space-between; align-items:center;">
                 <a href="/jobs/${jobId}" class="btn btn-primary btn-sm" style="font-weight:700; padding:0.4rem 1rem;">
-                    Xem chi tiết & ứng tuyển
+                    Xem chi tiết và ứng tuyển
                 </a>
                 <button type="button" onclick="closeAiFitModal()" class="btn btn-outline btn-sm">Đóng</button>
             </div>
@@ -282,7 +282,7 @@ function closeAiFitModal() {
 }
 
 /**
- * Trợ lý AI Đánh giá & Tối ưu hồ sơ
+ * Trợ lý AI Đánh giá và Tối ưu hồ sơ
  */
 function runAiProfileOptimizer() {
     const btn = document.getElementById('btn-ai-optimize-profile');
@@ -306,7 +306,7 @@ function runAiProfileOptimizer() {
     .then(res => res.json())
     .then(data => {
         btn.disabled = false;
-        btn.innerHTML = '<svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg> <span>AI đánh giá & Gợi Ý Tối Ưu hồ sơ</span>';
+        btn.innerHTML = '<svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg> <span>AI đánh giá và Gợi Ý Tối Ưu hồ sơ</span>';
 
         if (data.success && data.data) {
             const opt = data.data;
@@ -341,7 +341,7 @@ function runAiProfileOptimizer() {
     })
     .catch(err => {
         btn.disabled = false;
-        btn.innerHTML = '<svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg> <span>AI đánh giá & Gợi Ý Tối Ưu hồ sơ</span>';
+        btn.innerHTML = '<svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg> <span>AI đánh giá và Gợi Ý Tối Ưu hồ sơ</span>';
         resultBox.innerHTML = `<div style="padding: 1rem; color: #ef4444; text-align: center;">Không thể phân tích hồ sơ lúc này.</div>`;
     });
 }

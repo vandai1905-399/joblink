@@ -114,7 +114,7 @@ class Router {
 }
 
 // ==========================================
-// 1. PUBLIC & JOB POSTS (JobPostController)
+// 1. PUBLIC và JOB POSTS (JobPostController)
 // ==========================================
 Router::get('/', 'JobPostController@index');
 Router::get('/about', 'JobPostController@about');
@@ -126,7 +126,7 @@ Router::get('/test-db', function() { require __DIR__ . '/../config/test_db.php';
 Router::get('/test_db.php', function() { require __DIR__ . '/../config/test_db.php'; exit; });
 
 // ==========================================
-// 2. AUTHENTICATION & PROFILES (AuthController)
+// 2. AUTHENTICATION và PROFILES (AuthController)
 // ==========================================
 Router::get('/auth/login', 'AuthController@showLogin');
 Router::post('/auth/login', 'AuthController@handleLogin');
@@ -160,7 +160,7 @@ Router::post('/api/employer/matching-criteria/job/save', 'AuthController@apiSave
 Router::get('/api/ai/optimize-profile', 'AuthController@aiOptimizeProfile');
 Router::get('/api/ai/job-fit/{id}', 'AuthController@aiJobFitModal');
 
-// Admin Accounts & Staffs & Support & AI Settings router::get('/admin/notifications', 'AuthController@adminNotifications');
+// Admin Accounts và Staffs và Support và AI Settings router::get('/admin/notifications', 'AuthController@adminNotifications');
 Router::post('/api/notifications/mark-all-read', 'AuthController@markAllNotificationsRead');
 Router::get('/api/notifications/mark-all-read', 'AuthController@markAllNotificationsRead');
 Router::get('/admin/accounts', 'AuthController@adminAccounts');
@@ -189,7 +189,7 @@ Router::post('/admin/api/ai-models', 'AuthController@getAvailableModels');
 // Geo location APIs
 Router::get('/api/geo/popular-locations', 'JobPostController@apiSuggestLocations');
 
-// Smart salary benchmark API (CSDL & Tiêu chí)
+// Smart salary benchmark API (CSDL và Tiêu chí)
 Router::get('/api/jobs/salary-benchmark', 'JobPostController@apiSalaryBenchmark');
 Router::post('/api/jobs/salary-benchmark', 'JobPostController@apiSalaryBenchmark');
 
@@ -209,7 +209,7 @@ Router::post('/admin/job-posts/reject/{id}', 'JobPostController@reject');
 Router::post('/admin/job-posts/delete/{id}', 'JobPostController@adminDelete');
 
 // ==========================================
-// 4. JOB REQUESTS & SAVED (JobRequestController)
+// 4. JOB REQUESTS và SAVED (JobRequestController)
 // ==========================================
 Router::get('/seeker/applied-jobs', 'JobRequestController@getAppliedJobs');
 Router::get('/seeker/apply/{id}', 'JobRequestController@apply');
@@ -246,7 +246,7 @@ Router::post('/employer/meetings/update/{id}', 'MeetingController@updateStatus')
 Router::post('/employer/meetings/delete/{id}', 'MeetingController@delete');
 
 // ==========================================
-// 6. MESSAGES & CHAT MESSENGER (MessageController)
+// 6. MESSAGES và CHAT MESSENGER (MessageController)
 // ==========================================
 Router::get('/seeker/messages', 'MessageController@seekerMessages');
 Router::get('/employer/messages', 'MessageController@employerMessages');
@@ -258,7 +258,7 @@ Router::get('/api/messages/conversations', 'MessageController@getConversationsAj
 Router::post('/api/messages/send-ajax', 'MessageController@sendAjax');
 
 // ==========================================
-// 7. REVIEWS & CRITERIA (ReviewController)
+// 7. REVIEWS và CRITERIA (ReviewController)
 // ==========================================
 Router::get('/seeker/reviews', 'ReviewController@seekerReviews');
 Router::post('/seeker/reviews/create', 'ReviewController@createReview');
@@ -270,7 +270,7 @@ Router::post('/admin/reviews/delete/{id}', 'ReviewController@deleteReview');
 Router::get('/admin/review-criteria', 'ReviewController@reviewCriteria');
 
 // ==========================================
-// 8. HỢP ĐỒNG ĐIỆN TỬ, CHỮ KÝ SỐ & ỦY QUYỀN PHÁP LÝ
+// 8. HỢP ĐỒNG ĐIỆN TỬ, CHỮ KÝ SỐ và ỦY QUYỀN PHÁP LÝ
 // ==========================================
 Router::get('/admin/contracts', 'AuthController@adminContracts');
 Router::post('/admin/contracts/create', 'AuthController@createContract');
@@ -292,15 +292,15 @@ Router::post('/admin/settings/ca-update', 'AuthController@updateCaSettings');
 Router::post('/admin/settings/binding-update', 'AuthController@updateBindingSettings');
 Router::post('/admin/profile/update', 'AuthController@updateAdminProfile');
 
-// Employer settings & chữ ký số
+// Employer settings và chữ ký số
 Router::get('/employer/settings', 'AuthController@employerSettings');
 Router::post('/employer/digital-signature/register', 'AuthController@registerDigitalSignature');
 
-// Intermediary dashboard & Settings router::get('/intermediary/dashboard', 'AuthController@intermediaryDashboard');
+// Intermediary dashboard và Settings router::get('/intermediary/dashboard', 'AuthController@intermediaryDashboard');
 Router::get('/intermediary/settings', 'AuthController@intermediarySettings');
 Router::post('/intermediary/settings', 'AuthController@intermediarySettings');
 
-// Seeker settings & Cam kết điểm uy tín
+// Seeker settings và Cam kết điểm uy tín
 Router::get('/seeker/settings', 'AuthController@seekerSettings');
 Router::post('/seeker/agreement/sign', 'AuthController@signSeekerAgreement');
 

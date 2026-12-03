@@ -7,7 +7,7 @@
                 <span style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(13, 148, 136, 0.15); color: #0d9488;">
                     <?= icon('bell', '', 20) ?>
                 </span>
-                <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin: 0; letter-spacing: -0.02em;">Trung tâm thông báo & hoạt động</h1>
+                <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin: 0; letter-spacing: -0.02em;">Trung tâm thông báo và hoạt động</h1>
                 <span class="badge badge-primary" style="font-size: 0.8rem; padding: 4px 10px; border-radius: 9999px;">
                     <?= (count($pendingJobs) + count($pendingEmployers) + count($pendingAuthorizations) + count($systemMessages)) ?> mục mới
                 </span>
@@ -54,12 +54,12 @@
             <span style="color: #8b5cf6;"><?= icon('nav_job_post', '', 20) ?></span>
         </div>
         <div class="stat-value" style="font-size: 1.7rem; font-weight: 800; color: #6d28d9;"><?= count($pendingJobs) ?></div>
-        <div style="font-size: 0.8rem; color: var(--slate-400); margin-top: 0.2rem;">Cần kiểm duyệt nội dung & ca làm</div>
+        <div style="font-size: 0.8rem; color: var(--slate-400); margin-top: 0.2rem;">Cần kiểm duyệt nội dung và ca làm</div>
     </div>
 
     <div class="stat-card" style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 12px; padding: 1.15rem; border-left: 4px solid #0284c7;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-            <div class="stat-title" style="font-size: 0.84rem; font-weight: 700; color: var(--slate-500);">doanh nghiệp & GPKD</div>
+            <div class="stat-title" style="font-size: 0.84rem; font-weight: 700; color: var(--slate-500);">doanh nghiệp và GPKD</div>
             <span style="color: #0284c7;"><?= icon('nav_employer', '', 20) ?></span>
         </div>
         <div class="stat-value" style="font-size: 1.7rem; font-weight: 800; color: #0369a1;"><?= count($pendingEmployers) ?></div>
@@ -77,11 +77,11 @@
 
     <div class="stat-card" style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 12px; padding: 1.15rem; border-left: 4px solid #0d9488;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-            <div class="stat-title" style="font-size: 0.84rem; font-weight: 700; color: var(--slate-500);">Thông báo hệ thống & AI</div>
+            <div class="stat-title" style="font-size: 0.84rem; font-weight: 700; color: var(--slate-500);">Thông báo hệ thống và AI</div>
             <span style="color: #0d9488;"><?= icon('nav_broadcast', '', 20) ?></span>
         </div>
         <div class="stat-value" style="font-size: 1.7rem; font-weight: 800; color: #0f766e;"><?= count($systemMessages) ?></div>
-        <div style="font-size: 0.8rem; color: var(--slate-400); margin-top: 0.2rem;">Thông điệp & hoạt động toàn sàn</div>
+        <div style="font-size: 0.8rem; color: var(--slate-400); margin-top: 0.2rem;">Thông điệp và hoạt động toàn sàn</div>
     </div>
 </div>
 

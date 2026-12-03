@@ -1,6 +1,6 @@
 /**
  * HERO SLIDER JAVASCRIPT - Chuyển động mượt mà cho 4 slide trang chủ JobLink
- * Hỗ trợ: Auto-play (5s), Pause on hover, Next/Prev buttons, Dots, Touch swipe & Keyboard
+ * Hỗ trợ: Auto-play (5s), Pause on hover, Next/Prev buttons, Dots, Touch swipe và Keyboard
  */
 document.addEventListener('DOMContentLoaded', function () {
     const sliderContainer = document.querySelector('.hero-slider-section');

@@ -8,7 +8,7 @@ ob_start();
 ?>
 
 <!-- ================================================================= -->
-<!-- CỔNG THÔNG TIN CHUNG & LANDING PAGE NỀN TẢNG JOBLINK (DÀNH CHO KHÁCH) -->
+<!-- CỔNG THÔNG TIN CHUNG và LANDING PAGE NỀN TẢNG JOBLINK (DÀNH CHO KHÁCH) -->
 <!-- ================================================================= -->
 
 <!-- HERO BANNER SLIDER (4 SLIDES - 4 DẢI MÀU PHA XANH LAM NGỌC RIÊNG BIỆT HOẶC ẢNH TỪ UPLOADS/SLIDES) -->
@@ -126,7 +126,7 @@ ob_start();
             </div>
             <div>
                 <h4 style="margin: 0 0 0.25rem 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">Chữ ký số hợp chuẩn</h4>
-                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Xác thực chữ ký số & hợp đồng điện tử pháp lý.</p>
+                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Xác thực chữ ký số và hợp đồng điện tử pháp lý.</p>
             </div>
         </div>
 
@@ -136,7 +136,7 @@ ob_start();
             </div>
             <div>
                 <h4 style="margin: 0 0 0.25rem 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">Ủy quyền pháp lý</h4>
-                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Ràng buộc pháp lý giữa doanh nghiệp & người trung gian.</p>
+                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Ràng buộc pháp lý giữa doanh nghiệp và người trung gian.</p>
             </div>
         </div>
 
@@ -146,7 +146,7 @@ ob_start();
             </div>
             <div>
                 <h4 style="margin: 0 0 0.25rem 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">Điểm uy tín người lao động</h4>
-                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Hệ thống Trust score & cam kết trách nhiệm ca làm.</p>
+                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Hệ thống Trust score và cam kết trách nhiệm ca làm.</p>
             </div>
         </div>
 
@@ -156,14 +156,14 @@ ob_start();
             </div>
             <div>
                 <h4 style="margin: 0 0 0.25rem 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">Thông báo tự động</h4>
-                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Cập nhật lịch hẹn, tin nhắn & kết quả tuyển dụng.</p>
+                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Cập nhật lịch hẹn, tin nhắn và kết quả tuyển dụng.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- ========================================================================= -->
-<!-- TRUNG TÂM GỢI Ý 2 CHIỀU: DÀNH CHO NGƯỜI LAO ĐỘNG & NHÀ TUYỂN DỤNG         -->
+<!-- TRUNG TÂM GỢI Ý 2 CHIỀU: DÀNH CHO NGƯỜI LAO ĐỘNG và NHÀ TUYỂN DỤNG         -->
 <!-- (CHUYỂN RA TRANG CHỦ KẾT HỢP VỚI TRANG NGƯỜI NLD ĐỀ XUẤT)                 -->
 <!-- ========================================================================= -->
 <section class="container" style="margin-bottom: 3.5rem;">
@@ -592,7 +592,7 @@ ob_start();
                                 </a>
                             <?php else: ?>
                                 <a href="<?= url('/jobs/' . $job['job_post_id']) ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Tin: <?= htmlspecialchars($job['job_title']) ?>" style="font-weight: 800; padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;">
-                                    <span>Xem & ứng tuyển</span>
+                                    <span>Xem và ứng tuyển</span>
                                 </a>
                             <?php endif; ?>
                         </div>
@@ -626,14 +626,14 @@ ob_start();
                     1
                 </div>
                 <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">Xác thực chữ ký số</h3>
-                <p style="font-size: 0.84rem; color: #64748b; line-height: 1.5; margin: 0;">Đăng ký chữ ký số & ký hợp đồng điện tử với ban quản trị.</p>
+                <p style="font-size: 0.84rem; color: #64748b; line-height: 1.5; margin: 0;">Đăng ký chữ ký số và ký hợp đồng điện tử với ban quản trị.</p>
             </div>
 
             <div class="card" style="padding: 1.75rem; text-align: center; border-top: 4px solid #2563eb; border-radius: 12px; background: #ffffff;">
                 <div style="width: 48px; height: 48px; border-radius: 50%; background: #eff6ff; color: #2563eb; font-weight: 900; font-size: 1.25rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto; border: 2px solid #bfdbfe;">
                     2
                 </div>
-                <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">Đăng tin & ủy quyền</h3>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">Đăng tin và ủy quyền</h3>
                 <p style="font-size: 0.84rem; color: #64748b; line-height: 1.5; margin: 0;">Đăng tin tuyển dụng rõ ràng hoặc lập ủy quyền pháp lý.</p>
             </div>
 
@@ -704,7 +704,7 @@ ob_start();
         </div>
         <div>
             <div style="font-size: 2.4rem; font-weight: 900; color: #38bdf8; line-height: 1;">1,200+</div>
-            <div style="font-size: 0.9rem; color: #94a3b8; margin-top: 0.5rem; font-weight: 600;">Doanh nghiệp & Đại lý liên kết</div>
+            <div style="font-size: 0.9rem; color: #94a3b8; margin-top: 0.5rem; font-weight: 600;">Doanh nghiệp và Đại lý liên kết</div>
         </div>
         <div>
             <div style="font-size: 2.4rem; font-weight: 900; color: #fbbf24; line-height: 1;">100%</div>

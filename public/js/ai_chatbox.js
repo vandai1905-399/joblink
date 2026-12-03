@@ -405,7 +405,7 @@
         // Tải lại lịch sử hội thoại khi widget khởi chạy
         initHistory();
 
-        // 3. Event listeners & Auto-dismiss Timer
+        // 3. Event listeners và Auto-dismiss Timer
         const btnToggle = document.getElementById('ai-chat-btn-toggle');
         const badgeToggle = document.getElementById('ai-chat-badge-toggle');
         const chatHeader = windowDiv.querySelector('.ai-chat-header');
@@ -593,7 +593,7 @@
             sessionStorage.setItem('joby_bubble_dismissed', '1');
         }
 
-        // QUẢN LÝ VỊ TRÍ & KÉO THẢ LAUNCHER (DRAGGABLE VERTICAL LAUNCHER)
+        // QUẢN LÝ VỊ TRÍ và KÉO THẢ LAUNCHER (DRAGGABLE VERTICAL LAUNCHER)
         let isDragging = false;
         let dragStartY = 0;
         let initialTop = 0;
@@ -694,7 +694,7 @@
             if (isOpen) updateWindowPosition();
         });
 
-        // Xử lý kéo thả dọc trực tiếp bằng Avatar (Mouse & Touch)
+        // Xử lý kéo thả dọc trực tiếp bằng Avatar (Mouse và Touch)
         function onDragStart(clientY) {
             isDragging = true;
             hasMoved = false;
@@ -950,7 +950,7 @@
             }
         });
 
-        // Handle suggestion chips, Quick actions & Visual cards
+        // Handle suggestion chips, Quick actions và Visual cards
         windowDiv.addEventListener('click', function (e) {
             // 1. Xử lý click vào thẻ trực quan trong khung (Cả thẻ vuông .ai-grid-card và thẻ ngang .ai-list-card)
             const card = e.target.closest('.ai-grid-card, .ai-list-card');
@@ -1189,7 +1189,7 @@
         input.value = '';
         indicator.style.display = 'flex';
 
-        // 1. Khi người dùng gửi câu hỏi: Nếu câu hỏi dài thì cuộn vừa đủ hiện ra dòng cuối & indicator
+        // 1. Khi người dùng gửi câu hỏi: Nếu câu hỏi dài thì cuộn vừa đủ hiện ra dòng cuối và indicator
         setTimeout(() => {
             const targetUserScroll = (userDiv.offsetTop + userDiv.offsetHeight + indicator.offsetHeight + 16) - container.clientHeight;
             container.scrollTo({

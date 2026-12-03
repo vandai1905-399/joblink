@@ -5,7 +5,7 @@
  *
  * BẢO ĐẢM AN TOÀN TUYỆT ĐỐI:
  * 1. 100% READ-ONLY: Chặn triệt để mọi từ khóa INSERT, UPDATE, DELETE, DROP, ALTER, TRUNCATE, REPLACE, v.v.
- * 2. CHỐNG SQL INJECTION & STACKED QUERIES: Cấm ký tự ';' và các kỹ thuật xếp chồng lệnh.
+ * 2. CHỐNG SQL INJECTION và STACKED QUERIES: Cấm ký tự ';' và các kỹ thuật xếp chồng lệnh.
  * 3. PHÂN QUYỀN VAI TRÒ (RBAC):
  *    - ADMIN: Toàn bộ bảng nghiệp vụ (ẩn mật khẩu password_hash).
  *    - DOANH NGHIỆP: Giới hạn theo employer_id và dữ liệu công khai.
@@ -59,7 +59,7 @@ class AIDatabaseQueryService {
             ];
         }
 
-        // 2. NHÀ TUYỂN DỤNG & TRUNG GIAN -> Giới hạn theo doanh nghiệp & việc làm công khai
+        // 2. NHÀ TUYỂN DỤNG và TRUNG GIAN -> Giới hạn theo doanh nghiệp và việc làm công khai
         if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
             return [
                 'role' => $role,
@@ -73,7 +73,7 @@ class AIDatabaseQueryService {
             ];
         }
 
-        // 3. NGƯỜI LAO ĐỘNG (Job seeker) -> Giới hạn theo cá nhân & việc làm công khai
+        // 3. NGƯỜI LAO ĐỘNG (Job seeker) -> Giới hạn theo cá nhân và việc làm công khai
         if ($role === 'JOB_SEEKER') {
             return [
                 'role' => $role,
@@ -130,7 +130,7 @@ class AIDatabaseQueryService {
                 'cols' => 'meeting_id, request_id, meeting_date, start_time, end_time, location_or_meeting_link, meeting_format, meeting_status (scheduled/completed/cancelled)'
             ],
             'digital_signatures' => [
-                'desc' => 'Chứng thư & chữ ký số doanh nghiệp',
+                'desc' => 'Chứng thư và chữ ký số doanh nghiệp',
                 'cols' => 'id, employer_id, certificate_owner, tax_code, serial_number, issuer_ca, valid_from, valid_to, status (active/expired/revoked)'
             ],
             'reviews' => [
@@ -613,7 +613,7 @@ SQL:";
                     ORDER BY p.posted_at DESC LIMIT 6";
         }
 
-        // Pattern 13: Pha chế / Barista / Cafe / F&B
+        // Pattern 13: Pha chế / Barista / Cafe / F và B
         if (preg_match('/(pha chế|barista|phục vụ|cafe|cà phê|nhà hàng)/ui', $lowerMsg)) {
             return "SELECT p.job_post_id, p.job_title, p.salary_amount, p.employment_type, p.workplace_address, e.employer_name, e.digital_signature_status
                     FROM job_posts p
@@ -767,7 +767,7 @@ SQL:";
                 }
             }
         } elseif ($category === 'employers') {
-            $title = !empty($title) ? $title : 'doanh nghiệp Tiêu biểu <span class="highlight-teal">Đã xác thực & Ký số</span>';
+            $title = !empty($title) ? $title : 'doanh nghiệp Tiêu biểu <span class="highlight-teal">Đã xác thực và Ký số</span>';
             foreach ($data as $row) {
                 $empId = (int)($row['employer_id'] ?? 0);
                 $empName = htmlspecialchars($row['employer_name'] ?? 'Doanh nghiệp');
@@ -883,7 +883,7 @@ SQL:";
         } elseif ($category === 'meetings') {
             $title = !empty($title) ? $title : 'Lịch hẹn phỏng vấn <span class="highlight">Tuyển dụng</span>';
             $tag = 'LỊCH HẸN';
-            $loc = 'Google Meet & Trực tiếp';
+            $loc = 'Google Meet và Trực tiếp';
 
             foreach ($data as $row) {
                 $meetId = (int)($row['meeting_id'] ?? 0);
@@ -904,7 +904,7 @@ SQL:";
                     . "</div>";
             }
         } elseif ($category === 'candidates') {
-            $title = !empty($title) ? $title : 'hồ sơ Người lao động <span class="highlight">Uy tín & Tiêu biểu</span>';
+            $title = !empty($title) ? $title : 'hồ sơ Người lao động <span class="highlight">Uy tín và Tiêu biểu</span>';
             $tag = 'ỨNG VIÊN TIÊU BIỂU';
             $loc = 'JobLink Talent pool';
 

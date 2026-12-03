@@ -25,7 +25,7 @@ ob_start();
         <h1 class="workspace-page-title">
             Xin chào, <?= htmlspecialchars($seeker['full_name'] ?? 'Người lao động') ?>
         </h1>
-        <p class="workspace-page-subtitle">Hoạt động & gợi ý việc làm hôm nay</p>
+        <p class="workspace-page-subtitle">Hoạt động và gợi ý việc làm hôm nay</p>
     </div>
 </div>
 
@@ -63,7 +63,7 @@ ob_start();
     </div>
 
 <!-- ========================================================================= -->
-<!-- 2. KHỐI TRÚNG TUYỂN & HỒ sơ ỨNG TUYỂN GẦN ĐÂY (TỈ lệ 6:4 TRÊN CÙNG 1 DÒNG) -->
+<!-- 2. KHỐI TRÚNG TUYỂN và HỒ sơ ỨNG TUYỂN GẦN ĐÂY (TỈ lệ 6:4 TRÊN CÙNG 1 DÒNG) -->
 <!-- ========================================================================= -->
 <?php if (!empty($acceptedJobs)): ?>
     <div class="dashboard-mid-grid">
@@ -320,7 +320,7 @@ ob_start();
                     </span>
                 </div>
             </div>
-            <a href="<?= url('/seeker/meetings') ?>" class="workspace-nav-link" data-title="Lịch hẹn & phỏng vấn" style="color: #ffffff; font-size: 0.75rem; font-weight: 700; background: rgba(255,255,255,0.18); padding: 0.25rem 0.6rem; border-radius: 6px; text-decoration: none; border: 1px solid rgba(255,255,255,0.3); transition: background 0.15s ease;">
+            <a href="<?= url('/seeker/meetings') ?>" class="workspace-nav-link" data-title="Lịch hẹn và phỏng vấn" style="color: #ffffff; font-size: 0.75rem; font-weight: 700; background: rgba(255,255,255,0.18); padding: 0.25rem 0.6rem; border-radius: 6px; text-decoration: none; border: 1px solid rgba(255,255,255,0.3); transition: background 0.15s ease;">
                 Xem tất cả
             </a>
         </div>
@@ -334,7 +334,7 @@ ob_start();
                                 <?= ($m['meeting_format'] === 'online') ? (icon('globe', '', 11) . ' Trực tuyến') : (icon('map_pin', '', 11) . ' Trực tiếp') ?>
                             </span>
                             <h4 style="margin: 0; font-size: 0.95rem; font-weight: 800; color: #0f172a; line-height: 1.3;">
-                                <a href="<?= url('/seeker/meetings') ?>" class="workspace-nav-link" data-title="Lịch hẹn & phỏng vấn" style="color: #0f172a; text-decoration: none;">
+                                <a href="<?= url('/seeker/meetings') ?>" class="workspace-nav-link" data-title="Lịch hẹn và phỏng vấn" style="color: #0f172a; text-decoration: none;">
                                     <?= htmlspecialchars($m['job_title']) ?>
                                 </a>
                             </h4>
@@ -350,7 +350,7 @@ ob_start();
                             </span>
                         </div>
 
-                        <a href="<?= url('/seeker/meetings') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Lịch hẹn & phỏng vấn" style="font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 6px; height: auto;">
+                        <a href="<?= url('/seeker/meetings') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Lịch hẹn và phỏng vấn" style="font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 6px; height: auto;">
                             Chi tiết lịch hẹn
                         </a>
                     </div>
@@ -442,7 +442,7 @@ ob_start();
             <a href="<?= url('/seeker/profile') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Hồ sơ năng lực" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; background: #0d9488; border-color: #0d9488; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem; height: auto;">
                 <?= icon('sparkle', '', 12) ?> <span>Tối ưu hồ sơ</span>
             </a>
-            <a href="<?= url('/jobs') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Tìm việc & gợi ý AI" style="font-size: 0.75rem; padding: 0.25rem 0.6rem; font-weight: 700; height: auto;">
+            <a href="<?= url('/jobs') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Tìm việc và gợi ý AI" style="font-size: 0.75rem; padding: 0.25rem 0.6rem; font-weight: 700; height: auto;">
                 <span>Xem tất cả</span>
             </a>
         </div>
@@ -619,7 +619,7 @@ ob_start();
 
             <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.75rem 0.85rem;">
                 <strong style="color: #0f766e; font-size: 0.82rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.3rem;">
-                    ➔ 3. Kết luận độ tương thích & lời khuyên chuẩn bị:
+                    ➔ 3. Kết luận độ tương thích và lời khuyên chuẩn bị:
                 </strong>
                 <div id="seekerModalResultText" style="font-size: 0.78rem; color: #115e59; line-height: 1.45;"></div>
             </div>
@@ -709,14 +709,14 @@ function showAiScoreHoverCard(badgeEl, evt) {
         {
             key: 'location',
             icon: '📍',
-            name: 'Vị trí & Khoảng cách',
+            name: 'Vị trí và Khoảng cách',
             score: breakdown.location !== undefined ? breakdown.location : 95,
             detail: criteria.location ? criteria.location.actual : 'Rất gần khu vực của bạn'
         },
         {
             key: 'employment',
             icon: '💰',
-            name: 'Thu nhập & Hình thức',
+            name: 'Thu nhập và Hình thức',
             score: breakdown.employment !== undefined ? breakdown.employment : 90,
             detail: criteria.employment ? criteria.employment.required : 'Đúng nguyện vọng'
         },
@@ -730,7 +730,7 @@ function showAiScoreHoverCard(badgeEl, evt) {
         {
             key: 'traits',
             icon: '🌟',
-            name: 'Tác phong & Tiêu chuẩn',
+            name: 'Tác phong và Tiêu chuẩn',
             score: breakdown.traits !== undefined ? breakdown.traits : 85,
             detail: 'Đáp ứng tiêu chuẩn chung của NTD'
         }

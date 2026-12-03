@@ -2,7 +2,7 @@
 
 <div style="margin-bottom: 2rem;">
     <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
-        <?= icon('handshake', 'text-primary', 26) ?> hồ sơ Người trung gian & Hợp đồng pháp lý
+        <?= icon('handshake', 'text-primary', 26) ?> hồ sơ Người trung gian và Hợp đồng pháp lý
     </h1>
     <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
         Quản lý thông tin pháp nhân đại lý tuyển dụng và các văn bản ủy quyền hợp pháp từ Doanh nghiệp.

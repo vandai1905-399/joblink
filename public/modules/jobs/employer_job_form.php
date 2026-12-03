@@ -107,7 +107,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
         padding-bottom: 0.65rem;
     }
 
-    /* Full-time 7-Day & Perk checkbox styling */
+    /* Full-time 7-Day và Perk checkbox styling */
     .btn-ft-day {
         padding: 0.6rem 0.2rem;
         border-radius: 8px;
@@ -191,7 +191,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
         color: #64748b;
     }
 
-    /* Candidate requirements card & Pills */
+    /* Candidate requirements card và Pills */
     .req-trait-card {
         display: flex;
         align-items: flex-start;
@@ -389,7 +389,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
         border-color: #0f766e;
     }
 
-    /* Part-time & Temporary month calendar widget */
+    /* Part-time và Temporary month calendar widget */
     #joblink_calendar_widget {
         user-select: none;
     }
@@ -461,7 +461,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
 </style>
 
 <div style="width: 100%; max-width: 1350px; margin: 0 auto; padding-bottom: 2.5rem;">
-    <!-- Header trang & Nút hành động nhanh -->
+    <!-- Header trang và Nút hành động nhanh -->
     <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin-bottom: 0.25rem;">
@@ -480,13 +480,13 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
     <form action="<?= isset($job) ? url('/employer/jobs/update/' . $job['job_post_id']) : url('/employer/jobs/store') ?>" method="POST" id="jobPostForm">
         <div class="job-form-grid">
 
-            <!-- CỘT TRÁI: VỊ TRÍ, LƯƠNG, ĐỊA ĐIỂM, YÊU CẦU & ĐÃI NGỘ -->
+            <!-- CỘT TRÁI: VỊ TRÍ, LƯƠNG, ĐỊA ĐIỂM, YÊU CẦU và ĐÃI NGỘ -->
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
 
-                <!-- Khối 1: Chức danh, Hình thức & Mức lương -->
+                <!-- Khối 1: Chức danh, Hình thức và Mức lương -->
                 <div class="form-box-card">
                     <div class="form-box-title">
-                        <?= icon('briefcase', '', 16) ?> <span>thông tin Vị trí & Thu nhập</span>
+                        <?= icon('briefcase', '', 16) ?> <span>thông tin Vị trí và Thu nhập</span>
                     </div>
 
                     <div class="form-group">
@@ -518,7 +518,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                                 </span>
                             </div>
 
-                            <!-- Gợi ý mức lương thông minh & tinh gọn cho NTD - Đồng bộ nút solid, không nền trắng chữ màu -->
+                            <!-- Gợi ý mức lương thông minh và tinh gọn cho NTD - Đồng bộ nút solid, không nền trắng chữ màu -->
                             <div id="salary_quick_wrapper" style="margin-top: 0.4rem; display: flex; align-items: center; justify-content: flex-start; gap: 0.4rem; flex-wrap: wrap; min-height: 26px;">
                                 <span style="font-size: 0.75rem; color: #475569; font-weight: 700; display: inline-flex; align-items: center; gap: 0.2rem; flex-shrink: 0; white-space: nowrap;">
                                     <?= icon('sparkle', '', 12) ?> <span>Gợi ý lương:</span>
@@ -587,13 +587,13 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                     </div>
                 </div>
 
-                <!-- Khối 3: Tiêu chuẩn & Yêu cầu tuyển dụng -->
+                <!-- Khối 3: Tiêu chuẩn và Yêu cầu tuyển dụng -->
                 <div class="form-box-card">
                     <div class="form-box-title">
-                        <?= icon('user_check', '', 16) ?> <span>Tiêu chuẩn & Yêu cầu tuyển dụng</span>
+                        <?= icon('user_check', '', 16) ?> <span>Tiêu chuẩn và Yêu cầu tuyển dụng</span>
                     </div>
 
-                    <!-- Hàng 1: Độ tuổi & Giới tính -->
+                    <!-- Hàng 1: Độ tuổi và Giới tính -->
                     <div class="form-row" style="margin-bottom: 1rem;">
                         <!-- Độ tuổi -->
                         <div class="form-group" style="flex: 1.25; margin-bottom: 0;">
@@ -654,7 +654,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                         </div>
                     </div>
 
-                    <!-- Hàng 2: Kinh nghiệm & Trình độ học vấn -->
+                    <!-- Hàng 2: Kinh nghiệm và Trình độ học vấn -->
                     <div class="form-row" style="margin-bottom: 1rem;">
                         <div class="form-group" style="flex: 1; margin-bottom: 0;">
                             <label class="form-label" style="font-weight: 700; color: #0f172a;">Kinh nghiệm làm việc</label>
@@ -678,9 +678,9 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                         </div>
                     </div>
 
-                    <!-- Hàng 3: Tiêu chí & Kỹ năng bổ sung (Checkboxes) -->
+                    <!-- Hàng 3: Tiêu chí và Kỹ năng bổ sung (Checkboxes) -->
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label" style="font-weight: 700; margin-bottom: 0.45rem; color: #0f172a;">tiêu chí & Kỹ năng Bổ sung</label>
+                        <label class="form-label" style="font-weight: 700; margin-bottom: 0.45rem; color: #0f172a;">tiêu chí và Kỹ năng Bổ sung</label>
                         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.55rem;">
                             <?php
                             $presetTraits = [
@@ -708,19 +708,19 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                     </div>
                 </div>
 
-                <!-- Khối 4: Yêu cầu & Quyền lợi tuyển dụng -->
+                <!-- Khối 4: Yêu cầu và Quyền lợi tuyển dụng -->
                 <div class="form-box-card">
                     <div class="form-box-title">
-                        <?= icon('file_text', '', 16) ?> <span>Yêu cầu & Chế độ đãi ngộ</span>
+                        <?= icon('file_text', '', 16) ?> <span>Yêu cầu và Chế độ đãi ngộ</span>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Yêu cầu công việc & Kỹ năng *</label>
+                        <label class="form-label">Yêu cầu công việc và Kỹ năng *</label>
                         <textarea name="job_requirements" id="job_requirements_input" class="form-control" rows="4" required placeholder="Mô tả kỹ năng, số năm kinh nghiệm hoặc yêu cầu tác phong..."><?= htmlspecialchars($job['job_requirements'] ?? '') ?></textarea>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label">Quyền lợi & Yêu cầu bổ sung</label>
+                        <label class="form-label">Quyền lợi và Yêu cầu bổ sung</label>
                         <textarea name="additional_requirements" class="form-control" rows="3" placeholder="Ăn ca, phụ cấp, thưởng KPI, hỗ trợ chỗ ở..."><?= htmlspecialchars($job['additional_requirements'] ?? '') ?></textarea>
                     </div>
                 </div>
@@ -740,10 +740,10 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                         <label class="form-label" style="font-weight: 700; color: #0f172a;">Trọng tâm Ưu Tiên của doanh nghiệp Cho vị trí Này</label>
                         <select name="matching_priority" class="form-control" style="font-weight: 600;">
                             <option value="auto" <?= $currentPriorityFocus === 'auto' ? 'selected' : '' ?>>Tự động thông minh theo tính chất công việc (Khuyên dùng)</option>
-                            <option value="skills_first" <?= $currentPriorityFocus === 'skills_first' ? 'selected' : '' ?>>Ưu tiên Kỹ năng chuyên môn & Chức danh (Chuyên môn, kỹ thuật)</option>
+                            <option value="skills_first" <?= $currentPriorityFocus === 'skills_first' ? 'selected' : '' ?>>Ưu tiên Kỹ năng chuyên môn và Chức danh (Chuyên môn, kỹ thuật)</option>
                             <option value="experience_first" <?= $currentPriorityFocus === 'experience_first' ? 'selected' : '' ?>>Ưu tiên Kinh nghiệm thực tế (Quản lý, thợ lành nghề, trưởng ca)</option>
-                            <option value="location_shifts" <?= $currentPriorityFocus === 'location_shifts' ? 'selected' : '' ?>>Ưu tiên Gần nơi làm việc & Ca làm (Sản xuất, phục vụ, giao nhận, F&B)</option>
-                            <option value="attitude_traits" <?= $currentPriorityFocus === 'attitude_traits' ? 'selected' : '' ?>>Ưu tiên Tác phong & Tiêu chí bổ sung (Xe máy, giao tiếp, trung thực, xoay ca)</option>
+                            <option value="location_shifts" <?= $currentPriorityFocus === 'location_shifts' ? 'selected' : '' ?>>Ưu tiên Gần nơi làm việc và Ca làm (Sản xuất, phục vụ, giao nhận, F và B)</option>
+                            <option value="attitude_traits" <?= $currentPriorityFocus === 'attitude_traits' ? 'selected' : '' ?>>Ưu tiên Tác phong và Tiêu chí bổ sung (Xe máy, giao tiếp, trung thực, xoay ca)</option>
                             <option value="balanced" <?= $currentPriorityFocus === 'balanced' ? 'selected' : '' ?>>Đánh giá cân bằng tất cả các tiêu chí</option>
                         </select>
                     </div>
@@ -780,13 +780,13 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
 
             </div>
 
-            <!-- CỘT PHẢI: CA LÀM VIỆC, LỊCH TRÌNH & NÚT ĐĂNG TIN -->
+            <!-- CỘT PHẢI: CA LÀM VIỆC, LỊCH TRÌNH và NÚT ĐĂNG TIN -->
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
 
-                <!-- Khối 4: Ca làm việc & Quy mô tuyển dụng -->
+                <!-- Khối 4: Ca làm việc và Quy mô tuyển dụng -->
                 <div class="form-box-card">
                     <div class="form-box-title">
-                        <?= icon('clock', '', 16) ?> <span>ca làm Việc & Chỉ tiêu tuyển dụng</span>
+                        <?= icon('clock', '', 16) ?> <span>ca làm Việc và Chỉ tiêu tuyển dụng</span>
                     </div>
 
                     <!-- Ca làm việc -->
@@ -910,11 +910,11 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                     </div>
                 </div>
 
-                <!-- Khối 5: Lịch & Ngày làm việc trong tuần / tháng -->
+                <!-- Khối 5: Lịch và Ngày làm việc trong tuần / tháng -->
                 <div class="form-box-card">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.65rem;">
                         <div style="font-weight: 700; color: #0f172a; font-size: 0.98rem; display: flex; align-items: center; gap: 0.45rem;">
-                            <?= icon('calendar', '', 16) ?> <span>Lịch & Ngày làm việc *</span>
+                            <?= icon('calendar', '', 16) ?> <span>Lịch và Ngày làm việc *</span>
                         </div>
                         <span id="schedule_mode_badge" class="badge badge-primary" style="font-size: 0.75rem;">Toàn thời gian (1 tháng)</span>
                     </div>
@@ -925,7 +925,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
 
                     <input type="text" name="working_days" id="working_days_input" value="<?= htmlspecialchars($job['working_days'] ?? 'Thứ 2 - Thứ 7 (Nghỉ lễ theo quy định; Làm lễ tăng ca x3 lương)') ?>" class="form-control" required placeholder="VD: Thứ 2 - Thứ 7 (Nghỉ lễ; Làm lễ x3 lương)" style="background: #fff; font-weight: 600; color: #0f172a; margin-bottom: 0.75rem;">
 
-                    <!-- Khối cho toàn thời gian (Full-Time): 7 ô ngày + Checkbox nghỉ lễ & Ưu Đãi -->
+                    <!-- Khối cho toàn thời gian (Full-Time): 7 ô ngày + Checkbox nghỉ lễ và Ưu Đãi -->
                     <div id="fulltime_schedule_box" style="display: block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
                         <!-- 1. 7 ô tương ứng 7 ngày trong tuần -->
                         <div style="margin-bottom: 0.9rem;">
@@ -973,11 +973,11 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                             </div>
                         </div>
 
-                        <!-- 2. Các tích chọn ưu đãi & quyền lợi -->
+                        <!-- 2. Các tích chọn ưu đãi và quyền lợi -->
                         <div style="border-top: 1px dashed #cbd5e1; padding-top: 0.8rem;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.35rem;">
                                 <div style="font-size: 0.82rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 0.35rem;">
-                                    <?= icon('check', '', 13) ?> <span>2. Chế độ nghỉ lễ & Ưu đãi phúc lợi đi kèm:</span>
+                                    <?= icon('check', '', 13) ?> <span>2. Chế độ nghỉ lễ và Ưu đãi phúc lợi đi kèm:</span>
                                 </div>
                             </div>
 
@@ -1033,21 +1033,21 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                                     </div>
                                 </label>
                                 <label class="ft-perk-card" data-label="Phụ cấp xăng xe">
-                                    <input type="checkbox" class="ft-perk-cb" value="Phụ cấp xăng xe & đi lại">
+                                    <input type="checkbox" class="ft-perk-cb" value="Phụ cấp xăng xe và đi lại">
                                     <div style="flex: 1;">
                                         <div style="font-weight: 700; color: #0f172a; font-size: 0.8rem; display: flex; align-items: center;">
                                             <span class="ft-perk-icon"><?= icon('map_pin', '', 13) ?></span>
-                                            <span>Phụ cấp xăng xe & đi lại</span>
+                                            <span>Phụ cấp xăng xe và đi lại</span>
                                         </div>
                                         <div style="font-size: 0.7rem; color: #64748b; margin-top: 0.1rem;">Hỗ trợ chi phí đi lại hàng tháng</div>
                                     </div>
                                 </label>
                                 <label class="ft-perk-card" data-label="Thưởng tháng 13">
-                                    <input type="checkbox" class="ft-perk-cb" value="Thưởng lương tháng 13 & Lễ tết">
+                                    <input type="checkbox" class="ft-perk-cb" value="Thưởng lương tháng 13 và Lễ tết">
                                     <div style="flex: 1;">
                                         <div style="font-weight: 700; color: #0f172a; font-size: 0.8rem; display: flex; align-items: center;">
                                             <span class="ft-perk-icon"><?= icon('dollar', '', 13) ?></span>
-                                            <span>Thưởng tháng 13 & Lễ tết</span>
+                                            <span>Thưởng tháng 13 và Lễ tết</span>
                                         </div>
                                         <div style="font-size: 0.7rem; color: #64748b; margin-top: 0.1rem;">Lương tháng 13 và thưởng các đợt lễ lớn</div>
                                     </div>
@@ -1056,7 +1056,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
                         </div>
                     </div>
 
-                    <!-- Khối bộ chọn lịch tương tác cho bán thời gian & thời vụ (Part-Time / Temporary) -->
+                    <!-- Khối bộ chọn lịch tương tác cho bán thời gian và thời vụ (Part-Time / Temporary) -->
                     <div id="parttime_schedule_box" style="display: none; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.4rem;">
                             <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 0.35rem;">
@@ -1180,7 +1180,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
             <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
                 <button type="button" id="btn_cancel_modal_shift" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">Hủy bỏ</button>
                 <button type="button" id="btn_submit_modal_shift" class="btn btn-primary" style="padding: 0.45rem 1.15rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.35rem;">
-                    <?= icon('check_circle', '', 14) ?> <span>Lưu & Áp Dụng ngay</span>
+                    <?= icon('check_circle', '', 14) ?> <span>Lưu và Áp Dụng ngay</span>
                 </button>
             </div>
         </div>
@@ -1306,7 +1306,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     };
 
-    // --- ĐỊNH DẠNG SỐ HÀNG NGHÌN & GỢI Ý MỞ RỘNG SỐ 0 ---
+    // --- ĐỊNH DẠNG SỐ HÀNG NGHÌN và GỢI Ý MỞ RỘNG SỐ 0 ---
     function formatDots(numStr) {
         if (!numStr) return '';
         const clean = numStr.toString().replace(/\D/g, '');
@@ -1562,7 +1562,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // --- ĐỊA CHỈ LÀM VIỆC & GOOGLE MAPS ---
+    // --- ĐỊA CHỈ LÀM VIỆC và GOOGLE MAPS ---
     const workplaceMapUrlInput = document.getElementById('workplace_map_url_input');
     const customMapBox = document.getElementById('custom_map_url_box');
 
@@ -1613,7 +1613,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // --- CẤU HÌNH & CHỌN CA LÀM VIỆC (WORK SHIFTS) ---
+    // --- CẤU HÌNH và CHỌN CA LÀM VIỆC (WORK SHIFTS) ---
     function escapeHtml(str) {
         if (!str) return '';
         return String(str)
@@ -1835,7 +1835,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(res => res.json())
             .then(data => {
                 btnSubmitModalShift.disabled = false;
-                btnSubmitModalShift.innerHTML = '<?= icon('check_circle', '', 14) ?> <span>Lưu & Áp Dụng ngay</span>';
+                btnSubmitModalShift.innerHTML = '<?= icon('check_circle', '', 14) ?> <span>Lưu và Áp Dụng ngay</span>';
 
                 if (data && data.success) {
                     closeShiftModal();
@@ -1890,7 +1890,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(err => {
                 btnSubmitModalShift.disabled = false;
-                btnSubmitModalShift.innerHTML = '<?= icon('check_circle', '', 14) ?> <span>Lưu & Áp Dụng ngay</span>';
+                btnSubmitModalShift.innerHTML = '<?= icon('check_circle', '', 14) ?> <span>Lưu và Áp Dụng ngay</span>';
                 if (modalShiftError) {
                     modalShiftError.textContent = 'Lỗi kết nối máy chủ. Vui lòng thử lại!';
                     modalShiftError.style.display = 'block';
@@ -1899,7 +1899,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // --- LỊCH & NGÀY LÀM VIỆC: FULL-TIME & BỘ LỊCH THÁNG (PART-TIME / THỜI VỤ) ---
+    // --- LỊCH và NGÀY LÀM VIỆC: FULL-TIME và BỘ LỊCH THÁNG (PART-TIME / THỜI VỤ) ---
 
     // 1. XỬ LÝ LỊCH TOÀN THỜI GIAN (FULL-TIME)
     function syncFulltimeSchedule() {
@@ -2010,7 +2010,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Checkbox ưu đãi & chính sách nghỉ lễ
+    // Checkbox ưu đãi và chính sách nghỉ lễ
     document.querySelectorAll('.ft-perk-card').forEach(card => {
         const cb = card.querySelector('.ft-perk-cb');
         if (!cb) return;
@@ -2182,7 +2182,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Điều hướng Tháng lịch: Tháng trước (▲) & Tháng sau (▼)
+    // Điều hướng Tháng lịch: Tháng trước (▲) và Tháng sau (▼)
     if (btnCalPrev) {
         btnCalPrev.addEventListener('click', function(e) {
             e.preventDefault();
@@ -2401,7 +2401,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Kinh nghiệm & Học vấn -> Tự động cập nhật mức lương gợi ý
+    // Kinh nghiệm và Học vấn -> Tự động cập nhật mức lương gợi ý
     const expReqSelect = document.getElementById('experience_required_select');
     if (expReqSelect) {
         expReqSelect.addEventListener('change', () => {

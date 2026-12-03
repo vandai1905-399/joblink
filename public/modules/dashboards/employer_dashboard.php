@@ -63,7 +63,7 @@ ob_start();
         <h1 class="workspace-page-title">
             Tổng quan tuyển dụng – <?= htmlspecialchars($employer['employer_name'] ?? 'doanh nghiệp') ?>
         </h1>
-        <p class="workspace-page-subtitle">Quản lý tuyển dụng & hồ sơ người lao động hôm nay</p>
+        <p class="workspace-page-subtitle">Quản lý tuyển dụng và hồ sơ người lao động hôm nay</p>
     </div>
 </div>
 
@@ -325,7 +325,7 @@ ob_start();
                             </span>
                         </div>
 
-                        <!-- Kỹ năng & Uy tín -->
+                        <!-- Kỹ năng và Uy tín -->
                         <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
                             <span class="badge" style="background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; font-size: 0.72rem; padding: 0.15rem 0.4rem;">
                                 Uy tín: <?= $rec['trust_score'] ?? 80 ?>/100
@@ -512,7 +512,7 @@ ob_start();
                     <?php foreach (array_slice($applications, 0, 5) as $app): ?>
                         <tr>
                             <td>
-                                <a href="<?= url('/employer/candidates/' . $app['seeker_id'] . (!empty($app['job_post_id']) ? '?job_id=' . $app['job_post_id'] : ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : ''))) ?>" class="workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($app['seeker_name']) ?>" style="text-decoration: none; color: var(--primary); font-weight: 700;" title="Xem hồ sơ người lao động & % tương thích">
+                                <a href="<?= url('/employer/candidates/' . $app['seeker_id'] . (!empty($app['job_post_id']) ? '?job_id=' . $app['job_post_id'] : ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : ''))) ?>" class="workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($app['seeker_name']) ?>" style="text-decoration: none; color: var(--primary); font-weight: 700;" title="Xem hồ sơ người lao động và % tương thích">
                                     <?= htmlspecialchars($app['seeker_name']) ?>
                                 </a>
                             </td>
@@ -660,7 +660,7 @@ foreach (($jobs ?? []) as $jobItem) {
                         ?>
                             <div class="criteria-item-row <?= !$isCriteriaActive ? 'is-inactive' : '' ?>" id="criteria-row-<?= $item['criteria_id'] ?>" data-id="<?= $item['criteria_id'] ?>" data-key="<?= htmlspecialchars($criteriaKey) ?>" data-default-active="<?= !empty($item['is_active']) ? '1' : '0' ?>" style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.8rem; background: <?= $isCriteriaActive ? '#ffffff' : '#f8fafc' ?>; border: 1px solid <?= $isCriteriaActive ? '#cbd5e1' : '#e2e8f0' ?>; border-radius: 8px; transition: all 0.2s;">
 
-                                <!-- Ô Checkbox & Tên tiêu chí -->
+                                <!-- Ô Checkbox và Tên tiêu chí -->
                                 <label style="display: flex; align-items: flex-start; gap: 0.65rem; flex: 1; cursor: pointer; margin: 0;">
                                     <input type="checkbox" class="criteria-checkbox" data-id="<?= $item['criteria_id'] ?>" data-key="<?= htmlspecialchars($criteriaKey) ?>" <?= $isCriteriaActive ? 'checked' : '' ?> style="width: 17px; height: 17px; accent-color: #0d9488; margin-top: 2px; cursor: pointer;">
                                     <div style="flex: 1;">
@@ -682,7 +682,7 @@ foreach (($jobs ?? []) as $jobItem) {
                                     </div>
                                 </label>
 
-                                <!-- Nút hiển thị trạng thái lọc & Nút xoá tiêu chí -->
+                                <!-- Nút hiển thị trạng thái lọc và Nút xoá tiêu chí -->
                                 <div style="display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0;">
                                     <span class="criteria-badge-status badge" style="font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 5px; background: <?= $isCriteriaActive ? '#ecfdf5' : '#f1f5f9' ?>; color: <?= $isCriteriaActive ? '#065f46' : '#64748b' ?>; border: 1px solid <?= $isCriteriaActive ? '#a7f3d0' : '#e2e8f0' ?>;">
                                         <?= $isCriteriaActive ? '✓ Đang lọc' : '○ Bỏ lọc' ?>
@@ -1353,7 +1353,7 @@ function showScoreModalFromCard(el) {
 
             <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.75rem 0.85rem;">
                 <strong style="color: #0f766e; font-size: 0.85rem; display: block; line-height: 1.4; margin-bottom: 0.3rem;">
-                    3. Kết quả đánh giá & Khuyến nghị hành động
+                    3. Kết quả đánh giá và Khuyến nghị hành động
                 </strong>
                 <div id="modalResultText" style="font-size: 0.84rem; color: #115e59; line-height: 1.6;"></div>
             </div>

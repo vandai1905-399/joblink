@@ -1,5 +1,5 @@
 <?php
-// models/DigitalSignature.php - Quản lý chứng thư số & chữ ký số doanh nghiệp (100% CSDL)
+// models/DigitalSignature.php - Quản lý chứng thư số và chữ ký số doanh nghiệp (100% CSDL)
 
 require_once __DIR__ . '/../../../config/Database.php';
 

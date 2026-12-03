@@ -1,5 +1,5 @@
 <?php
-// modules/applications/JobRequestController.php - Quản lý job_requests & job_saved
+// modules/applications/JobRequestController.php - Quản lý job_requests và job_saved
 
 require_once __DIR__ . '/../../../helpers/functions.php';
 require_once __DIR__ . '/../../../config/Database.php';
@@ -13,7 +13,7 @@ require_once __DIR__ . '/JobRequest.php';
 class JobRequestController {
 
     /**
-     * Quản lý danh sách Người lao động đề xuất & Kho hồ sơ hẹn dịp sau (Talent pool)
+     * Quản lý danh sách Người lao động đề xuất và Kho hồ sơ hẹn dịp sau (Talent pool)
      */
     public function recommendedCandidates() {
         $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
@@ -91,7 +91,7 @@ class JobRequestController {
         require_once __DIR__ . '/../profiles/EmployerCriteria.php';
         $employerCriteriaList = EmployerCriteria::getByEmployer($employer['employer_id']);
 
-        $pageTitle = 'Quản lý NLĐ Đề xuất & Kho hồ sơ Tiềm năng - JobLink';
+        $pageTitle = 'Quản lý NLĐ Đề xuất và Kho hồ sơ Tiềm năng - JobLink';
         require_once __DIR__ . '/employer_recommended_candidates.php';
     }
 

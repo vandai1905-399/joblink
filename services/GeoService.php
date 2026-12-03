@@ -1,13 +1,13 @@
 <?php
 /**
  * services/GeoService.php
- * Hệ thống Định vị địa lý, Tính toán khoảng cách & Quét bán kính việc làm (JobLink Geo engine)
+ * Hệ thống Định vị địa lý, Tính toán khoảng cách và Quét bán kính việc làm (JobLink Geo engine)
  */
 
 class GeoService {
 
     /**
-     * Bảng ánh xạ tọa độ GPS chuẩn hóa của các địa danh, phường/xã, KCN tại Bình Dương & TP.HCM
+     * Bảng ánh xạ tọa độ GPS chuẩn hóa của các địa danh, phường/xã, KCN tại Bình Dương và TP.HCM
      */
     private static $locationCoordinates = [
         // ==========================================
@@ -73,7 +73,7 @@ class GeoService {
         'tân đông hiệp b'    => ['lat' => 10.9250, 'lng' => 106.7650, 'name' => 'KCN Tân đông hiệp B, Dĩ An'],
 
         // ==========================================
-        // 4. TP. HỒ CHÍ MINH & CÁC QUẬN LÂN CẬN
+        // 4. TP. HỒ CHÍ MINH và CÁC QUẬN LÂN CẬN
         // ==========================================
         'thành phố hồ chí minh' => ['lat' => 10.7769, 'lng' => 106.7009, 'name' => 'TP. Hồ Chí Minh'],
         'hồ chí minh'        => ['lat' => 10.7769, 'lng' => 106.7009, 'name' => 'TP. Hồ Chí Minh'],
@@ -219,15 +219,15 @@ class GeoService {
             ['name' => 'Huyện Bàu Bàng', 'lat' => 11.2727, 'lng' => 106.5936, 'group' => 'Đô thị Bình Dương'],
             ['name' => 'KCN VSIP 1 (Thuận An)', 'lat' => 10.9290, 'lng' => 106.7020, 'group' => 'Khu công nghiệp'],
             ['name' => 'KCN VSIP 2 (TP Mới / Tân Uyên)', 'lat' => 11.0667, 'lng' => 106.6833, 'group' => 'Khu công nghiệp'],
-            ['name' => 'KCN Sóng thần 1 & 2 (Dĩ An)', 'lat' => 10.9020, 'lng' => 106.7430, 'group' => 'Khu công nghiệp'],
+            ['name' => 'KCN Sóng thần 1 và 2 (Dĩ An)', 'lat' => 10.9020, 'lng' => 106.7430, 'group' => 'Khu công nghiệp'],
             ['name' => 'KCN Mỹ phước 1, 2, 3 (Bến Cát)', 'lat' => 11.1350, 'lng' => 106.6100, 'group' => 'Khu công nghiệp'],
             ['name' => 'KCN Đồng an (Thuận An)', 'lat' => 10.9050, 'lng' => 106.7150, 'group' => 'Khu công nghiệp'],
             ['name' => 'KCN Nam Tân Uyên', 'lat' => 11.0350, 'lng' => 106.7850, 'group' => 'Khu công nghiệp'],
             ['name' => 'KCN Đại đăng (Thủ Dầu Một)', 'lat' => 11.0150, 'lng' => 106.6950, 'group' => 'Khu công nghiệp'],
-            ['name' => 'TP. Hồ Chí Minh', 'lat' => 10.7769, 'lng' => 106.7009, 'group' => 'TP. Hồ Chí Minh & lân cận'],
-            ['name' => 'TP. Thủ Đức (TP.HCM)', 'lat' => 10.8494, 'lng' => 106.7537, 'group' => 'TP. Hồ Chí Minh & lân cận'],
-            ['name' => 'Quận 12 (TP.HCM)', 'lat' => 10.8671, 'lng' => 106.6413, 'group' => 'TP. Hồ Chí Minh & lân cận'],
-            ['name' => 'Huyện củ chi (TP.HCM)', 'lat' => 10.9733, 'lng' => 106.4936, 'group' => 'TP. Hồ Chí Minh & lân cận'],
+            ['name' => 'TP. Hồ Chí Minh', 'lat' => 10.7769, 'lng' => 106.7009, 'group' => 'TP. Hồ Chí Minh và lân cận'],
+            ['name' => 'TP. Thủ Đức (TP.HCM)', 'lat' => 10.8494, 'lng' => 106.7537, 'group' => 'TP. Hồ Chí Minh và lân cận'],
+            ['name' => 'Quận 12 (TP.HCM)', 'lat' => 10.8671, 'lng' => 106.6413, 'group' => 'TP. Hồ Chí Minh và lân cận'],
+            ['name' => 'Huyện củ chi (TP.HCM)', 'lat' => 10.9733, 'lng' => 106.4936, 'group' => 'TP. Hồ Chí Minh và lân cận'],
             ['name' => 'TP. Biên Hòa (Đồng Nai)', 'lat' => 10.9574, 'lng' => 106.8427, 'group' => 'Đồng Nai']
         ];
     }

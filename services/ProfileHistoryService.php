@@ -1,5 +1,5 @@
 <?php
-// services/ProfileHistoryService.php - Ghi nhận & truy xuất lịch sử thay đổi thông tin (Audit trail)
+// services/ProfileHistoryService.php - Ghi nhận và truy xuất lịch sử thay đổi thông tin (Audit trail)
 // Hỗ trợ cả Người lao động và Nhà tuyển dụng (tự cập nhật hoặc bị Admin cập nhật)
 
 require_once __DIR__ . '/../config/Database.php';
@@ -40,7 +40,7 @@ class ProfileHistoryService {
         'address' => 'Địa chỉ trụ sở chính',
         'avatar_url' => 'Logo công ty',
         'map_url' => 'Bản đồ vị trí (Google Maps)',
-        'branches' => 'Cơ sở & Chi nhánh',
+        'branches' => 'Cơ sở và Chi nhánh',
         'work_shifts' => 'Khung ca làm việc',
         'website_url' => 'Địa chỉ Website',
         'business_field' => 'Lĩnh vực kinh doanh',
@@ -369,7 +369,7 @@ class ProfileHistoryService {
     }
 
     /**
-     * Lấy danh sách toàn bộ lịch sử hệ thống (Dành cho Admin) có hỗ trợ phân trang & lọc
+     * Lấy danh sách toàn bộ lịch sử hệ thống (Dành cho Admin) có hỗ trợ phân trang và lọc
      */
     public static function getAllHistory($page = 1, $limit = 20, $filters = []) {
         $db = Database::getConnection();
@@ -473,8 +473,8 @@ class ProfileHistoryService {
                     <tr style='background: #f1f5f9; border-bottom: 2px solid #cbd5e1; color: #334155; text-align: left;'>
                         <th style='padding: 0.75rem 1rem; width: 140px;'>Thời gian</th>
                         <th style='padding: 0.75rem 1rem; width: 160px;'>Trường thay đổi</th>
-                        <th style='padding: 0.75rem 1rem;'>Nội dung Cũ</th>
-                        <th style='padding: 0.75rem 1rem;'>Nội dung Mới</th>
+                        <th style='padding: 0.75rem 1rem;'>Nội dung cũ</th>
+                        <th style='padding: 0.75rem 1rem;'>Nội dung mới</th>
                         <th style='padding: 0.75rem 1rem; width: 190px;'>Người thực hiện</th>
                     </tr>
                 </thead>

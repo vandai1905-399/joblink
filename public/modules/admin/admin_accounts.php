@@ -107,12 +107,12 @@ $sortVal = $sort ?? 'newest';
         Nhà tuyển dụng (<?= number_format($employerCount ?? 0) ?>)
     </a>
     <a href="<?= url('/admin/accounts?role=SUPER_ADMIN') ?>" class="btn btn-sm <?= in_array($roleVal, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']) ? 'btn-primary' : 'btn-outline' ?>" style="font-weight: 600; text-decoration: none; border-radius: 6px;">
-        Quản trị & CSKH (<?= number_format($adminStaffCount ?? 0) ?>)
+        Quản trị và CSKH (<?= number_format($adminStaffCount ?? 0) ?>)
     </a>
 </div>
 
 <!-- ========================================================================= -->
-<!-- 2. BỘ CÔNG CỤ TÌM KIẾM, LỌC & SẮP XẾP GỌN GÀNG                           -->
+<!-- 2. BỘ CÔNG CỤ TÌM KIẾM, LỌC và SẮP XẾP GỌN GÀNG                           -->
 <!-- ========================================================================= -->
 <div class="card" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;">
     <form id="filterForm" action="<?= url('/admin/accounts') ?>" method="GET">
@@ -198,7 +198,7 @@ $sortVal = $sort ?? 'newest';
                 <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
                     <th style="width: 80px;">Mã TK</th>
                     <th>Người dùng</th>
-                    <th>Email & SĐT</th>
+                    <th>Email và SĐT</th>
                     <th>vai trò</th>
                     <th>Trạng thái</th>
                     <th style="text-align: right; min-width: 120px;">Thao tác</th>
@@ -248,7 +248,7 @@ $sortVal = $sort ?? 'newest';
                                 </strong>
                             </td>
 
-                            <!-- CỘT 2: NGƯỜI DÙNG & USERNAME -->
+                            <!-- CỘT 2: NGƯỜI DÙNG và USERNAME -->
                             <td>
                                 <?php
                                     $userAvatar = getAvatarUrl($acc['avatar_url'] ?? '', $acc['role_code']);
@@ -297,7 +297,7 @@ $sortVal = $sort ?? 'newest';
                                 <?php endif; ?>
                             </td>
 
-                            <!-- CỘT 3: EMAIL & SĐT -->
+                            <!-- CỘT 3: EMAIL và SĐT -->
                             <td>
                                 <div style="font-size: 0.88rem; color: #334155; margin-bottom: 0.2rem;">
                                     <?= icon('mail', '', 13) ?> <a href="mailto:<?= htmlspecialchars($acc['email']) ?>" style="color: inherit; text-decoration: none;"><?= htmlspecialchars($acc['email']) ?></a>
@@ -309,7 +309,7 @@ $sortVal = $sort ?? 'newest';
                                 <?php endif; ?>
                             </td>
 
-                            <!-- CỘT 4: VAI TRÒ & QUYỀN -->
+                            <!-- CỘT 4: VAI TRÒ và QUYỀN -->
                             <td style="white-space: nowrap;">
                                 <span class="badge <?= $badgeClass ?>" style="font-size: 0.78rem; font-weight: 700; white-space: nowrap; display: inline-block;">
                                     <?= htmlspecialchars($roleName) ?>
@@ -339,8 +339,8 @@ $sortVal = $sort ?? 'newest';
                                         <span>Chi tiết</span>
                                     </button>
 
-                                    <!-- NÚT 1.5: SỬA THÔNG TIN & LƯU VẾT -->
-                                    <button type="button" class="btn-acc-action btn-acc-edit" onclick="openAdminEditProfile(<?= $acc['account_id'] ?>)" title="Chỉnh sửa thông tin tài khoản, hồ sơ & ghi nhận lịch sử">
+                                    <!-- NÚT 1.5: SỬA THÔNG TIN và LƯU VẾT -->
+                                    <button type="button" class="btn-acc-action btn-acc-edit" onclick="openAdminEditProfile(<?= $acc['account_id'] ?>)" title="Chỉnh sửa thông tin tài khoản, hồ sơ và ghi nhận lịch sử">
                                         <?= icon('edit', '', 14) ?>
                                         <span>Sửa</span>
                                     </button>
@@ -384,7 +384,7 @@ $sortVal = $sort ?? 'newest';
 </div>
 
 <!-- ========================================================================= -->
-<!-- 4. MODAL CHI TIẾT TÀI KHOẢN (POPUP AJAX & AUDIT TRAIL)                    -->
+<!-- 4. MODAL CHI TIẾT TÀI KHOẢN (POPUP AJAX và AUDIT TRAIL)                    -->
 <!-- ========================================================================= -->
 <div id="accountDetailModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 9999; backdrop-filter: blur(4px); justify-content: center; align-items: center; padding: 1rem;">
     <div class="card" style="max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); padding: 0;">
@@ -434,7 +434,7 @@ $sortVal = $sort ?? 'newest';
 </div>
 
 <!-- ========================================================================= -->
-<!-- 4.1 MODAL CHỈNH SỬA HỒ sơ NGƯỜI DÙNG (ADMIN UPDATE & AUDIT TRAIL)          -->
+<!-- 4.1 MODAL CHỈNH SỬA HỒ sơ NGƯỜI DÙNG (ADMIN UPDATE và AUDIT TRAIL)          -->
 <!-- ========================================================================= -->
 <div id="adminEditProfileModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 9999; backdrop-filter: blur(4px); justify-content: center; align-items: center; padding: 1rem;">
     <div class="card" style="max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); padding: 0;">
@@ -460,10 +460,10 @@ $sortVal = $sort ?? 'newest';
                 <input type="hidden" id="edit_account_id" name="account_id">
                 <input type="hidden" id="edit_role_code" name="role_code">
 
-                <!-- PHẦN 1: THÔNG TIN TÀI KHOẢN GỐC & AVATAR (Áp dụng tất cả vai trò) -->
+                <!-- PHẦN 1: THÔNG TIN TÀI KHOẢN GỐC và AVATAR (Áp dụng tất cả vai trò) -->
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.2rem; margin-bottom: 1.5rem;">
                     <div style="font-weight: 700; color: #0f172a; font-size: 0.95rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
-                        <?= icon('shield_check', 'text-primary', 18) ?> thông tin Tài khoản & Định danh
+                        <?= icon('shield_check', 'text-primary', 18) ?> thông tin Tài khoản và Định danh
                     </div>
 
                     <div style="display: flex; gap: 1.25rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap;">
@@ -644,7 +644,7 @@ $sortVal = $sort ?? 'newest';
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
                         <div>
                             <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Lĩnh vực kinh doanh</label>
-                            <input type="text" id="employer_business_field" name="business_field" class="form-control" placeholder="F&B, Bán lẻ, Công nghệ...">
+                            <input type="text" id="employer_business_field" name="business_field" class="form-control" placeholder="F và B, Bán lẻ, Công nghệ...">
                         </div>
                         <div>
                             <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Website</label>
@@ -711,7 +711,7 @@ $sortVal = $sort ?? 'newest';
                     </div>
                 </div>
 
-                <!-- PHẦN DÀNH CHO NHÂN VIÊN & QUẢN TRỊ VIÊN NỘI BỘ -->
+                <!-- PHẦN DÀNH CHO NHÂN VIÊN và QUẢN TRỊ VIÊN NỘI BỘ -->
                 <div id="editStaffFields" style="display: none;">
                     <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.85rem; color: #1e40af; font-weight: 600;">
                         <?= icon('shield_check', '', 15) ?> Đang cập nhật hồ sơ nhân viên / Quản trị viên nội bộ
@@ -746,7 +746,7 @@ $sortVal = $sort ?? 'newest';
             <div style="padding: 1rem 1.5rem; border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; justify-content: flex-end; gap: 0.75rem;">
                 <button type="button" class="btn btn-outline" onclick="closeAdminEditProfile()">Hủy bỏ</button>
                 <button type="submit" id="btnSaveAdminEdit" class="btn btn-primary" style="font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
-                    <?= icon('check', '', 15) ?> <span>Lưu thay đổi & Ghi log</span>
+                    <?= icon('check', '', 15) ?> <span>Lưu thay đổi và Ghi log</span>
                 </button>
             </div>
         </form>
@@ -754,7 +754,7 @@ $sortVal = $sort ?? 'newest';
 </div>
 
 <!-- ========================================================================= -->
-<!-- 5. MODAL Xác nhận xoá vĩnh viễn tài khoản (BẢO MẬT & NHẬP MẬT KHẨU ADMIN) -->
+<!-- 5. MODAL Xác nhận xoá vĩnh viễn tài khoản (BẢO MẬT và NHẬP MẬT KHẨU ADMIN) -->
 <!-- ========================================================================= -->
 <div id="deleteAccountModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 10000; backdrop-filter: blur(4px); justify-content: center; align-items: center; padding: 1rem;">
     <div class="card" style="max-width: 520px; width: 100%; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); padding: 0; border: 1px solid #fecdd3; overflow: hidden;">
@@ -1258,7 +1258,7 @@ async function submitAdminEditProfile(e) {
     const alertMsg = document.getElementById('editAlertMsg');
 
     saveBtn.disabled = true;
-    saveBtn.innerHTML = 'Đang lưu & ghi log...';
+    saveBtn.innerHTML = 'Đang lưu và ghi log...';
     if (alertMsg) alertMsg.style.display = 'none';
 
     try {
@@ -1293,7 +1293,7 @@ async function submitAdminEditProfile(e) {
                 alertMsg.innerText = data.message || 'Lỗi khi cập nhật hồ sơ!';
             }
             saveBtn.disabled = false;
-            saveBtn.innerHTML = '<span>Lưu thay đổi & Ghi log</span>';
+            saveBtn.innerHTML = '<span>Lưu thay đổi và Ghi log</span>';
         }
     } catch (err) {
         if (alertMsg) {
@@ -1302,7 +1302,7 @@ async function submitAdminEditProfile(e) {
             alertMsg.innerText = 'Lỗi kết nối tới máy chủ, vui lòng thử lại!';
         }
         saveBtn.disabled = false;
-        saveBtn.innerHTML = '<span>Lưu thay đổi & Ghi log</span>';
+        saveBtn.innerHTML = '<span>Lưu thay đổi và Ghi log</span>';
     }
 }
 

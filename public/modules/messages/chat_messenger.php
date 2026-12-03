@@ -86,20 +86,22 @@ if (!function_exists('formatSmartTimeDivider')) {
             <h2 class="sidebar-heading-title" aria-label="Danh sách tin nhắn"></h2>
             <div class="sidebar-top-actions">
                 <?php if (in_array($currentRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])): ?>
-                    <button type="button" class="sidebar-circle-btn" onclick="openBroadcastModal()" title="Phát thông báo hệ thống">
+                    <button type="button" class="sidebar-action-btn sidebar-broadcast-btn" onclick="openBroadcastModal()" title="Phát thông báo chung">
                         <?= icon('posts', '', 16) ?>
+                        <span>Thông báo chung</span>
                     </button>
                 <?php endif; ?>
-                <button type="button" class="sidebar-circle-btn" id="sidebarComposeBtn" title="Tin nhắn mới" onclick="focusSearchOrNew()">
+                <button type="button" class="sidebar-action-btn sidebar-compose-btn" id="sidebarComposeBtn" title="Tạo tin nhắn mới" onclick="openComposeModal()">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                     </svg>
+                    <span>Tin nhắn mới</span>
                 </button>
             </div>
         </div>
 
-        <!-- Search & Filter messenger pill -->
+        <!-- Search và Filter messenger pill -->
         <div class="sidebar-search-box">
             <div class="search-input-wrapper">
                 <span class="search-icon">
@@ -373,14 +375,14 @@ if (!function_exists('formatSmartTimeDivider')) {
                         </div>
                     </div>
 
-                    <!-- QUICK ACTIONS & MESSENGER ICONS -->
+                    <!-- QUICK ACTIONS và MESSENGER ICONS -->
                     <div class="chat-header-actions">
                         <?php if ($isPartnerSeeker && !empty($activePartner['seeker_id'])): ?>
                             <a href="<?= url('/employer/candidates/' . $activePartner['seeker_id']) ?>" class="btn-chat-tool" title="Xem chi tiết hồ sơ người lao động" target="_blank">
                                 <?= icon('user', '', 14) ?> <span>Hồ sơ</span>
                             </a>
                             <?php if (in_array($currentRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])): ?>
-                                <button type="button" class="btn-chat-tool btn-accept-tool" id="btnOpenChatAcceptModal" title="Duyệt nhận việc & gửi cẩm nang ngày đầu" style="background: #059669; color: #ffffff; border-color: #059669; font-weight: 700;">
+                                <button type="button" class="btn-chat-tool btn-accept-tool" id="btnOpenChatAcceptModal" title="Duyệt nhận việc và gửi cẩm nang ngày đầu" style="background: #059669; color: #ffffff; border-color: #059669; font-weight: 700;">
                                     <?= icon('check_circle', '', 14) ?> <span>Duyệt nhận việc</span>
                                 </button>
                                 <button type="button" class="btn-chat-tool btn-schedule-tool" id="btnOpenMeetingModal" title="Lên lịch phỏng vấn và gửi cẩm nang cho người lao động" style="background: #0d9488; color: #ffffff; border-color: #0d9488; font-weight: 700;">
@@ -630,7 +632,7 @@ if (!function_exists('formatSmartTimeDivider')) {
     </div>
 </div>
 
-<!-- ==================== CÁC CONTEXT MENU & MODAL BỔ TRỢ ==================== -->
+<!-- ==================== CÁC CONTEXT MENU và MODAL BỔ TRỢ ==================== -->
 <!-- 1. CONTEXT MENU CHO TIN NHẮN (TRẢ LỜI, SAO CHÉP, CHUYỂN TIẾP, XOÁ, THU HỒI) -->
 <div class="chat-context-menu" id="messageContextMenu" style="display:none;">
     <button type="button" class="ctx-item" data-action="reply" onclick="execMsgCtxAction('reply')">
@@ -692,6 +694,66 @@ if (!function_exists('formatSmartTimeDivider')) {
             <div class="forward-contact-list" id="forwardContactList">
                 <!-- Danh sách người nhận được sinh động bởi JS -->
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TIN NHẮN MỚI -->
+<div id="composeModal" class="chat-modal-overlay" style="display:none;">
+    <div class="chat-modal-box compose-modal-box">
+        <div class="chat-modal-header">
+            <h3 style="display: flex; align-items: center; gap: 0.4rem;">
+                <?= icon('messages', '', 16) ?> Tin nhắn mới
+            </h3>
+            <button type="button" class="modal-close-btn" onclick="closeComposeModal()">&times;</button>
+        </div>
+        <div class="chat-modal-body compose-modal-body">
+            <div class="compose-search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="composeSearchInput" autocomplete="off" placeholder="Tìm theo tên, số điện thoại, email hoặc tên tài khoản">
+            </div>
+            <div class="compose-role-tabs" id="composeRoleTabs">
+                <button type="button" class="compose-role-tab active" data-role="all">Tất cả</button>
+                <button type="button" class="compose-role-tab" data-role="seeker">Người lao động</button>
+                <button type="button" class="compose-role-tab" data-role="employer">Nhà tuyển dụng</button>
+                <button type="button" class="compose-role-tab" data-role="joblink">JobLink</button>
+            </div>
+            <div class="compose-contact-list" id="composeContactList">
+                <?php foreach ($accounts ?? [] as $acc): ?>
+                    <?php
+                        $accountId = (int)($acc['account_id'] ?? 0);
+                        $roleCode = $acc['role_code'] ?? '';
+                        if ($accountId <= 0 || $accountId === (int)$myId) continue;
+                        if (in_array($roleCode, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true) && $currentRole === 'JOB_SEEKER') continue;
+                        $roleGroup = in_array($roleCode, ['JOB_SEEKER'], true) ? 'seeker'
+                            : (in_array($roleCode, ['EMPLOYER_ADMIN', 'INTERMEDIARY'], true) ? 'employer'
+                            : (in_array($roleCode, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true) ? 'joblink' : 'all'));
+                        $displayName = trim($acc['display_name'] ?? $acc['username'] ?? 'Người dùng');
+                        $phone = trim($acc['phone_number'] ?? '');
+                        $email = trim($acc['email'] ?? '');
+                        $avatar = $acc['avatar_url'] ?? '';
+                    ?>
+                    <button type="button"
+                            class="compose-contact-item"
+                            data-role="<?= htmlspecialchars($roleGroup) ?>"
+                            data-search="<?= htmlspecialchars(strtolower($displayName . ' ' . $phone . ' ' . $email . ' ' . ($acc['username'] ?? '')), ENT_QUOTES, 'UTF-8') ?>"
+                            onclick="openPartnerChat(<?= $accountId ?>)">
+                        <img src="<?= htmlspecialchars(getAvatarUrl($avatar, $roleCode)) ?>" alt="" class="compose-contact-avatar" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', $roleCode) ?>';">
+                        <span class="compose-contact-info">
+                            <strong><?= htmlspecialchars($displayName) ?></strong>
+                            <small>
+                                <?= htmlspecialchars($acc['role_name'] ?? $acc['role_code'] ?? 'Người dùng') ?>
+                                <?= $phone !== '' ? ' - ' . htmlspecialchars($phone) : '' ?>
+                            </small>
+                        </span>
+                        <span class="compose-contact-arrow">›</span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+            <div id="composeEmptyState" class="compose-empty-state" style="display:none;">Không tìm thấy người dùng phù hợp</div>
         </div>
     </div>
 </div>
@@ -771,9 +833,9 @@ if (!function_exists('formatSmartTimeDivider')) {
                     <?= icon('calendar', '', 20) ?>
                 </div>
                 <div>
-                    <h3 style="margin: 0; font-size: 1.08rem; font-weight: 800; color: #0f172a;">Thiết lập Lịch phỏng vấn & Gửi lời mời</h3>
+                    <h3 style="margin: 0; font-size: 1.08rem; font-weight: 800; color: #0f172a;">Thiết lập Lịch phỏng vấn và Gửi lời mời</h3>
                     <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: #64748b;">
-                        Người lao động: <strong style="color: #0d9488;"><?= $actName ?></strong> · Thông tin sẽ gửi qua chat & email
+                        Người lao động: <strong style="color: #0d9488;"><?= $actName ?></strong> · Thông tin sẽ gửi qua chat và email
                     </p>
                 </div>
             </div>
@@ -852,12 +914,12 @@ if (!function_exists('formatSmartTimeDivider')) {
             <!-- 4. KHOẢNG NGÀY PHỎNG VẤN CỦA ĐỢT -->
             <div>
                 <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">
-                    Khoảng ngày phỏng vấn dự kiến (Để người lao động chuẩn bị thời gian & xin dời nếu bận):
+                    Khoảng ngày phỏng vấn dự kiến (Để người lao động chuẩn bị thời gian và xin dời nếu bận):
                 </label>
                 <input type="text" name="interview_range" id="chatInterviewRange" class="form-control" placeholder="Ví dụ: Từ ngày <?= date('d/m/Y', strtotime('+1 day')) ?> đến <?= date('d/m/Y', strtotime('+4 days')) ?> (Trong giờ hành chính)" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.88rem;">
             </div>
 
-            <!-- 5. HÌNH THỨC & ĐỊA ĐIỂM -->
+            <!-- 5. HÌNH THỨC và ĐỊA ĐIỂM -->
             <div style="display: grid; grid-template-columns: 140px 1fr; gap: 0.75rem;">
                 <div>
                     <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Hình thức: *</label>
@@ -893,13 +955,13 @@ if (!function_exists('formatSmartTimeDivider')) {
                 <button type="button" class="btn btn-outline btn-sm" id="cancelMeetingModalBtn">Hủy bỏ</button>
                 <button type="submit" class="btn btn-primary btn-sm" id="submitMeetingModalBtn" style="font-weight: 700; padding: 0.5rem 1.25rem; display: inline-flex; align-items: center; gap: 0.35rem; background: #0d9488; border-color: #0d9488;">
                     <?= icon('calendar', '', 15) ?>
-                    <span>Xác nhận & Gửi thư mời (Chat + Email)</span>
+                    <span>Xác nhận và Gửi thư mời (Chat + Email)</span>
                 </button>
             </div>
         </form>
     </div>
 </div>
-<!-- ==================== MODAL DUYỆT NHẬN VIỆC & THIẾT LẬP ONBOARDING TRỰC TIẾP TỪ CHAT ==================== -->
+<!-- ==================== MODAL DUYỆT NHẬN VIỆC và THIẾT LẬP ONBOARDING TRỰC TIẾP TỪ CHAT ==================== -->
 <div id="chatAcceptOnboardingModal" class="chat-modal-overlay" style="display: none;">
     <div class="chat-modal-box" style="width: 640px; max-width: 95vw; max-height: 92vh; display: flex; flex-direction: column;">
         <div class="chat-modal-header" style="background: #f0fdf4; border-bottom: 1px solid #bbf7d0; padding: 1rem 1.25rem;">
@@ -908,9 +970,9 @@ if (!function_exists('formatSmartTimeDivider')) {
                     <?= icon('check_circle', '', 20) ?>
                 </div>
                 <div>
-                    <h3 style="margin: 0; font-size: 1.08rem; font-weight: 800; color: #0f172a;">Duyệt nhận việc & Cẩm nang ngày đầu đi làm</h3>
+                    <h3 style="margin: 0; font-size: 1.08rem; font-weight: 800; color: #0f172a;">Duyệt nhận việc và Cẩm nang ngày đầu đi làm</h3>
                     <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: #64748b;">
-                        Người lao động: <strong style="color: #059669;"><?= $actName ?></strong> · Thông báo trúng tuyển & hướng dẫn gửi qua Chat
+                        Người lao động: <strong style="color: #059669;"><?= $actName ?></strong> · Thông báo trúng tuyển và hướng dẫn gửi qua Chat
                     </p>
                 </div>
             </div>
@@ -973,7 +1035,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                 </div>
             </div>
 
-            <!-- 3. ĐỊA ĐIỂM & NGƯỜI ĐÓN TIẾP -->
+            <!-- 3. ĐỊA ĐIỂM và NGƯỜI ĐÓN TIẾP -->
             <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 0.75rem;">
                 <div>
                     <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Địa điểm làm việc: *</label>
@@ -981,7 +1043,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                 </div>
                 <div>
                     <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Người đón tiếp / Quản lý: *</label>
-                    <input type="text" name="contact_person" id="chatAcceptContactPerson" class="form-control" required value="Phòng nhân sự / Quản lý trực tiếp" placeholder="Họ tên & SĐT liên hệ..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.88rem;">
+                    <input type="text" name="contact_person" id="chatAcceptContactPerson" class="form-control" required value="Phòng nhân sự / Quản lý trực tiếp" placeholder="Họ tên và SĐT liên hệ..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.88rem;">
                 </div>
             </div>
 
@@ -1018,10 +1080,10 @@ if (!function_exists('formatSmartTimeDivider')) {
                 </div>
             </div>
 
-            <!-- 5. LỜI CHÚC & DẶN DÒ -->
+            <!-- 5. LỜI CHÚC và DẶN DÒ -->
             <div>
                 <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">
-                    Lời nhắn & Hướng dẫn dặn dò thêm:
+                    Lời nhắn và Hướng dẫn dặn dò thêm:
                 </label>
                 <textarea name="notes" id="chatAcceptNotes" rows="2" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85rem;">Chúc mừng bạn đã trúng tuyển! Hãy đến đúng giờ và liên hệ người đón tiếp tại sảnh lễ tân khi đến công ty nhé.</textarea>
             </div>
@@ -1031,7 +1093,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                 <button type="button" class="btn btn-outline btn-sm" id="cancelChatAcceptModalBtn">Hủy bỏ</button>
                 <button type="submit" class="btn btn-primary btn-sm" id="submitChatAcceptModalBtn" style="font-weight: 700; padding: 0.5rem 1.25rem; display: inline-flex; align-items: center; gap: 0.35rem; background: #059669; border-color: #059669;">
                     <?= icon('check_circle', '', 15) ?>
-                    <span>Xác nhận nhận việc & Gửi thông báo</span>
+                    <span>Xác nhận nhận việc và Gửi thông báo</span>
                 </button>
             </div>
         </form>

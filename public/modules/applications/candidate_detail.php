@@ -81,7 +81,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
         $scoreBorder = $score >= 85 ? '#a7f3d0' : ($score >= 70 ? '#bae6fd' : ($score >= 50 ? '#fde68a' : '#fecaca'));
     ?>
     <!-- ========================================================================= -->
-    <!-- KHỐI 0: ĐỐI CHIẾU ĐỘ TƯƠNG THÍCH THỰC TẾ & % PHÙ HỢP CÔNG VIỆC CỦA NTD    -->
+    <!-- KHỐI 0: ĐỐI CHIẾU ĐỘ TƯƠNG THÍCH THỰC TẾ và % PHÙ HỢP CÔNG VIỆC CỦA NTD    -->
     <!-- ========================================================================= -->
     <div class="card" style="border-top: 4px solid <?= $scoreColor ?>; background: #ffffff; box-shadow: 0 4px 18px rgba(0,0,0,0.06); border-radius: 12px; padding: 1.5rem;">
 
@@ -90,7 +90,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
             <div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
                     <span class="badge" style="background: <?= $scoreBg ?>; color: <?= $scoreColor ?>; border: 1px solid <?= $scoreBorder ?>; font-weight: 800; font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
-                        <?= icon('sparkle', '', 14) ?> AI Job fit & Đối chiếu thực tế
+                        <?= icon('sparkle', '', 14) ?> AI Job fit và Đối chiếu thực tế
                     </span>
                     <span style="font-size: 0.82rem; color: #64748b;">(Dữ liệu thực tế hệ thống)</span>
                 </div>
@@ -282,7 +282,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
             </div>
         </div>
 
-        <!-- BẢNG ĐỐI CHIẾU SO SÁNH ĐỘ TƯƠNG THÍCH THỰC TẾ GIỮA NLĐ & CÔNG VIỆC CỦA NTD -->
+        <!-- BẢNG ĐỐI CHIẾU SO SÁNH ĐỘ TƯƠNG THÍCH THỰC TẾ GIỮA NLĐ và CÔNG VIỆC CỦA NTD -->
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                 <h3 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
@@ -361,10 +361,10 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                             </td>
                         </tr>
 
-                        <!-- 4. Mức lương & Thu nhập -->
+                        <!-- 4. Mức lương và Thu nhập -->
                         <?php $empCritData = $empCriteria['employment'] ?? null; ?>
                         <tr>
-                            <td><strong>4. Mức lương & Thu nhập</strong></td>
+                            <td><strong>4. Mức lương và Thu nhập</strong></td>
                             <td style="font-weight: 700; color: #059669;">
                                 <?= formatSalary($selectedJob['salary_amount'] ?? 0, $selectedJob['employment_type'] ?? 'full_time') ?>
                             </td>
@@ -380,7 +380,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                             </td>
                         </tr>
 
-                        <!-- 5. Nơi làm việc & Khoảng cách -->
+                        <!-- 5. Nơi làm việc và Khoảng cách -->
                         <?php $locCrit = $empCriteria['location'] ?? null; ?>
                         <tr>
                             <td><strong>5. Địa điểm làm việc</strong></td>
@@ -450,10 +450,10 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                             </td>
                         </tr>
 
-                        <!-- 10. Tác phong & Điểm uy tín -->
+                        <!-- 10. Tác phong và Điểm uy tín -->
                         <?php $traitCrit = $empCriteria['traits'] ?? null; ?>
                         <tr>
-                            <td><strong>10. Tác phong & Điểm uy tín</strong></td>
+                            <td><strong>10. Tác phong và Điểm uy tín</strong></td>
                             <td><?= htmlspecialchars($traitCrit['required'] ?? 'Tiêu chuẩn sàn JobLink') ?></td>
                             <td>
                                 <div>Điểm uy tín: <strong style="color: #059669;"><?= $candidate['trust_score'] ?? 95 ?>/100</strong></div>
@@ -523,7 +523,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                 <!-- 3. Địa điểm -->
                 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">3. Địa điểm làm việc & Khoảng cách (Trọng số 15%)</span>
+                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">3. Địa điểm làm việc và Khoảng cách (Trọng số 15%)</span>
                         <strong style="color: #0d9488; font-size: 0.92rem;"><?= $breakdown['location'] ?? 80 ?> / 100 điểm</strong>
                     </div>
                     <div style="font-size: 0.78rem; color: #64748b;">
@@ -534,7 +534,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                 <!-- 4. Lương -->
                 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">4. Mức lương & Hình thức làm việc (Trọng số 15%)</span>
+                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">4. Mức lương và Hình thức làm việc (Trọng số 15%)</span>
                         <strong style="color: #0d9488; font-size: 0.92rem;"><?= $breakdown['employment'] ?? 80 ?> / 100 điểm</strong>
                     </div>
                     <div style="font-size: 0.78rem; color: #64748b;">
@@ -545,7 +545,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                 <!-- 5. Học vấn -->
                 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">5. Trình độ học vấn & Bằng cấp (Trọng số 10%)</span>
+                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">5. Trình độ học vấn và Bằng cấp (Trọng số 10%)</span>
                         <strong style="color: #0d9488; font-size: 0.92rem;"><?= $breakdown['education'] ?? 80 ?> / 100 điểm</strong>
                     </div>
                     <div style="font-size: 0.78rem; color: #64748b;">
@@ -553,10 +553,10 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                     </div>
                 </div>
 
-                <!-- 6. Tác phong & Tiêu chuẩn khác -->
+                <!-- 6. Tác phong và Tiêu chuẩn khác -->
                 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">6. Tác phong lao động & Điểm uy tín (Trọng số 10%)</span>
+                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">6. Tác phong lao động và Điểm uy tín (Trọng số 10%)</span>
                         <strong style="color: #0d9488; font-size: 0.92rem;"><?= $breakdown['traits'] ?? 85 ?> / 100 điểm</strong>
                     </div>
                     <div style="font-size: 0.78rem; color: #64748b;">
@@ -564,10 +564,10 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                     </div>
                 </div>
 
-                <!-- 7. Độ tuổi & Giới tính -->
+                <!-- 7. Độ tuổi và Giới tính -->
                 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">7. Độ tuổi & Giới tính (Trọng số 5%)</span>
+                        <span style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">7. Độ tuổi và Giới tính (Trọng số 5%)</span>
                         <strong style="color: #0d9488; font-size: 0.92rem;">100 / 100 điểm</strong>
                     </div>
                     <div style="font-size: 0.78rem; color: #64748b;">
@@ -640,13 +640,13 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
     <?php endif; ?>
 
     <!-- ========================================================================= -->
-    <!-- PHẦN 1: TÊN TUỔI, THÔNG TIN LIÊN LẠC, ĐỊA CHỈ & THÔNG TIN CƠ BẢN          -->
+    <!-- PHẦN 1: TÊN TUỔI, THÔNG TIN LIÊN LẠC, ĐỊA CHỈ và THÔNG TIN CƠ BẢN          -->
     <!-- ========================================================================= -->
     <div class="card" style="border-left: 4px solid var(--primary); background: #ffffff; box-shadow: 0 4px 14px rgba(0,0,0,0.04); border-radius: 12px; padding: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
             <h2 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                 <span style="background: #e0f2fe; color: #0284c7; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">1</span>
-                <span>thông tin Cá nhân & Liên lạc</span>
+                <span>thông tin Cá nhân và Liên lạc</span>
             </h2>
             <span class="badge badge-primary">Mã NLĐ: <?= formatId('seeker', $candidate['seeker_id']) ?></span>
         </div>
@@ -738,7 +738,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
             <h2 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                 <span style="background: #e0f2fe; color: #0284c7; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">2</span>
-                <span>Kỹ năng Chuyên môn & Minh chứng kèm theo</span>
+                <span>Kỹ năng Chuyên môn và Minh chứng kèm theo</span>
             </h2>
             <span style="font-size: 0.82rem; color: #64748b;">Kinh nghiệm: <strong><?= intval($candidate['experience_years'] ?? 0) ?> năm</strong></span>
         </div>
@@ -746,7 +746,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
         <!-- 2.1 DANH SÁCH THẺ KỸ NĂNG -->
         <div style="margin-bottom: 1.25rem;">
             <h4 style="font-size: 0.9rem; font-weight: 700; color: #334155; margin: 0 0 0.5rem 0;">
-                Kỹ năng chuyên môn & tác phong:
+                Kỹ năng chuyên môn và tác phong:
             </h4>
             <?php
                 $skillsArr = !empty($candidate['skills']) ? array_filter(array_map('trim', explode(',', $candidate['skills']))) : [];
@@ -767,7 +767,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
         <!-- 2.2 MINH CHỨNG KÈM THEO (CHỨNG CHỈ, BẰNG CẤP, PORTFOLIO) -->
         <div>
             <h4 style="font-size: 0.9rem; font-weight: 700; color: #334155; margin: 0 0 0.6rem 0; display: flex; align-items: center; gap: 0.35rem;">
-                <span><?= icon('certificate', '', 16) ?></span> Minh chứng kỹ năng & Chứng chỉ nghề nghiệp (nếu có):
+                <span><?= icon('certificate', '', 16) ?></span> Minh chứng kỹ năng và Chứng chỉ nghề nghiệp (nếu có):
             </h4>
 
             <?php if (!empty($skillProofs)): ?>
@@ -808,7 +808,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
             <h2 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                 <span style="background: #fef3c7; color: #b45309; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">3</span>
-                <span>Điểm đánh giá & Điểm uy tín Nền tảng</span>
+                <span>Điểm đánh giá và Điểm uy tín Nền tảng</span>
             </h2>
             <span style="font-size: 0.82rem; color: #b45309; font-weight: 700;">Chỉ số tín nhiệm tự động</span>
         </div>
@@ -853,7 +853,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                     <span style="color: #10b981; display: flex; align-items: center;"><?= icon('check_circle', '', 16) ?></span> Tỷ lệ đúng giờ ca làm: <strong>100%</strong>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.45rem; color: #166534; font-weight: 600;">
-                    <span style="color: #10b981; display: flex; align-items: center;"><?= icon('check_circle', '', 16) ?></span> Đã xác thực danh tính & CCCD
+                    <span style="color: #10b981; display: flex; align-items: center;"><?= icon('check_circle', '', 16) ?></span> Đã xác thực danh tính và CCCD
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.45rem; color: #166534; font-weight: 600;">
                     <span style="color: #10b981; display: flex; align-items: center;"><?= icon('check_circle', '', 16) ?></span> Đã ký cam kết tác phong JobLink
@@ -873,7 +873,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
             <h2 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                 <span style="background: #ede9fe; color: #7c3aed; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">4</span>
-                <span>lịch sử Làm việc & Kinh nghiệm thực tế</span>
+                <span>lịch sử Làm việc và Kinh nghiệm thực tế</span>
             </h2>
             <span style="font-size: 0.82rem; color: #64748b;">(Đã làm tại công ty nào, từ ngày bao nhiêu)</span>
         </div>
@@ -927,13 +927,13 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
     </div>
 
     <!-- ========================================================================= -->
-    <!-- PHẦN 5: ĐƠN ỨNG TUYỂN & QUY TRÌNH PHỎNG VẤN TẠI DOANH NGHIỆP CỦA BẠN        -->
+    <!-- PHẦN 5: ĐƠN ỨNG TUYỂN và QUY TRÌNH PHỎNG VẤN TẠI DOANH NGHIỆP CỦA BẠN        -->
     <!-- ========================================================================= -->
     <div class="card" style="border-top: 3px solid #0d9488; background: #ffffff; box-shadow: 0 4px 14px rgba(0,0,0,0.04); border-radius: 12px; padding: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
             <h2 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                 <span><?= icon('file_text', '', 18) ?></span>
-                <span>Đơn ứng tuyển & phỏng vấn Tại công ty Bạn (<?= count($applications) ?>)</span>
+                <span>Đơn ứng tuyển và phỏng vấn Tại công ty Bạn (<?= count($applications) ?>)</span>
             </h2>
             <span style="font-size: 0.85rem; color: #0d9488; font-weight: 700;">Quy trình tuyển dụng trực tiếp</span>
         </div>
@@ -1022,7 +1022,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                                             data-job-title="<?= htmlspecialchars($app['job_title']) ?>"
                                             data-workplace="<?= htmlspecialchars($app['workplace_address'] ?? '') ?>"
                                             style="display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; background: #059669; border-color: #059669;">
-                                        <?= icon('award', '', 14) ?> phỏng vấn thành công & Duyệt nhận việc
+                                        <?= icon('award', '', 14) ?> phỏng vấn thành công và Duyệt nhận việc
                                     </button>
                                     <?php if (!$isRejected): ?>
                                         <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST" style="display:inline;">
@@ -1058,13 +1058,13 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
 </div>
 
 <!-- ========================================================================= -->
-<!-- MODAL DUYỆT NHẬN VIỆC & THIẾT LẬP HÀNH TRANG BUỔI ĐẦU ĐI LÀM (ONBOARDING) -->
+<!-- MODAL DUYỆT NHẬN VIỆC và THIẾT LẬP HÀNH TRANG BUỔI ĐẦU ĐI LÀM (ONBOARDING) -->
 <!-- ========================================================================= -->
 <div id="acceptOnboardingModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 10001; justify-content: center; align-items: center; padding: 1rem; backdrop-filter: blur(4px);">
     <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); padding: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
             <h3 style="margin: 0; font-size: 1.2rem; color: #065f46; display: flex; align-items: center; gap: 0.4rem; font-weight: 800;">
-                <?= icon('award', '', 18) ?> Quyết định tiếp nhận & Cẩm nang Buổi đầu đi làm
+                <?= icon('award', '', 18) ?> Quyết định tiếp nhận và Cẩm nang Buổi đầu đi làm
             </h3>
             <button type="button" id="closeAcceptModalBtn" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94a3b8;">&times;</button>
         </div>
@@ -1099,12 +1099,12 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
             <!-- CHECKLIST HÀNH TRANG CẦN CHUẨN BỊ -->
             <div style="margin-bottom: 1rem;">
                 <label style="font-size: 0.85rem; font-weight: 700; color: #1e293b; display: block; margin-bottom: 0.4rem;">
-                    Hành trang & Giấy tờ yêu cầu mang theo ngày đầu tiên:
+                    Hành trang và Giấy tờ yêu cầu mang theo ngày đầu tiên:
                 </label>
                 <div style="display: flex; flex-direction: column; gap: 0.45rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; color: #334155; cursor: pointer;">
-                        <input type="checkbox" name="checklist[]" value="Căn cước công dân (CCCD/VNeID) bản gốc để đối chiếu & 01 bản photo" checked>
-                        <span>Căn cước công dân (CCCD/VNeID) bản gốc & 01 bản photo</span>
+                        <input type="checkbox" name="checklist[]" value="Căn cước công dân (CCCD/VNeID) bản gốc để đối chiếu và 01 bản photo" checked>
+                        <span>Căn cước công dân (CCCD/VNeID) bản gốc và 01 bản photo</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; color: #334155; cursor: pointer;">
                         <input type="checkbox" name="checklist[]" value="Hồ sơ cá nhân trên JobLink đã được cập nhật" checked>
@@ -1130,14 +1130,14 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
             </div>
 
             <div style="margin-bottom: 1.25rem;">
-                <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Quy định trang phục & Lưu ý thêm ngày đầu:</label>
+                <label style="font-size: 0.82rem; font-weight: 700; color: #334155; display: block; margin-bottom: 0.25rem;">Quy định trang phục và Lưu ý thêm ngày đầu:</label>
                 <textarea name="notes" rows="2" class="form-control" placeholder="Trang phục lịch sự: Áo sơ mi có cổ/đồng phục, quần sẫm màu, đi giày. Có mặt sớm 15 phút tại sảnh lễ tân..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85rem;">Trang phục lịch sự: Áo sơ mi có cổ/đồng phục cơ sở, mang giày kín mũi. Vui lòng có mặt sớm 10-15 phút để làm thủ tục tiếp nhận.</textarea>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
                 <button type="button" id="cancelAcceptModalBtn" class="btn btn-outline btn-sm">Hủy bỏ</button>
                 <button type="submit" class="btn btn-success btn-sm" style="font-weight: 700; background: #059669; border-color: #059669; padding: 0.5rem 1.25rem; display: inline-flex; align-items: center; gap: 0.35rem;">
-                    <?= icon('check_circle', '', 16) ?> Xác nhận nhận việc & Gửi cẩm nang (100%)
+                    <?= icon('check_circle', '', 16) ?> Xác nhận nhận việc và Gửi cẩm nang (100%)
                 </button>
             </div>
         </form>

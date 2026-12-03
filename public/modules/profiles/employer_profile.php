@@ -60,23 +60,162 @@ if (!function_exists('parseJobShiftHours')) {
 .employer-profile-page .form-label {
     line-height: 1.35;
 }
+.employer-profile-title {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+}
+.employer-profile-title h1 {
+    margin: 0;
+}
+.employer-profile-title p {
+    margin: 0.25rem 0 0;
+}
+.employer-profile-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+.employer-summary-item {
+    min-width: 0;
+    min-height: 72px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 0.75rem 0.85rem;
+}
+.employer-summary-label {
+    display: block;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+.employer-summary-value {
+    display: block;
+    color: #0f172a;
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.employer-profile-jumps {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+.employer-profile-jumps a {
+    border: 1px solid #ccfbf1;
+    border-radius: 999px;
+    background: #f0fdfa;
+    color: #0f766e;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.38rem 0.65rem;
+    text-decoration: none;
+}
+.employer-profile-jumps a:hover {
+    background: #ccfbf1;
+}
+.employer-profile-section {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+.employer-profile-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #0f172a;
+    font-size: 0.95rem;
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+}
+.employer-profile-page .card {
+    padding: 1.15rem 1.25rem;
+}
+.employer-profile-page .form-group {
+    margin-bottom: 0.75rem;
+}
+.employer-profile-page .shift-card .form-row {
+    grid-template-columns: minmax(150px, 1fr) minmax(220px, 1.2fr) minmax(180px, 1.3fr);
+    gap: 0.75rem;
+}
+.employer-profile-page .shift-card .form-group {
+    min-width: 0;
+}
+@media (max-width: 980px) {
+    .employer-profile-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .employer-profile-page .shift-card .form-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
 @media (max-width: 760px) {
     .employer-profile-page .form-row {
         grid-template-columns: 1fr;
+    }
+    .employer-profile-summary {
+        grid-template-columns: 1fr;
+    }
+    .employer-profile-title {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .employer-profile-page .card {
+        padding: 0.9rem;
     }
 }
 </style>
 
 <div class="employer-profile-page">
-    <div style="margin-bottom: 2rem;">
-        <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Hồ sơ doanh nghiệp & hệ thống cơ sở</h1>
-        <p style="color: var(--slate-500); font-size: 0.95rem;">Cập nhật thông tin công ty, trụ sở chính và các chi nhánh / cơ sở làm việc kèm định vị Google Maps</p>
+    <div class="employer-profile-title">
+        <div>
+            <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Hồ sơ doanh nghiệp và hệ thống cơ sở</h1>
+            <p style="color: var(--slate-500); font-size: 0.95rem;">Cập nhật thông tin công ty, trụ sở chính và các chi nhánh / cơ sở làm việc kèm định vị Google Maps</p>
+        </div>
     </div>
+
+    <div class="employer-profile-summary">
+        <div class="employer-summary-item">
+            <span class="employer-summary-label">Trạng thái</span>
+            <span class="employer-summary-value"><?= ($employer['verification_status'] ?? '') === 'verified' ? 'Đã xác minh GPKD' : 'Đang chờ duyệt GPKD' ?></span>
+        </div>
+        <div class="employer-summary-item">
+            <span class="employer-summary-label">Mã số thuế / GPKD</span>
+            <span class="employer-summary-value"><?= htmlspecialchars($employer['business_license_number'] ?? 'Chưa cập nhật') ?></span>
+        </div>
+        <div class="employer-summary-item">
+            <span class="employer-summary-label">Liên hệ</span>
+            <span class="employer-summary-value"><?= htmlspecialchars($employer['phone_number'] ?? 'Chưa có số điện thoại') ?></span>
+        </div>
+        <div class="employer-summary-item">
+            <span class="employer-summary-label">Trụ sở chính</span>
+            <span class="employer-summary-value" title="<?= htmlspecialchars($employer['address'] ?? '') ?>"><?= htmlspecialchars($employer['address'] ?? 'Chưa cập nhật') ?></span>
+        </div>
+    </div>
+
+    <nav class="employer-profile-jumps" aria-label="Đi tới mục hồ sơ">
+        <a href="#employerLegalInfo">Thông tin doanh nghiệp</a>
+        <a href="#employerMainAddress">Trụ sở chính</a>
+        <a href="#employerBranches">Cơ sở và chi nhánh</a>
+        <a href="#work_shifts_section">Ca làm việc mẫu</a>
+    </nav>
 
     <div class="card">
         <form action="<?= url('/employer/company-profile/update') ?>" method="POST" id="employerProfileForm" enctype="multipart/form-data" data-unsaved-bar="true">
             <!-- Header thông tin đại diện -->
-            <div style="display: flex; gap: 1.5rem; align-items: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--slate-200); flex-wrap: wrap;">
+            <div style="display: flex; gap: 1.25rem; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--slate-200); flex-wrap: wrap;">
                 <?php
                     $empAvatar = getAvatarUrl($employer['avatar_url'] ?? '', 'EMPLOYER');
                     $fallbackEmpAvatar = getAvatarUrl('', 'EMPLOYER');
@@ -99,8 +238,10 @@ if (!function_exists('parseJobShiftHours')) {
                 </div>
             </div>
 
-            <!-- Thông tin pháp lý & Liên hệ chung -->
-            <div class="form-row">
+            <!-- Thông tin pháp lý và Liên hệ chung -->
+            <div class="employer-profile-section" id="employerLegalInfo">
+                <div class="employer-profile-section-title"><?= icon('accounts', '', 16) ?> Thông tin doanh nghiệp</div>
+                <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Tên doanh nghiệp / Cửa hàng *</label>
                     <input type="text" name="employer_name" value="<?= htmlspecialchars($employer['employer_name'] ?? '') ?>" class="form-control" required>
@@ -130,7 +271,7 @@ if (!function_exists('parseJobShiftHours')) {
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Lĩnh vực hoạt động</label>
-                    <input type="text" name="business_field" value="<?= htmlspecialchars($employer['business_field'] ?? '') ?>" class="form-control" placeholder="F&B, Bán lẻ, Sản xuất, CNTT...">
+                    <input type="text" name="business_field" value="<?= htmlspecialchars($employer['business_field'] ?? '') ?>" class="form-control" placeholder="F và B, Bán lẻ, Sản xuất, CNTT...">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Email liên hệ tuyển dụng</label>
@@ -147,10 +288,11 @@ if (!function_exists('parseJobShiftHours')) {
                     <label class="form-label">Website doanh nghiệp</label>
                     <input type="url" name="website_url" value="<?= htmlspecialchars($employer['website_url'] ?? '') ?>" class="form-control" placeholder="https://...">
                 </div>
+                </div>
             </div>
 
             <!-- TRỤ SỞ CHÍNH -->
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin-top: 1.5rem; margin-bottom: 1.5rem;">
+            <div id="employerMainAddress" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; scroll-margin-top: 1rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
                     <div style="font-weight: 700; color: #0f172a; font-size: 1rem; display: flex; align-items: center; gap: 0.4rem;">
                         <?= icon('building', '', 16) ?>
@@ -186,8 +328,8 @@ if (!function_exists('parseJobShiftHours')) {
                 </div>
             </div>
 
-            <!-- HỆ THỐNG CƠ sở & CHI NHÁNH KHÁC -->
-            <div style="border-top: 2px dashed #e2e8f0; padding-top: 1.75rem; margin-top: 2rem;">
+            <!-- HỆ THỐNG CƠ sở và CHI NHÁNH KHÁC -->
+            <div id="employerBranches" style="border-top: 2px dashed #e2e8f0; padding-top: 1.25rem; margin-top: 1.25rem; scroll-margin-top: 1rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
                     <div>
                         <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--dark); margin-bottom: 0.2rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -255,11 +397,11 @@ if (!function_exists('parseJobShiftHours')) {
             </div>
 
             <!-- CẤU HÌNH CÁC CA LÀM VIỆC MẪU CỦA DOANH NGHIỆP -->
-            <div id="work_shifts_section" style="border-top: 2px dashed #e2e8f0; padding-top: 1.75rem; margin-top: 2rem;">
+            <div id="work_shifts_section" style="border-top: 2px dashed #e2e8f0; padding-top: 1.25rem; margin-top: 1.25rem; scroll-margin-top: 1rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
                     <div>
                         <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--dark); margin-bottom: 0.2rem; display: flex; align-items: center; gap: 0.4rem;">
-                            <?= icon('clock', '', 18) ?> <span>hệ thống ca làm Việc mẫu của doanh nghiệp (Work shifts)</span>
+                            <?= icon('clock', '', 18) ?> <span>Hệ thống ca làm việc mẫu của doanh nghiệp</span>
                         </h3>
                         <p style="font-size: 0.88rem; color: var(--slate-500); margin: 0;">
                             Cài đặt sẵn các ca làm việc mẫu để khi đăng tin tuyển dụng chỉ cần nhấp chọn lại một chạm mà không cần gõ lại
@@ -318,7 +460,7 @@ if (!function_exists('parseJobShiftHours')) {
 
             <div style="margin-top: 2rem; border-top: 1px solid #e2e8f0; padding-top: 1.5rem;">
                 <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem; font-size: 1rem;">
-                    Lưu thay đổi hồ sơ, cơ sở & ca làm việc
+                    Lưu thay đổi hồ sơ, cơ sở và ca làm việc
                 </button>
             </div>
         </form>

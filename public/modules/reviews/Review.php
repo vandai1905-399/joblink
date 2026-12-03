@@ -48,7 +48,7 @@ class Review {
     }
 
     /**
-     * Lấy danh sách ca làm việc Part-time & Thời vụ mà Người lao động đã trúng tuyển / nhận việc
+     * Lấy danh sách ca làm việc Part-time và Thời vụ mà Người lao động đã trúng tuyển / nhận việc
      * Tính năng đánh giá 2 chiều chỉ dành riêng cho nhóm công việc này
      */
     public static function getEligibleShiftsForSeeker($seekerId) {
@@ -77,7 +77,7 @@ class Review {
     }
 
     /**
-     * Lấy danh sách nhân sự Part-time & Thời vụ mà Doanh nghiệp đã nhận việc vào các ca làm
+     * Lấy danh sách nhân sự Part-time và Thời vụ mà Doanh nghiệp đã nhận việc vào các ca làm
      * Dùng cho NTD đánh giá người lao động sau ca
      */
     public static function getEligibleShiftsForEmployer($employerId) {

@@ -19,10 +19,10 @@ $currentType = $_GET['employment_type'] ?? '';
     <div style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h1 class="section-title" style="margin-bottom: 0.25rem;">
-                <?= $isSeeker ? 'Khám phá việc làm & Gợi Ý AI' : 'danh sách Bài đăng tuyển dụng' ?>
+                <?= $isSeeker ? 'Khám phá việc làm và Gợi Ý AI' : 'danh sách Bài đăng tuyển dụng' ?>
             </h1>
             <p class="section-subtitle" style="margin-bottom: 0;">
-                <?= $isSeeker ? 'Tự động phân tích AI & xếp hạng công việc theo tiêu chí riêng của từng nhà tuyển dụng' : 'Tra cứu việc làm nhanh chóng theo kỹ năng, địa điểm và mức lương' ?>
+                <?= $isSeeker ? 'Tự động phân tích AI và xếp hạng công việc theo tiêu chí riêng của từng nhà tuyển dụng' : 'Tra cứu việc làm nhanh chóng theo kỹ năng, địa điểm và mức lương' ?>
             </p>
         </div>
 
@@ -50,7 +50,7 @@ $currentType = $_GET['employment_type'] ?? '';
         </div>
     <?php endif; ?>
 
-    <!-- BỘ LỌC TÌM KIẾM THEO VỊ TRÍ, BÁN KÍNH GPS & TỪ KHÓA -->
+    <!-- BỘ LỌC TÌM KIẾM THEO VỊ TRÍ, BÁN KÍNH GPS và TỪ KHÓA -->
     <form action="<?= url('/jobs') ?>" method="GET" class="card" style="margin-bottom: 2rem; background: var(--slate-100); border-radius: 12px; padding: 1.25rem;">
         <div style="display: grid; grid-template-columns: 1.2fr 1.5fr 1fr 1fr auto; gap: 0.75rem; align-items: flex-end;" class="geo-search-container">
 
@@ -145,7 +145,7 @@ $currentType = $_GET['employment_type'] ?? '';
                 <p style="color: var(--slate-500); margin-top: 0.25rem; font-size: 0.88rem;">
                     Thử mở rộng bán kính tìm kiếm hoặc đổi từ khóa khác.
                 </p>
-                <a href="<?= url('/jobs') ?>" class="btn btn-outline btn-sm" style="margin-top: 1rem; font-weight: 700;">Xóa bộ lọc & xem tất cả</a>
+                <a href="<?= url('/jobs') ?>" class="btn btn-outline btn-sm" style="margin-top: 1rem; font-weight: 700;">Xóa bộ lọc và xem tất cả</a>
             </div>
         <?php else: ?>
             <?php foreach ($jobs as $job):

@@ -4,7 +4,7 @@ $activeTab = $_GET['tab'] ?? 'cert';
 
 <div style="margin-bottom: 2rem;">
     <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
-        <?= icon('settings', 'text-primary', 26) ?> Thiết lập doanh nghiệp, chữ ký số & Hợp đồng
+        <?= icon('settings', 'text-primary', 26) ?> Thiết lập doanh nghiệp, chữ ký số và Hợp đồng
     </h1>
     <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
         Quản lý chữ ký số, ký kết hợp đồng điện tử với Sàn JobLink, phân quyền ủy quyền người trung gian và cài đặt thông báo Gmail.
@@ -71,7 +71,7 @@ $activeTab = $_GET['tab'] ?? 'cert';
 
                 <div style="text-align: right; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
                     <button type="submit" class="btn btn-primary" style="font-weight: 700;">
-                        <?= icon('certificate', '', 15) ?> Lưu & Xác thực chữ ký số
+                        <?= icon('certificate', '', 15) ?> Lưu và Xác thực chữ ký số
                     </button>
                 </div>
             </form>
@@ -131,12 +131,12 @@ $activeTab = $_GET['tab'] ?? 'cert';
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
             <div>
-                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Hợp đồng điện tử giữa doanh nghiệp & Sàn JobLink</h3>
+                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Hợp đồng điện tử giữa doanh nghiệp và Sàn JobLink</h3>
                 <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
                     Ký kết bằng chữ ký số của doanh nghiệp. Giá trị pháp lý tương đương hợp đồng văn bản giấy.
                 </p>
             </div>
-            <span class="badge badge-success"><?= icon('shield_check', '', 14) ?> Bảo mật & Toàn vẹn</span>
+            <span class="badge badge-success"><?= icon('shield_check', '', 14) ?> Bảo mật và Toàn vẹn</span>
         </div>
 
         <div class="table-responsive">
@@ -255,7 +255,7 @@ $activeTab = $_GET['tab'] ?? 'cert';
 
                 <div style="text-align: right; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
                     <button type="submit" class="btn btn-primary" style="font-weight: 700;">
-                        <?= icon('handshake', '', 15) ?> Ký số & Ban hành Ủy Quyền
+                        <?= icon('handshake', '', 15) ?> Ký số và Ban hành Ủy Quyền
                     </button>
                 </div>
             </form>

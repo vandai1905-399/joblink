@@ -1,5 +1,5 @@
 <?php
-// models/PlatformContract.php - Quản lý hợp đồng điện tử ký số giữa Admin & doanh nghiệp (100% CSDL)
+// models/PlatformContract.php - Quản lý hợp đồng điện tử ký số giữa Admin và doanh nghiệp (100% CSDL)
 
 require_once __DIR__ . '/../../../config/Database.php';
 
