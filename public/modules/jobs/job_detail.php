@@ -75,8 +75,9 @@ $isExpired = !empty($job['application_deadline']) && (strtotime($job['applicatio
             $empBg = $empScore >= 85 ? '#ecfdf5' : ($empScore >= 70 ? '#f0f9ff' : '#fffbeb');
             $jobSalaryStr = formatSalary($job['salary_amount'] ?? 0, $job['employment_type'] ?? 'full_time');
             $jobTypeStr = ($job['employment_type'] ?? 'full_time') === 'full_time' ? 'Toàn thời gian' : 'Bán thời gian / Ca';
-            $seekerSalaryStr = !empty($seeker['expected_salary']) ? formatSalary($seeker['expected_salary'], $seeker['preferred_employment_type'] ?? 'full_time') : 'Thỏa thuận theo năng lực';
-            $seekerTypeStr = ($seeker['preferred_employment_type'] ?? 'full_time') === 'full_time' ? 'Toàn thời gian' : 'Linh hoạt theo ca';
+            $seekerPrefTypes = parsePreferredEmploymentTypes($seeker['preferred_employment_type'] ?? 'full_time');
+            $seekerSalaryStr = !empty($seeker['expected_salary']) ? formatSalary($seeker['expected_salary'], $seekerPrefTypes[0] ?? 'full_time') : 'Thỏa thuận theo năng lực';
+            $seekerTypeStr = formatPreferredEmploymentTypes($seeker['preferred_employment_type'] ?? 'full_time');
 
             // 4. Kinh nghiệm và Trình độ
             $expScore = intval($breakdown['experience'] ?? 100);

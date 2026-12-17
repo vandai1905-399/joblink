@@ -15,8 +15,8 @@ $chatStats = AIService::getChatStats();
 <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
     <div style="display: flex; align-items: center; gap: 0.6rem;">
         <span style="color: #0d9488; display: flex; align-items: center;"><?= icon('chart', '', 24) ?></span>
-        <h1 style="font-size: 1.4rem; font-weight: 800; color: var(--dark); margin: 0;">Báo cáo dữ liệu huấn luyện AI</h1>
-        <span class="badge badge-success" style="font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('check', '', 11) ?> 100% CSDL Thực tế</span>
+        <h1 style="font-size: 1.4rem; font-weight: 800; color: var(--dark); margin: 0;">Báo cáo dữ liệu huấn luyện</h1>
+        <span class="badge badge-success" style="font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('check', '', 11) ?> 100% CSDL thực tế</span>
     </div>
 
     <div style="display: flex; gap: 0.5rem;">
@@ -34,11 +34,11 @@ $chatStats = AIService::getChatStats();
 <!-- 1. THẺ CHỈ SỐ CỐT LÕI -->
 <div class="grid-stats" style="margin-bottom: 1.5rem;">
     <div class="stat-card">
-        <div class="stat-title">hồ sơ Lao động</div>
+        <div class="stat-title">Hồ sơ lao động</div>
         <div class="stat-value" style="color: #0d9488;"><?= number_format($analytics['total_seekers'] ?? 0) ?></div>
     </div>
     <div class="stat-card">
-        <div class="stat-title">tin tuyển dụng</div>
+        <div class="stat-title">Tin tuyển dụng</div>
         <div class="stat-value" style="color: #0284c7;">
             <?= number_format($analytics['total_jobs'] ?? 0) ?>
             <span style="font-size: 0.85rem; font-weight: 600; color: #64748b;">/ <?= number_format($analytics['total_all_jobs'] ?? 0) ?> tin</span>
@@ -72,8 +72,8 @@ $chatStats = AIService::getChatStats();
                     <th style="padding: 0.75rem 0.85rem; text-align: left;">Độ tuổi</th>
                     <th style="padding: 0.75rem 0.85rem; text-align: center;">Số lượt nộp</th>
                     <th style="padding: 0.75rem 0.85rem; text-align: center;">Mời phỏng vấn</th>
-                    <th style="padding: 0.75rem 0.85rem; text-align: center;">trúng tuyển</th>
-                    <th style="padding: 0.75rem 0.85rem; text-align: left;">Vị trí Tiêu biểu</th>
+                    <th style="padding: 0.75rem 0.85rem; text-align: center;">Trúng tuyển</th>
+                    <th style="padding: 0.75rem 0.85rem; text-align: left;">Vị trí tiêu biểu</th>
                 </tr>
             </thead>
             <tbody>
@@ -182,7 +182,7 @@ $chatStats = AIService::getChatStats();
     <!-- CHỮ KÝ SỐ -->
     <div class="card" style="border-radius: 12px;">
         <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.85rem;">
-            4. doanh nghiệp Ký số
+            4. Doanh nghiệp ký số
         </h3>
         <div style="display: flex; flex-direction: column; gap: 0.6rem;">
             <?php foreach ($caStats as $cKey => $cVal): ?>
@@ -226,7 +226,7 @@ $chatStats = AIService::getChatStats();
 <!-- 5. QUY LUẬT TÓM TẮT -->
 <div style="margin-bottom: 1.5rem;">
     <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
-        <?= icon('sparkle', '', 16) ?> <span>Quy luật tuyển dụng AI Rút trích</span>
+        <?= icon('sparkle', '', 16) ?> <span>Quy luật tuyển dụng AI rút trích</span>
     </h3>
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem;">
         <?php foreach ($insights as $item): ?>
@@ -250,7 +250,7 @@ $chatStats = AIService::getChatStats();
         <div>
             <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 6px 0; display: flex; align-items: center; gap: 8px;">
                 <span style="color: #0d9488;"><?= icon('shield', '', 20) ?></span>
-                <span>Nhật ký Hội thoại và dữ liệu Học tập AI</span>
+                <span>Nhật ký hội thoại và dữ liệu học tập AI</span>
                 <span class="badge" style="background: #f0fdf4; color: #166534; font-size: 0.72rem; font-weight: 700; border: 1px solid #bbf7d0;">
                     Chính sách bảo mật tuyệt đối
                 </span>
@@ -277,16 +277,16 @@ $chatStats = AIService::getChatStats();
         </div>
         <div style="flex: 1; min-width: 260px;">
             <div style="font-weight: 700; color: #0f172a; font-size: 0.92rem; margin-bottom: 2px;">
-                Chế độ cô lập toàn diện (Zero-Access privacy guard)
+                Chế độ cô lập toàn diện (Zero-Access Privacy Guard)
             </div>
             <div style="font-size: 0.82rem; color: #64748b; line-height: 1.45;">
-                Tất cả tin nhắn, nội dung trao đổi và lịch sử hỏi đáp của người dùng đều được cô lập. Giao diện quản trị và các API tuyệt đối không hiển thị hay xuất dữ liệu hội thoại ra ngoài nhằm tôn trọng quyền riêng tư tối thượng của Người tìm việc và Doanh nghiệp.
+                Tất cả tin nhắn, nội dung trao đổi và lịch sử hỏi đáp của người dùng đều được cô lập. Giao diện quản trị và các API tuyệt đối không hiển thị hay xuất dữ liệu hội thoại ra ngoài nhằm tôn trọng quyền riêng tư tối thượng của người lao động và doanh nghiệp.
             </div>
         </div>
         <div>
             <form action="<?= url('/admin/ai-analytics/purge-logs') ?>" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn dọn sạch toàn bộ nhật ký hội thoại trên hệ thống không? Hành động này không thể hoàn tác.');" style="margin: 0;">
                 <button type="submit" class="btn btn-outline" style="color: #ef4444; border-color: #fca5a5; font-size: 0.8rem; font-weight: 700; padding: 0.5rem 0.9rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.35rem;" title="Dọn sạch nhật ký hội thoại">
-                    <?= icon('x', '', 14) ?> Xóa sạch Nhật ký
+                    <?= icon('x', '', 14) ?> Xóa sạch nhật ký
                 </button>
             </form>
         </div>

@@ -138,7 +138,6 @@ $sortVal = $sort ?? 'newest';
                     <option value="">-- Vai trò --</option>
                     <option value="JOB_SEEKER" <?= $roleVal === 'JOB_SEEKER' ? 'selected' : '' ?>>Người lao động</option>
                     <option value="EMPLOYER_ADMIN" <?= $roleVal === 'EMPLOYER_ADMIN' ? 'selected' : '' ?>>Nhà tuyển dụng</option>
-                    <option value="INTERMEDIARY" <?= $roleVal === 'INTERMEDIARY' ? 'selected' : '' ?>>Người trung gian</option>
                     <option value="SUPER_ADMIN" <?= $roleVal === 'SUPER_ADMIN' ? 'selected' : '' ?>>Quản trị cấp cao</option>
                     <option value="SUB_ADMIN" <?= $roleVal === 'SUB_ADMIN' ? 'selected' : '' ?>>Quản trị phụ</option>
                     <option value="CSKH_STAFF" <?= $roleVal === 'CSKH_STAFF' ? 'selected' : '' ?>>nhân viên CSKH</option>
@@ -226,8 +225,6 @@ $sortVal = $sort ?? 'newest';
                                 $badgeClass = 'badge-warning';
                             } elseif ($acc['role_code'] === 'JOB_SEEKER') {
                                 $badgeClass = 'badge-primary';
-                            } elseif ($acc['role_code'] === 'INTERMEDIARY') {
-                                $badgeClass = 'badge-slate';
                             }
 
                             $isActive = ($acc['account_status'] === 'active');
@@ -265,9 +262,6 @@ $sortVal = $sort ?? 'newest';
                                     } elseif (in_array($acc['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
                                         $profileUrl = url('/admin/staffs');
                                         $profileTitle = 'Nhân sự: ' . $profileTitle;
-                                    } elseif ($acc['role_code'] === 'INTERMEDIARY') {
-                                        $profileUrl = url('/admin/authorizations');
-                                        $profileTitle = 'Ủy quyền: ' . $profileTitle;
                                     }
                                 ?>
                                 <?php if (!empty($profileUrl)): ?>
@@ -492,10 +486,8 @@ $sortVal = $sort ?? 'newest';
                         <div>
                             <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Trạng thái tài khoản</label>
                             <select id="edit_account_status" name="account_status" class="form-control">
-                                <option value="ACTIVE">Hoạt động (ACTIVE)</option>
-                                <option value="LOCKED">Tạm khóa (LOCKED)</option>
-                                <option value="PENDING_APPROVAL">Chờ duyệt (PENDING_APPROVAL)</option>
-                                <option value="SUSPENDED">Đình chỉ (SUSPENDED)</option>
+                                <option value="active">Hoạt động</option>
+                                <option value="banned">Tạm khóa</option>
                             </select>
                         </div>
                         <div>
@@ -503,7 +495,6 @@ $sortVal = $sort ?? 'newest';
                             <select id="edit_user_role_id" name="user_role_id" class="form-control">
                                 <option value="5">Người lao động (JOB_SEEKER)</option>
                                 <option value="4">Nhà tuyển dụng (EMPLOYER_ADMIN)</option>
-                                <option value="6">Người trung gian (INTERMEDIARY)</option>
                                 <option value="3">CSKH (CSKH_STAFF)</option>
                                 <option value="2">Sub Admin (SUB_ADMIN)</option>
                                 <option value="1">Admin Tối cao (SUPER_ADMIN)</option>
@@ -648,7 +639,7 @@ $sortVal = $sort ?? 'newest';
                         </div>
                         <div>
                             <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Website</label>
-                            <input type="url" id="employer_website_url" name="website_url" class="form-control" placeholder="https://...">
+                            <input type="text" id="employer_website_url" name="website_url" class="form-control" placeholder="https://...">
                         </div>
                     </div>
 
@@ -660,54 +651,6 @@ $sortVal = $sort ?? 'newest';
                     <div style="margin-bottom: 0.5rem;">
                         <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Đường dẫn bản đồ (Google Maps URL)</label>
                         <input type="text" id="employer_map_url" name="map_url" class="form-control" placeholder="https://maps.google.com/...">
-                    </div>
-                </div>
-
-                <!-- PHẦN DÀNH CHO NGƯỜI TRUNG GIAN -->
-                <div id="editIntermediaryFields" style="display: none;">
-                    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.85rem; color: #166534; font-weight: 600;">
-                        <?= icon('handshake', '', 15) ?> Đang cập nhật hồ sơ Người trung gian / Môi giới
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
-                        <div>
-                            <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Họ và tên người đại diện</label>
-                            <input type="text" id="inter_full_name" name="full_name" class="form-control">
-                        </div>
-                        <div>
-                            <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Số điện thoại</label>
-                            <input type="text" id="inter_phone_number" name="phone_number" class="form-control">
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 1rem;">
-                        <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Tên văn phòng / đại lý cung ứng nhân lực</label>
-                        <input type="text" id="inter_company_agency_name" name="company_agency_name" class="form-control">
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
-                        <div>
-                            <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Số CCCD / CMND</label>
-                            <input type="text" id="inter_id_card_number" name="id_card_number" class="form-control">
-                        </div>
-                        <div>
-                            <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Mã số giấy phép hoạt động</label>
-                            <input type="text" id="inter_license_number" name="license_number" class="form-control">
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 1rem;">
-                        <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Địa chỉ văn phòng</label>
-                        <input type="text" id="inter_address" name="address" class="form-control">
-                    </div>
-
-                    <div style="margin-bottom: 0.5rem;">
-                        <label class="form-label" style="font-weight: 600; font-size: 0.85rem;">Trạng thái xác minh tư cách môi giới</label>
-                        <select id="inter_verification_status" name="verification_status" class="form-control">
-                            <option value="pending">Chờ xác minh (pending)</option>
-                            <option value="verified">Đã xác minh hợp pháp (verified)</option>
-                            <option value="failed">Từ chối xác minh (failed)</option>
-                        </select>
                     </div>
                 </div>
 
@@ -1131,18 +1074,60 @@ function previewAdminEditAvatar(input) {
     }
 }
 
+function setAdminEditSectionState(sectionEl, isVisible) {
+    if (!sectionEl) return;
+    sectionEl.style.display = isVisible ? 'block' : 'none';
+    const controls = sectionEl.querySelectorAll('input, select, textarea');
+    controls.forEach(ctrl => {
+        ctrl.disabled = !isVisible;
+    });
+}
+
+function applyAdminEditRoleVisibility(roleCode) {
+    const seekerFields = document.getElementById('editSeekerFields');
+    const employerFields = document.getElementById('editEmployerFields');
+    const staffFields = document.getElementById('editStaffFields');
+
+    const roleInput = document.getElementById('edit_role_code');
+    if (roleInput) roleInput.value = roleCode;
+
+    setAdminEditSectionState(seekerFields, roleCode === 'JOB_SEEKER');
+    setAdminEditSectionState(employerFields, roleCode === 'EMPLOYER_ADMIN');
+    setAdminEditSectionState(staffFields, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'].includes(roleCode));
+}
+
+const editRoleSelect = document.getElementById('edit_user_role_id');
+if (editRoleSelect) {
+    editRoleSelect.addEventListener('change', function() {
+        const roleMap = {
+            '1': 'SUPER_ADMIN',
+            '2': 'SUB_ADMIN',
+            '3': 'CSKH_STAFF',
+            '4': 'EMPLOYER_ADMIN',
+            '5': 'JOB_SEEKER'
+        };
+        const mappedRole = roleMap[String(this.value)] || 'JOB_SEEKER';
+        applyAdminEditRoleVisibility(mappedRole);
+    });
+}
+
 function openAdminEditProfile(accountId) {
     currentEditAccountId = accountId;
     const modal = document.getElementById('adminEditProfileModal');
     const spinner = document.getElementById('editLoadingSpinner');
     const form = document.getElementById('adminEditProfileForm');
     const alertMsg = document.getElementById('editAlertMsg');
+    const saveBtn = document.getElementById('btnSaveAdminEdit');
 
     if (!modal) return;
     modal.style.display = 'flex';
     spinner.style.display = 'block';
     form.style.display = 'none';
     if (alertMsg) alertMsg.style.display = 'none';
+    if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<span>Lưu thay đổi và Ghi log</span>';
+    }
 
     fetch('<?= url('/api/admin/accounts/') ?>' + accountId)
         .then(res => res.json())
@@ -1165,49 +1150,40 @@ function openAdminEditProfile(accountId) {
             // Nạp thông tin tài khoản chung
             document.getElementById('edit_username').value = acc.username || '';
             document.getElementById('edit_email').value = acc.email || '';
-            document.getElementById('edit_account_status').value = (acc.account_status || 'ACTIVE').toUpperCase();
-            document.getElementById('edit_user_role_id').value = acc.user_role_id || '5';
+            const normStatus = (acc.account_status || 'active').toLowerCase() === 'active' ? 'active' : 'banned';
+            document.getElementById('edit_account_status').value = normStatus;
+            document.getElementById('edit_user_role_id').value = String(acc.user_role_id || '5');
             document.getElementById('edit_new_password').value = '';
             document.getElementById('edit_avatar_file').value = '';
 
             const avatarImg = document.getElementById('edit_avatar_preview');
-            if (prof.avatar_url) {
-                avatarImg.src = prof.avatar_url;
+            if (acc.avatar_preview_url) {
+                avatarImg.src = acc.avatar_preview_url;
             } else {
                 avatarImg.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(acc.display_name || acc.username) + '&background=0d9488&color=fff';
             }
 
-            const seekerFields = document.getElementById('editSeekerFields');
-            const employerFields = document.getElementById('editEmployerFields');
-            const interFields = document.getElementById('editIntermediaryFields');
-            const staffFields = document.getElementById('editStaffFields');
-
-            seekerFields.style.display = 'none';
-            employerFields.style.display = 'none';
-            if (interFields) interFields.style.display = 'none';
-            if (staffFields) staffFields.style.display = 'none';
+            // Chỉ bật (enable) đúng khối dữ liệu thuộc vai trò hiện tại để không bị chặn validation hoặc ghi đè rỗng field trùng name
+            applyAdminEditRoleVisibility(acc.role_code);
 
             if (acc.role_code === 'JOB_SEEKER') {
-                seekerFields.style.display = 'block';
-
                 document.getElementById('seeker_full_name').value = prof.full_name || acc.display_name || '';
                 document.getElementById('seeker_phone_number').value = prof.phone_number || acc.phone_number || '';
                 document.getElementById('seeker_date_of_birth').value = prof.date_of_birth || '';
-                document.getElementById('seeker_gender').value = prof.gender || 'Nam';
+                const gVal = prof.gender || 'Nam';
+                document.getElementById('seeker_gender').value = ['Nam', 'Nữ', 'Khác'].includes(gVal) ? gVal : 'Nam';
                 document.getElementById('seeker_id_card_number').value = prof.id_card_number || '';
                 document.getElementById('seeker_education_level').value = prof.education_level || '';
                 document.getElementById('seeker_desired_position').value = prof.desired_position || '';
                 const salVal = prof.expected_salary ? parseFloat(prof.expected_salary) : null;
                 document.getElementById('seeker_expected_salary').value = salVal ? salVal.toLocaleString('vi-VN') : '';
-                document.getElementById('seeker_preferred_employment_type').value = prof.preferred_employment_type || 'full_time';
+                document.getElementById('seeker_preferred_employment_type').value = (prof.preferred_employment_type || 'full_time').split(',')[0];
                 document.getElementById('seeker_experience_years').value = prof.experience_years || 0;
                 document.getElementById('seeker_address').value = prof.address || '';
                 document.getElementById('seeker_preferred_location').value = prof.preferred_location || '';
                 document.getElementById('seeker_skills').value = prof.skills || '';
                 document.getElementById('seeker_bio').value = prof.bio || '';
             } else if (acc.role_code === 'EMPLOYER_ADMIN') {
-                employerFields.style.display = 'block';
-
                 document.getElementById('employer_name').value = prof.employer_name || acc.display_name || '';
                 document.getElementById('employer_representative_name').value = prof.representative_name || '';
                 document.getElementById('employer_business_license_number').value = prof.business_license_number || '';
@@ -1217,19 +1193,7 @@ function openAdminEditProfile(accountId) {
                 document.getElementById('employer_website_url').value = prof.website_url || '';
                 document.getElementById('employer_address').value = prof.address || '';
                 document.getElementById('employer_map_url').value = prof.map_url || '';
-            } else if (acc.role_code === 'INTERMEDIARY') {
-                if (interFields) interFields.style.display = 'block';
-
-                document.getElementById('inter_full_name').value = prof.full_name || acc.display_name || '';
-                document.getElementById('inter_phone_number').value = prof.phone_number || acc.phone_number || '';
-                document.getElementById('inter_company_agency_name').value = prof.company_agency_name || '';
-                document.getElementById('inter_id_card_number').value = prof.id_card_number || '';
-                document.getElementById('inter_license_number').value = prof.license_number || '';
-                document.getElementById('inter_address').value = prof.address || '';
-                document.getElementById('inter_verification_status').value = prof.verification_status || 'pending';
             } else if (['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'].includes(acc.role_code)) {
-                if (staffFields) staffFields.style.display = 'block';
-
                 document.getElementById('staff_full_name').value = prof.full_name || acc.display_name || '';
                 document.getElementById('staff_phone_number').value = prof.phone_number || acc.phone_number || '';
                 document.getElementById('staff_department').value = prof.department || '';
@@ -1257,6 +1221,21 @@ async function submitAdminEditProfile(e) {
     const saveBtn = document.getElementById('btnSaveAdminEdit');
     const alertMsg = document.getElementById('editAlertMsg');
 
+    const showEditAlert = (msg, isError = true) => {
+        if (alertMsg) {
+            alertMsg.className = isError ? 'alert alert-danger' : 'alert alert-success';
+            alertMsg.style.display = 'block';
+            alertMsg.innerText = msg;
+            alertMsg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    };
+
+    const newPassword = (document.getElementById('edit_new_password')?.value || '').trim();
+    if (newPassword.length > 0 && newPassword.length < 6) {
+        showEditAlert('Mật khẩu mới phải có tối thiểu 6 ký tự!', true);
+        return;
+    }
+
     saveBtn.disabled = true;
     saveBtn.innerHTML = 'Đang lưu và ghi log...';
     if (alertMsg) alertMsg.style.display = 'none';
@@ -1271,14 +1250,16 @@ async function submitAdminEditProfile(e) {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = null;
+        try {
+            data = JSON.parse(rawText);
+        } catch (parseErr) {
+            data = { success: false, message: 'Máy chủ trả về phản hồi không hợp lệ (HTTP ' + res.status + ').' };
+        }
 
-        if (res.ok && data.success) {
-            if (alertMsg) {
-                alertMsg.className = 'alert alert-success';
-                alertMsg.style.display = 'block';
-                alertMsg.innerText = data.message || 'Cập nhật thành công!';
-            }
+        if (res.ok && data && data.success) {
+            showEditAlert(data.message || 'Cập nhật thành công!', false);
             if (typeof Toast !== 'undefined') {
                 Toast.show(data.message || 'Cập nhật thành công!', 'success');
             }
@@ -1287,20 +1268,12 @@ async function submitAdminEditProfile(e) {
                 window.location.reload();
             }, 800);
         } else {
-            if (alertMsg) {
-                alertMsg.className = 'alert alert-danger';
-                alertMsg.style.display = 'block';
-                alertMsg.innerText = data.message || 'Lỗi khi cập nhật hồ sơ!';
-            }
+            showEditAlert((data && data.message) ? data.message : 'Lỗi khi cập nhật hồ sơ!', true);
             saveBtn.disabled = false;
             saveBtn.innerHTML = '<span>Lưu thay đổi và Ghi log</span>';
         }
     } catch (err) {
-        if (alertMsg) {
-            alertMsg.className = 'alert alert-danger';
-            alertMsg.style.display = 'block';
-            alertMsg.innerText = 'Lỗi kết nối tới máy chủ, vui lòng thử lại!';
-        }
+        showEditAlert('Lỗi kết nối tới máy chủ, vui lòng thử lại!', true);
         saveBtn.disabled = false;
         saveBtn.innerHTML = '<span>Lưu thay đổi và Ghi log</span>';
     }

@@ -26,14 +26,45 @@
     border-color: #0f766e !important;
     color: #0f766e !important;
 }
+.btn-table-action.btn-table-result {
+    background: #ecfdf5 !important;
+    border-color: #6ee7b7 !important;
+    color: #047857 !important;
+}
+.btn-table-action.btn-table-result:hover {
+    background: #d1fae5 !important;
+    border-color: #10b981 !important;
+    color: #065f46 !important;
+}
+.btn-table-action.btn-table-review {
+    background: #fffbeb !important;
+    border-color: #fcd34d !important;
+    color: #b45309 !important;
+}
+.btn-table-action.btn-table-review:hover {
+    background: #fef3c7 !important;
+    border-color: #f59e0b !important;
+    color: #92400e !important;
+}
+.btn-table-action.btn-table-chat {
+    background: #f0f9ff !important;
+    border-color: #7dd3fc !important;
+    color: #0369a1 !important;
+}
+.btn-table-action.btn-table-chat:hover {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+    color: #075985 !important;
+}
 .btn-table-action.btn-table-reinvite {
-    border-color: #d97706 !important;
-    color: #d97706 !important;
+    background: #faf5ff !important;
+    border-color: #d8b4fe !important;
+    color: #7e22ce !important;
 }
 .btn-table-action.btn-table-reinvite:hover {
-    background: #fffbeb !important;
-    border-color: #b45309 !important;
-    color: #b45309 !important;
+    background: #f3e8ff !important;
+    border-color: #a855f7 !important;
+    color: #6b21a8 !important;
 }
 .result-choice-card {
     transition: all 0.2s ease !important;
@@ -42,16 +73,118 @@
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
+.employer-meetings-card {
+    transform: none !important;
+    overflow: visible !important;
+}
+.employer-meetings-card:hover {
+    transform: none !important;
+}
+.employer-meetings-table-wrap {
+    width: 100%;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+}
+.employer-meetings-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.employer-meetings-table .em-col-stt { width: 50px; }
+.employer-meetings-table .em-col-person { width: 21%; }
+.employer-meetings-table .em-col-time { width: 14%; }
+.employer-meetings-table .em-col-place { width: auto; }
+.employer-meetings-table .em-col-status { width: 128px; }
+.employer-meetings-table .em-col-action { width: 19%; }
+.employer-meetings-table th,
+.employer-meetings-table td {
+    padding: 0.7rem 0.55rem;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.employer-meetings-table tbody td {
+    border-bottom: 1px solid #f1f5f9;
+}
+.employer-meetings-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.employer-meetings-table thead th {
+    position: -webkit-sticky;
+    position: sticky;
+    top: var(--em-sticky-top, 58px);
+    z-index: 40;
+    background: #f8fafc;
+    border-bottom: 2px solid #e2e8f0;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+    text-align: center !important;
+}
+.employer-meetings-table .em-stt-cell {
+    text-align: center;
+    font-weight: 700;
+    color: #64748b;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.employer-meetings-table .em-status-badge {
+    white-space: normal !important;
+    line-height: 1.25;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    text-align: center;
+    max-width: 100%;
+}
+.employer-meetings-actions {
+    display: flex;
+    gap: 0.35rem;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.em-detail-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.16rem 0.45rem;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+.em-detail-btn:hover {
+    border-color: #0d9488;
+    color: #0d9488;
+    background: #f0fdfa;
+}
+@media (max-width: 960px) {
+    .employer-meetings-table-wrap {
+        overflow-x: auto !important;
+    }
+    .employer-meetings-table {
+        min-width: 780px;
+    }
+    .employer-meetings-table thead th {
+        top: 0;
+    }
+}
 </style>
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-    <div>
-        <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Quản lý và Lên lịch phỏng vấn</h1>
-        <p style="color: var(--slate-500); font-size: 0.95rem;">Theo dõi lịch hẹn trao đổi trực tiếp hoặc phỏng vấn trực tuyến với người lao động</p>
-    </div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+    <h1 style="font-size: 1.55rem; font-weight: 800; color: var(--dark); margin: 0;">Quản lý lịch phỏng vấn</h1>
     <div>
         <button type="button" class="btn btn-primary" id="toggleCreateMeetingBtn" style="font-weight: 700;">
-            <?= icon('meetings', '', 16) ?> <span style="margin-left: 4px;">+ Tạo lịch hẹn Mới</span>
+            <?= icon('meetings', '', 16) ?> <span style="margin-left: 4px;">+ Tạo lịch hẹn</span>
         </button>
     </div>
 </div>
@@ -65,10 +198,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
 ?>
 <section class="meetings-overview" aria-labelledby="meetings-overview-title">
     <div class="meetings-overview-header">
-        <div>
-            <h2 id="meetings-overview-title">Tổng quan lịch phỏng vấn</h2>
-            <p>Bấm vào từng lịch để xem nhanh người lao động, thời gian và địa điểm.</p>
-        </div>
+        <h2 id="meetings-overview-title">Tổng quan lịch phỏng vấn</h2>
         <strong style="color: #0f766e; font-size: 0.9rem;"><?= count($meetings ?? []) ?> lịch</strong>
     </div>
     <div class="meeting-overview-grid">
@@ -81,9 +211,11 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                     data-person="<?= htmlspecialchars($overview['seeker_name'] ?? '') ?>"
                     data-date="<?= !empty($overview['meeting_date']) ? date('d/m/Y', strtotime($overview['meeting_date'])) : '' ?>"
                     data-time="<?= htmlspecialchars(substr($overview['start_time'] ?? '', 0, 5) . (!empty($overview['end_time']) ? ' - ' . substr($overview['end_time'], 0, 5) : '')) ?>"
+                    data-range="<?= htmlspecialchars($overview['interview_range'] ?? '') ?>"
                     data-format="<?= ($overview['meeting_format'] ?? '') === 'online' ? 'Trực tuyến' : 'Trực tiếp' ?>"
                     data-location="<?= htmlspecialchars($overview['location_or_meeting_link'] ?? ($overview['workplace_address'] ?? '')) ?>"
                     data-status="<?= htmlspecialchars($overview['meeting_status'] ?? '') ?>"
+                    data-prep="<?= htmlspecialchars($overview['prep_guide'] ?? '') ?>"
                     data-note="<?= htmlspecialchars($overview['meeting_note'] ?? '') ?>"
                     onclick="openMeetingDetail(this)">
                     <span class="meeting-overview-date"><?= icon('calendar', '', 13) ?> <?= !empty($overview['meeting_date']) ? date('d/m/Y', strtotime($overview['meeting_date'])) : 'Chưa có ngày' ?></span>
@@ -105,9 +237,11 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
             <div><dt>Người lao động</dt><dd data-detail-field="person"></dd></div>
             <div><dt>Ngày</dt><dd data-detail-field="date"></dd></div>
             <div><dt>Thời gian</dt><dd data-detail-field="time"></dd></div>
+            <div><dt>Khung dự kiến</dt><dd data-detail-field="range"></dd></div>
             <div><dt>Hình thức</dt><dd data-detail-field="format"></dd></div>
             <div><dt>Địa điểm / đường dẫn</dt><dd data-detail-field="location"></dd></div>
             <div><dt>Trạng thái</dt><dd data-detail-field="status"></dd></div>
+            <div><dt>Hướng dẫn chuẩn bị</dt><dd data-detail-field="prep"></dd></div>
             <div><dt>Ghi chú</dt><dd data-detail-field="note"></dd></div>
         </dl>
     </div>
@@ -117,7 +251,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
 <div class="card" id="createMeetingCard" style="display: none; margin-bottom: 1.5rem; border: 1px solid #99f6e4; background: #fafdfc;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #ccfbf1; padding-bottom: 0.75rem;">
         <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0; color: var(--dark); display: flex; align-items: center; gap: 0.4rem;">
-            <?= icon('calendar', '', 18) ?> Tạo cuộc hẹn phỏng vấn Mới
+            <?= icon('calendar', '', 18) ?> Tạo lịch hẹn mới
         </h3>
         <button type="button" id="closeCreateMeetingBtn" style="background: none; border: none; font-size: 1.25rem; cursor: pointer; color: #94a3b8;">&times;</button>
     </div>
@@ -125,14 +259,14 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
     <form action="<?= url('/employer/meetings/store') ?>" method="POST">
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
             <div class="form-group" style="margin: 0;">
-                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Chọn đơn ứng tuyển / Người lao động *</label>
+                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Ứng viên & vị trí *</label>
                 <select name="request_id" class="form-control" required style="padding: 0.55rem;">
                     <?php if (empty($applications)): ?>
                         <option value="">-- Chưa có người lao động nào được duyệt --</option>
                     <?php else: ?>
                         <?php foreach ($applications as $app): ?>
                             <option value="<?= $app['request_id'] ?>">
-                                <?= htmlspecialchars($app['seeker_name'] ?? ($app['full_name'] ?? 'Người lao động #' . $app['request_id'])) ?> — Vị trí: <?= htmlspecialchars($app['job_title'] ?? '') ?>
+                                <?= htmlspecialchars($app['seeker_name'] ?? ($app['full_name'] ?? 'Người lao động #' . $app['request_id'])) ?> · <?= htmlspecialchars($app['job_title'] ?? '') ?>
                             </option>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -140,10 +274,10 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
             </div>
 
             <div class="form-group" style="margin: 0;">
-                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Hình thức phỏng vấn *</label>
+                <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Hình thức *</label>
                 <select name="meeting_format" class="form-control" style="padding: 0.55rem;">
-                    <option value="offline">Trực tiếp tại cơ sở / văn phòng (Offline)</option>
-                    <option value="online">Trực tuyến Google Meet / Zoom (Online)</option>
+                    <option value="offline">Trực tiếp</option>
+                    <option value="online">Trực tuyến (Online)</option>
                 </select>
             </div>
         </div>
@@ -164,145 +298,155 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
         </div>
 
         <div style="margin-bottom: 1rem;">
-            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Khoảng ngày dự kiến phỏng vấn (để người lao động chuẩn bị thời gian và xin dời lịch nếu cần):</label>
-            <input type="text" name="interview_range" class="form-control" value="<?= date('d/m/Y', strtotime('+1 day')) ?> - <?= date('d/m/Y', strtotime('+4 days')) ?>" placeholder="Ví dụ: <?= date('d/m/Y', strtotime('+1 day')) ?> - <?= date('d/m/Y', strtotime('+4 days')) ?>" style="padding: 0.55rem;">
+            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Khoảng ngày dự kiến</label>
+            <input type="text" name="interview_range" class="form-control" value="<?= date('d/m/Y', strtotime('+1 day')) ?> - <?= date('d/m/Y', strtotime('+4 days')) ?>" placeholder="VD: <?= date('d/m/Y', strtotime('+1 day')) ?> - <?= date('d/m/Y', strtotime('+4 days')) ?>" style="padding: 0.55rem;">
         </div>
 
         <div style="margin-bottom: 1rem;">
-            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Địa chỉ hoặc link phòng họp *</label>
-            <input type="text" name="location_or_meeting_link" class="form-control" required placeholder="Địa chỉ cơ sở làm việc hoặc https://meet.google.com/..." style="padding: 0.55rem;">
+            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Địa điểm / Link họp *</label>
+            <input type="text" name="location_or_meeting_link" class="form-control" required placeholder="Địa chỉ cơ sở hoặc link Google Meet / Zoom" style="padding: 0.55rem;">
         </div>
 
         <div style="margin-bottom: 1rem;">
-            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Cẩm nang hướng dẫn người lao động chuẩn bị trước buổi phỏng vấn:</label>
-            <textarea name="prep_guide" class="form-control" rows="2" placeholder="Ví dụ: Tìm hiểu kỹ thông tin công ty, chuẩn bị phần giới thiệu kinh nghiệm bản thân, mang theo CCCD..." style="padding: 0.55rem;">Tìm hiểu thông tin công ty và vị trí ứng tuyển. Chuẩn bị phần giới thiệu kinh nghiệm bản thân và mang theo CCCD cùng thông tin hồ sơ cá nhân trên JobLink khi đến phỏng vấn.</textarea>
+            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Hướng dẫn chuẩn bị</label>
+            <textarea name="prep_guide" class="form-control" rows="2" placeholder="Mang theo CCCD, hồ sơ hoặc nội dung cần chuẩn bị..." style="padding: 0.55rem;">Tìm hiểu thông tin công ty, chuẩn bị phần giới thiệu kinh nghiệm và mang theo CCCD khi đến phỏng vấn.</textarea>
         </div>
 
         <div style="margin-bottom: 1.25rem;">
-            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Ghi chú thêm:</label>
-            <textarea name="meeting_note" class="form-control" rows="2" placeholder="Mang theo CCCD/VNeID, hồ sơ gốc hoặc chuẩn bị bài test..." style="padding: 0.55rem;"></textarea>
+            <label class="form-label" style="font-weight: 700; font-size: 0.85rem;">Ghi chú</label>
+            <textarea name="meeting_note" class="form-control" rows="2" placeholder="Ghi chú thêm cho ứng viên (nếu có)..." style="padding: 0.55rem;"></textarea>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
-            <button type="button" id="cancelCreateMeetingBtn" class="btn btn-outline">Hủy bỏ</button>
+            <button type="button" id="cancelCreateMeetingBtn" class="btn btn-outline">Hủy</button>
             <button type="submit" class="btn btn-primary" style="font-weight: 700;">
-                <?= icon('meetings', '', 16) ?> <span style="margin-left: 5px;">Xác nhận và Tạo lịch hẹn</span>
+                <?= icon('meetings', '', 16) ?> <span style="margin-left: 5px;">Tạo lịch hẹn</span>
             </button>
         </div>
     </form>
 </div>
 
 <!-- DANH SÁCH CUỘC HẸN (FULL WIDTH, COMPACT 1-LINE ROWS) -->
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
-        <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0; color: var(--dark);">
+<div class="card employer-meetings-card" id="employerMeetingsCard">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3 style="font-size: 1.12rem; font-weight: 700; margin: 0; color: var(--dark);">
             Danh sách lịch phỏng vấn (<?= count($meetings) ?>)
         </h3>
     </div>
 
-    <div class="table-responsive">
-        <table class="table" style="width: 100%; border-collapse: collapse;">
+    <div class="table-responsive employer-meetings-table-wrap">
+        <table class="table employer-meetings-table">
+            <colgroup>
+                <col class="em-col-stt">
+                <col class="em-col-person">
+                <col class="em-col-time">
+                <col class="em-col-place">
+                <col class="em-col-status">
+                <col class="em-col-action">
+            </colgroup>
             <thead>
-                <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0;">
-                    <th style="padding: 0.75rem 1rem; text-align: left; white-space: nowrap; min-width: 220px;">Người lao động</th>
-                    <th style="padding: 0.75rem 1rem; text-align: left; white-space: nowrap; min-width: 150px;">Thời gian</th>
-                    <th style="padding: 0.75rem 1rem; text-align: left; min-width: 220px;">Hình thức / Địa điểm</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; white-space: nowrap; width: 150px;">Trạng thái và Tiến độ</th>
-                    <th style="padding: 0.75rem 1rem; text-align: right; white-space: nowrap; min-width: 180px;">Xử lý</th>
+                <tr>
+                    <th>STT</th>
+                    <th>Người lao động</th>
+                    <th>Thời gian</th>
+                    <th>Hình thức &amp; Địa điểm</th>
+                    <th>Trạng thái</th>
+                    <th>Xử lý</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($meetings)): ?>
-                    <tr><td colspan="5" style="text-align: center; color: var(--slate-400); padding: 3rem 1rem;">Chưa có lịch hẹn nào. Bấm <strong>"+ Tạo lịch hẹn Mới"</strong> để lên lịch phỏng vấn!</td></tr>
+                    <tr><td colspan="6" style="text-align: center; color: var(--slate-400); padding: 3rem 1rem;">Chưa có lịch hẹn nào.</td></tr>
                 <?php else: ?>
-                    <?php foreach ($meetings as $m): ?>
+                    <?php foreach (array_values($meetings) as $mIdx => $m): ?>
                         <?php
                             $isPast = (!empty($m['meeting_date']) && strtotime($m['meeting_date']) <= strtotime(date('Y-m-d'))) || ($m['meeting_status'] === 'completed');
+                            $timeRange = substr($m['start_time'], 0, 5) . (!empty($m['end_time']) ? ' - ' . substr($m['end_time'], 0, 5) : '');
+                            if (in_array($m['request_status'] ?? '', ['accepted', 'invitation_accepted'], true)) {
+                                $emDec = $m['seeker_decision'] ?? 'pending_confirm';
+                                if ($emDec === 'declined') {
+                                    $statusLabel = 'Đã từ chối';
+                                    $statusBadge = '<span class="badge badge-danger em-status-badge" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700;">Đã từ chối</span>';
+                                } elseif ($emDec === 'pending_confirm') {
+                                    $statusLabel = 'Chờ xác nhận';
+                                    $statusBadge = '<span class="badge badge-primary em-status-badge" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700;">' . icon('clock', '', 12) . ' <span>Chờ xác nhận</span></span>';
+                                } else {
+                                    $statusLabel = 'Đã nhận việc';
+                                    $statusBadge = '<span class="badge badge-success em-status-badge" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700;">' . icon('check_circle', '', 12) . ' <span>Đã nhận việc</span></span>';
+                                }
+                            } elseif ($m['meeting_status'] === 'scheduled') {
+                                if ($isPast) {
+                                    $statusLabel = 'Chờ kết quả';
+                                    $statusBadge = '<span class="badge em-status-badge" style="background: #e0e7ff; color: #3730a3; font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700;">Chờ kết quả</span>';
+                                } else {
+                                    $statusLabel = 'Sắp diễn ra';
+                                    $statusBadge = '<span class="badge badge-warning em-status-badge" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 600;">Sắp diễn ra</span>';
+                                }
+                            } elseif ($m['meeting_status'] === 'completed') {
+                                $statusLabel = 'Đã xong';
+                                $statusBadge = '<span class="badge badge-success em-status-badge" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700;">' . icon('check', '', 12) . ' <span>Đã xong</span></span>';
+                            } else {
+                                $statusLabel = 'Đã hủy';
+                                $statusBadge = '<span class="badge badge-danger em-status-badge" style="font-size: 0.75rem; padding: 0.25rem 0.55rem;">Đã hủy</span>';
+                            }
                         ?>
-                        <tr style="border-bottom: 1px solid #f1f5f9; vertical-align: middle;">
-                            <td style="padding: 0.75rem 1rem; white-space: nowrap;">
-                                <div>
-                                    <a href="<?= url('/employer/candidates/' . ($m['seeker_id'] ?? '')) ?>" style="color: #0d9488; font-weight: 700; text-decoration: none; font-size: 0.95rem;" title="Xem hồ sơ">
-                                        <?= htmlspecialchars($m['seeker_name']) ?>
-                                    </a>
-                                    <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.15rem; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                        <?= htmlspecialchars($m['job_title']) ?>
-                                    </div>
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td class="em-stt-cell"><?= $mIdx + 1 ?></td>
+                            <td>
+                                <a href="<?= url('/employer/candidates/' . ($m['seeker_id'] ?? '')) ?>" style="color: #0d9488; font-weight: 700; text-decoration: none; font-size: 0.92rem; line-height: 1.3; display: inline-block;" title="Xem hồ sơ">
+                                    <?= htmlspecialchars($m['seeker_name']) ?>
+                                </a>
+                                <div style="font-size: 0.77rem; color: #64748b; margin-top: 0.15rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="<?= htmlspecialchars($m['job_title']) ?>">
+                                    <?= htmlspecialchars($m['job_title']) ?>
                                 </div>
                             </td>
-                            <td style="padding: 0.75rem 1rem; white-space: nowrap;">
-                                <div style="color: #0f172a; font-weight: 700; font-size: 0.9rem;">
+                            <td>
+                                <div style="color: #0f172a; font-weight: 700; font-size: 0.88rem;">
                                     <?= date('d/m/Y', strtotime($m['meeting_date'])) ?>
                                 </div>
-                                <div style="font-size: 0.8rem; color: #0d9488; font-weight: 600; margin-top: 0.1rem;">
-                                    <?= icon('clock', '', 13) ?> <?= substr($m['start_time'], 0, 5) ?><?= !empty($m['end_time']) ? ' - ' . substr($m['end_time'], 0, 5) : '' ?>
+                                <div style="font-size: 0.78rem; color: #0d9488; font-weight: 600; margin-top: 0.12rem; display: flex; align-items: center; gap: 0.2rem;">
+                                    <?= icon('clock', '', 12) ?> <span><?= $timeRange ?></span>
                                 </div>
-                                <?php if (!empty($m['interview_range'])): ?>
-                                    <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.1rem;">
-                                        Khung: <?= htmlspecialchars($m['interview_range']) ?>
-                                    </div>
-                                <?php endif; ?>
                             </td>
-                            <td style="padding: 0.75rem 1rem;">
-                                <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap;">
-                                    <span class="badge <?= $m['meeting_format'] === 'online' ? 'badge-primary' : 'badge-slate' ?>" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; white-space: nowrap; flex-shrink: 0;">
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 0.4rem; min-width: 0;">
+                                    <span class="badge <?= $m['meeting_format'] === 'online' ? 'badge-primary' : 'badge-slate' ?>" style="font-size: 0.72rem; padding: 0.18rem 0.45rem; white-space: nowrap; flex-shrink: 0;">
                                         <?= $m['meeting_format'] === 'online' ? 'Online' : 'Trực tiếp' ?>
                                     </span>
                                     <?php if ($m['meeting_format'] === 'online'): ?>
-                                        <a href="<?= htmlspecialchars($m['location_or_meeting_link']) ?>" target="_blank" style="font-size: 0.82rem; color: #0d9488; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; max-width: 200px; white-space: nowrap;" title="<?= htmlspecialchars($m['location_or_meeting_link']) ?>">
+                                        <a href="<?= htmlspecialchars($m['location_or_meeting_link']) ?>" target="_blank" rel="noopener noreferrer" style="font-size: 0.8rem; color: #0d9488; font-weight: 600; text-decoration: none; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="<?= htmlspecialchars($m['location_or_meeting_link']) ?>">
                                             <?= htmlspecialchars($m['location_or_meeting_link']) ?>
                                         </a>
                                     <?php else: ?>
-                                        <span style="font-size: 0.82rem; color: #475569; overflow: hidden; text-overflow: ellipsis; max-width: 220px; white-space: nowrap;" title="<?= htmlspecialchars($m['location_or_meeting_link']) ?>">
+                                        <span style="font-size: 0.8rem; color: #475569; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="<?= htmlspecialchars($m['location_or_meeting_link']) ?>">
                                             <?= htmlspecialchars($m['location_or_meeting_link']) ?>
                                         </span>
                                     <?php endif; ?>
+                                    <button type="button" class="em-detail-btn"
+                                        data-title="<?= htmlspecialchars($m['job_title'] ?? 'Chi tiết cuộc hẹn') ?>"
+                                        data-person="<?= htmlspecialchars($m['seeker_name'] ?? '') ?>"
+                                        data-date="<?= date('d/m/Y', strtotime($m['meeting_date'])) ?>"
+                                        data-time="<?= htmlspecialchars($timeRange) ?>"
+                                        data-range="<?= htmlspecialchars($m['interview_range'] ?? '') ?>"
+                                        data-format="<?= $m['meeting_format'] === 'online' ? 'Trực tuyến' : 'Trực tiếp' ?>"
+                                        data-location="<?= htmlspecialchars($m['location_or_meeting_link'] ?? '') ?>"
+                                        data-status="<?= htmlspecialchars($statusLabel) ?>"
+                                        data-prep="<?= htmlspecialchars($m['prep_guide'] ?? '') ?>"
+                                        data-note="<?= htmlspecialchars($m['meeting_note'] ?? '') ?>"
+                                        onclick="openMeetingDetail(this)">Chi tiết</button>
                                 </div>
-                                <?php if (!empty($m['prep_guide'])): ?>
-                                    <div style="font-size: 0.74rem; color: #0d9488; margin-top: 0.2rem; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($m['prep_guide']) ?>">
-                                        <strong>Chuẩn bị:</strong> <?= htmlspecialchars($m['prep_guide']) ?>
-                                    </div>
-                                <?php endif; ?>
-                                <?php if (!empty($m['meeting_note'])): ?>
-                                    <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.15rem; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($m['meeting_note']) ?>">
-                                        <?= htmlspecialchars($m['meeting_note']) ?>
-                                    </div>
-                                <?php endif; ?>
                             </td>
-                            <td style="padding: 0.75rem 1rem; text-align: center; white-space: nowrap;">
-                                <?php if ($m['request_status'] === 'accepted'): ?>
-                                    <span class="badge badge-success" style="font-size: 0.78rem; padding: 0.25rem 0.55rem; font-weight: 700; white-space: nowrap;">
-                                        <?= icon('check_circle', '', 13) ?> Đã nhận việc (100%)
-                                    </span>
-                                <?php elseif ($m['meeting_status'] === 'scheduled'): ?>
-                                    <?php if ($isPast): ?>
-                                        <span class="badge" style="background: #e0e7ff; color: #3730a3; font-size: 0.78rem; padding: 0.25rem 0.55rem; font-weight: 700; white-space: nowrap;">
-                                            75% Đã PV xong (Chờ KQ)
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="badge badge-warning" style="font-size: 0.78rem; padding: 0.25rem 0.55rem; white-space: nowrap;">
-                                            50% Đang chuẩn bị
-                                        </span>
-                                    <?php endif; ?>
-                                <?php elseif ($m['meeting_status'] === 'completed'): ?>
-                                    <span class="badge badge-success" style="font-size: 0.78rem; padding: 0.25rem 0.55rem; font-weight: 700; white-space: nowrap;">
-                                        <?= icon('check', '', 12) ?> Hoàn thành (75%)
-                                    </span>
-                                <?php else: ?>
-                                    <span class="badge badge-danger" style="font-size: 0.78rem; padding: 0.25rem 0.55rem; white-space: nowrap;">Đã hủy</span>
-                                <?php endif; ?>
+                            <td style="text-align: center;">
+                                <?= $statusBadge ?>
                             </td>
-                            <td style="padding: 0.75rem 1rem; text-align: right; white-space: nowrap;">
-                                <div style="display: flex; gap: 0.35rem; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
-                                    <?php if ($m['request_status'] === 'accepted'): ?>
-                                        <span style="font-size: 0.78rem; color: #059669; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
-                                            <?= icon('check_circle', '', 14) ?> Đã tiếp nhận chính thức
-                                        </span>
-                                        <a href="<?= url('/employer/candidate-reviews') ?>" class="btn-table-action" title="Đánh giá người lao động">
-                                            <?= icon('star', '', 13) ?> đánh giá
+                            <td style="text-align: right;">
+                                <div class="employer-meetings-actions">
+                                    <?php if (in_array($m['request_status'] ?? '', ['accepted', 'invitation_accepted'], true)): ?>
+                                        <a href="<?= url('/employer/candidate-reviews') ?>" class="btn-table-action btn-table-review" title="Đánh giá người lao động">
+                                            <?= icon('star', '', 13) ?> Đánh giá
                                         </a>
                                         <a href="<?= url('/employer/messages?partner_id=' . ($m['seeker_account_id'] ?? 0) . '&seeker_id=' . ($m['seeker_id'] ?? 0) . '&request_id=' . ($m['request_id'] ?? 0) . '&job_id=' . ($m['job_post_id'] ?? 0)) ?>"
-                                           class="btn-table-action"
+                                           class="btn-table-action btn-table-chat"
                                            title="Nhắn tin trao đổi với người lao động">
                                             <?= icon('chat', '', 13) ?> Nhắn tin
                                         </a>
@@ -315,7 +459,7 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                                                 </button>
                                             </form>
                                         <?php else: ?>
-                                            <button type="button" class="btn-table-action btn-open-result-modal"
+                                            <button type="button" class="btn-table-action btn-table-result btn-open-result-modal"
                                                     data-meeting-id="<?= $m['meeting_id'] ?>"
                                                     data-request-id="<?= $m['request_id'] ?>"
                                                     data-seeker-name="<?= htmlspecialchars($m['seeker_name']) ?>"
@@ -326,14 +470,14 @@ $overviewMeetings = array_slice($overviewMeetings, 0, 6);
                                             </button>
 
                                             <?php if ($m['meeting_status'] === 'completed'): ?>
-                                                <a href="<?= url('/employer/candidate-reviews') ?>" class="btn-table-action" title="Đánh giá người lao động">
-                                                    <?= icon('star', '', 13) ?> đánh giá
+                                                <a href="<?= url('/employer/candidate-reviews') ?>" class="btn-table-action btn-table-review" title="Đánh giá người lao động">
+                                                    <?= icon('star', '', 13) ?> Đánh giá
                                                 </a>
                                             <?php endif; ?>
                                         <?php endif; ?>
 
                                         <a href="<?= url('/employer/messages?partner_id=' . ($m['seeker_account_id'] ?? 0) . '&seeker_id=' . ($m['seeker_id'] ?? 0) . '&request_id=' . ($m['request_id'] ?? 0) . '&job_id=' . ($m['job_post_id'] ?? 0)) ?>"
-                                           class="btn-table-action"
+                                           class="btn-table-action btn-table-chat"
                                            title="Nhắn tin trao đổi với người lao động">
                                             <?= icon('chat', '', 13) ?> Nhắn tin
                                         </a>
@@ -644,6 +788,26 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.target === resultModal) resultModal.style.display = 'none';
         });
     }
+
+    // Đồng bộ vị trí top của tiêu đề bảng sticky khớp sát mép dưới thanh tiêu đề trang
+    const meetingsCard = document.getElementById('employerMeetingsCard');
+    function syncMeetingsTableStickyOffset() {
+        if (!meetingsCard) return;
+        const pageHeader = document.querySelector('.workspace-page-sticky-header, .workspace-zone-header');
+        if (!pageHeader) {
+            meetingsCard.style.setProperty('--em-sticky-top', '0px');
+            return;
+        }
+        const computedTop = parseFloat(window.getComputedStyle(pageHeader).top) || 0;
+        const offset = Math.max(0, Math.round(computedTop + pageHeader.getBoundingClientRect().height) - 1);
+        meetingsCard.style.setProperty('--em-sticky-top', offset + 'px');
+    }
+
+    syncMeetingsTableStickyOffset();
+    requestAnimationFrame(syncMeetingsTableStickyOffset);
+    setTimeout(syncMeetingsTableStickyOffset, 150);
+    window.addEventListener('resize', syncMeetingsTableStickyOffset);
+    window.addEventListener('load', syncMeetingsTableStickyOffset);
 });
 </script>
 <script src="<?= asset('js/meetings/meetings.js?v=' . (file_exists(__DIR__ . '/../../js/meetings/meetings.js') ? filemtime(__DIR__ . '/../../js/meetings/meetings.js') : time())) ?>"></script>

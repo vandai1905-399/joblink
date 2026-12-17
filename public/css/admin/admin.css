@@ -86,3 +86,181 @@
     line-height: 1.2;
     box-shadow: none !important;
 }
+
+/* Admin table MenuStrip action button & floating menu */
+.adm-menustrip-wrap {
+    display: inline-flex;
+    justify-content: flex-end;
+    position: relative;
+}
+
+.adm-menustrip-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    height: 32px;
+    padding: 0 0.72rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.adm-menustrip-trigger:hover,
+.adm-menustrip-trigger.is-open {
+    background: #f0fdfa;
+    border-color: #0d9488;
+    color: #0f766e;
+    box-shadow: 0 2px 6px rgba(13, 148, 136, 0.12);
+}
+
+.adm-menustrip-menu {
+    display: none;
+    position: fixed;
+    z-index: 9995;
+    min-width: 210px;
+    padding: 0.35rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.adm-menustrip-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: admMenuIn 0.12s ease-out;
+}
+
+@keyframes admMenuIn {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.adm-menustrip-menu form {
+    margin: 0;
+    display: block;
+    width: 100%;
+}
+
+.adm-menustrip-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.44rem 0.6rem;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.adm-menustrip-item svg {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.adm-menustrip-item:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.adm-menustrip-item.is-info {
+    color: #0369a1;
+}
+.adm-menustrip-item.is-info svg {
+    background: #e0f2fe;
+    color: #0284c7;
+}
+.adm-menustrip-item.is-info:hover {
+    background: #f0f9ff;
+    color: #075985;
+}
+
+.adm-menustrip-item.is-violet {
+    color: #6d28d9;
+}
+.adm-menustrip-item.is-violet svg {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+.adm-menustrip-item.is-violet:hover {
+    background: #f5f3ff;
+    color: #5b21b6;
+}
+
+.adm-menustrip-item.is-primary {
+    color: #0f766e;
+}
+.adm-menustrip-item.is-primary svg {
+    background: #ccfbf1;
+    color: #0d9488;
+}
+.adm-menustrip-item.is-primary:hover {
+    background: #f0fdfa;
+    color: #115e59;
+}
+
+.adm-menustrip-item.is-success {
+    color: #047857;
+}
+.adm-menustrip-item.is-success svg {
+    background: #dcfce7;
+    color: #16a34a;
+}
+.adm-menustrip-item.is-success:hover {
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.adm-menustrip-item.is-warning {
+    color: #b45309;
+}
+.adm-menustrip-item.is-warning svg {
+    background: #fef3c7;
+    color: #d97706;
+}
+.adm-menustrip-item.is-warning:hover {
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.adm-menustrip-item.is-danger {
+    color: #dc2626;
+}
+.adm-menustrip-item.is-danger svg {
+    background: #fee2e2;
+    color: #dc2626;
+}
+.adm-menustrip-item.is-danger:hover {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.adm-menustrip-divider {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 0.25rem 0.35rem;
+}

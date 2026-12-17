@@ -500,8 +500,7 @@ body:has(.messenger-container) .embedded-content-wrapper,
     color: #475569;
 }
 
-.conv-role-badge.role-employer_admin,
-.conv-role-badge.role-intermediary {
+.conv-role-badge.role-employer_admin {
     background: #eff6ff;
     color: #2563eb;
 }

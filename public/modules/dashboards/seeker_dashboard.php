@@ -5,10 +5,30 @@ $extraJs = ['js/jobs/ai_recommendation.js'];
 // Danh sách ID việc làm đã lưu của ứng viên
 $savedJobIds = !empty($savedJobs) ? array_map('intval', array_column($savedJobs, 'job_post_id')) : [];
 
-// Danh sách đơn ứng tuyển đã được nhận việc / trúng tuyển
-$acceptedJobs = array_filter($appliedJobs ?? [], function($j) {
-    return in_array($j['request_status'] ?? '', ['accepted', 'invitation_accepted']);
-});
+// Danh sách đơn ứng tuyển đã trúng tuyển (loại trừ các offer đã chủ động từ chối)
+$acceptedJobs = array_values(array_filter($appliedJobs ?? [], function($j) {
+    return in_array($j['request_status'] ?? '', ['accepted', 'invitation_accepted'], true)
+        && ($j['seeker_decision'] ?? 'pending_confirm') !== 'declined';
+}));
+
+$hasPendingOffer = false;
+$hasConfirmedOffer = false;
+$openOfferIds = [];
+foreach ($acceptedJobs as $ajItem) {
+    $dec = $ajItem['seeker_decision'] ?? 'pending_confirm';
+    $empType = $ajItem['employment_type'] ?? 'full_time';
+    $ajOnb = !empty($ajItem['onboarding_details']) ? json_decode($ajItem['onboarding_details'], true) : null;
+    $isPastShift = ($empType !== 'full_time') && !empty($ajOnb['end_date']) && strtotime($ajOnb['end_date']) < strtotime(date('Y-m-d'));
+    if ($dec === 'confirmed') {
+        $hasConfirmedOffer = true;
+        if (!$isPastShift) {
+            $openOfferIds[] = intval($ajItem['request_id']);
+        }
+    } elseif ($dec === 'pending_confirm') {
+        $hasPendingOffer = true;
+        $openOfferIds[] = intval($ajItem['request_id']);
+    }
+}
 
 // Lịch hẹn / phỏng vấn sắp diễn ra
 $upcomingMeetings = array_filter($meetings ?? [], function($m) {
@@ -77,10 +97,20 @@ ob_start();
                         </div>
                         <div>
                             <span style="font-size: 0.95rem; font-weight: 800; color: #ffffff; line-height: 1.2;">
-                                Chúc mừng bạn đã trúng tuyển!
+                                <?php if ($hasPendingOffer && !$hasConfirmedOffer): ?>
+                                    Kết quả trúng tuyển phỏng vấn
+                                <?php elseif ($hasPendingOffer): ?>
+                                    Kết quả phỏng vấn &amp; Lịch nhận việc
+                                <?php else: ?>
+                                    Chúc mừng bạn đã trúng tuyển!
+                                <?php endif; ?>
                             </span>
                             <span style="font-size: 0.76rem; color: #d1fae5; margin-left: 0.35rem;">
-                                Chuẩn bị cho ngày làm việc đầu tiên
+                                <?php if ($hasPendingOffer): ?>
+                                    Khi xác nhận đi làm 1 công việc, các lời mời nhận việc khác sẽ tự động từ chối
+                                <?php else: ?>
+                                    Chuẩn bị cho ngày làm việc đầu tiên
+                                <?php endif; ?>
                             </span>
                         </div>
                     </div>
@@ -92,14 +122,24 @@ ob_start();
                 <div style="display: flex; flex-direction: column; gap: 0.45rem;">
                     <?php foreach ($acceptedJobs as $aj):
                         $onb = !empty($aj['onboarding_details']) ? json_decode($aj['onboarding_details'], true) : null;
+                        $decision = $aj['seeker_decision'] ?? 'pending_confirm';
+                        $isConfirmed = ($decision === 'confirmed');
+                        $isFullTimeJob = (($aj['employment_type'] ?? 'full_time') === 'full_time');
+                        $isCompletedShift = !$isFullTimeJob && !empty($onb['end_date']) && strtotime($onb['end_date']) < strtotime(date('Y-m-d'));
                     ?>
                         <div style="background: #ffffff; color: #0f172a; border-radius: 10px; padding: 0.65rem 0.85rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                             <!-- Dòng 1: Tiêu đề việc làm + Doanh nghiệp + Mã hồ sơ + Nút thao tác -->
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.35rem;">
                                 <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                                    <span class="badge badge-success" style="font-size: 0.68rem; font-weight: 700; padding: 0.15rem 0.45rem;">
-                                        Đã nhận việc
-                                    </span>
+                                    <?php if ($isConfirmed): ?>
+                                        <span class="badge badge-success" style="font-size: 0.68rem; font-weight: 700; padding: 0.15rem 0.45rem;">
+                                            <?= $isCompletedShift ? 'Đã nhận việc' : 'Đã chốt đi làm' ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="badge" style="font-size: 0.68rem; font-weight: 700; padding: 0.15rem 0.45rem; background: #fffbeb; color: #b45309; border: 1px solid #fde68a;">
+                                            Đậu PV · Chờ xác nhận
+                                        </span>
+                                    <?php endif; ?>
                                     <h4 style="margin: 0; font-size: 0.92rem; font-weight: 800; color: #0f172a; line-height: 1.3;">
                                         <a href="<?= url('/seeker/applied-jobs') ?>" class="workspace-nav-link" data-title="Hồ sơ đã ứng tuyển" style="color: #0f172a; text-decoration: none;">
                                             <?= htmlspecialchars(formatJobTitle($aj['job_title'])) ?>
@@ -128,11 +168,12 @@ ob_start();
                                 </div>
                             </div>
 
-                            <!-- THANH TIẾN TRÌNH: NỘP HỒ sơ ỨNG TUYỂN -> XÉT DUYỆT HỒ sơ -> PHỎNG VẤN -> BẮT ĐẦU ĐI LÀM -->
+                            <!-- THANH TIẾN TRÌNH: NỘP HỒ SƠ -> XÉT DUYỆT -> PHỎNG VẤN -> CHỜ XÁC NHẬN / BẮT ĐẦU ĐI LÀM -->
                             <div class="hiring-stepper" style="margin: 0.45rem 0; padding: 0.45rem 0.65rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; position: relative;">
-                                    <!-- Thanh nối ngang màu xanh -->
-                                    <div style="position: absolute; top: 11px; left: 12%; right: 12%; height: 3px; background: #10b981; z-index: 1;"></div>
+                                    <div style="position: absolute; top: 11px; left: 12%; right: 12%; height: 3px; background: #e2e8f0; z-index: 1;">
+                                        <div style="height: 100%; width: <?= $isConfirmed ? '100%' : '76%' ?>; background: <?= $isConfirmed ? '#10b981' : '#f59e0b' ?>;"></div>
+                                    </div>
 
                                     <!-- Bước 1: Nộp hồ sơ ứng tuyển -->
                                     <div style="position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1;">
@@ -158,20 +199,27 @@ ob_start();
                                         <span style="font-size: 0.7rem; font-weight: 600; color: #334155; margin-top: 0.2rem; line-height: 1.2;">Phỏng vấn</span>
                                     </div>
 
-                                    <!-- Bước 4: Bắt đầu đi làm -->
+                                    <!-- Bước 4: Chờ xác nhận hoặc Bắt đầu đi làm -->
                                     <div style="position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1;">
-                                        <div style="width: 22px; height: 22px; border-radius: 50%; background: #059669; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; border: 2px solid #ffffff; box-shadow: 0 0 0 3px rgba(5,150,105,0.25);">
-                                            ★
-                                        </div>
-                                        <span style="font-size: 0.7rem; font-weight: 800; color: #059669; margin-top: 0.2rem; line-height: 1.2;">Bắt đầu đi làm</span>
+                                        <?php if ($isConfirmed): ?>
+                                            <div style="width: 22px; height: 22px; border-radius: 50%; background: #059669; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; border: 2px solid #ffffff; box-shadow: 0 0 0 3px rgba(5,150,105,0.25);">
+                                                ★
+                                            </div>
+                                            <span style="font-size: 0.7rem; font-weight: 800; color: #059669; margin-top: 0.2rem; line-height: 1.2;">Bắt đầu đi làm</span>
+                                        <?php else: ?>
+                                            <div style="width: 22px; height: 22px; border-radius: 50%; background: #f59e0b; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; border: 2px solid #ffffff; box-shadow: 0 0 0 3px rgba(245,158,11,0.25);">
+                                                !
+                                            </div>
+                                            <span style="font-size: 0.7rem; font-weight: 800; color: #b45309; margin-top: 0.2rem; line-height: 1.2;">Chờ xác nhận đi làm</span>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Dòng 2: Chi tiết bắt đầu, địa điểm, liên hệ -->
-                            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 0.35rem 0.65rem; font-size: 0.78rem; color: #166534; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem;">
+                            <div style="background: <?= $isConfirmed ? '#f0fdf4' : '#fffbeb' ?>; border: 1px solid <?= $isConfirmed ? '#bbf7d0' : '#fde68a' ?>; border-radius: 6px; padding: 0.35rem 0.65rem; font-size: 0.78rem; color: <?= $isConfirmed ? '#166534' : '#78350f' ?>; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem;">
                                 <div style="display: inline-flex; align-items: center; gap: 0.3rem;">
-                                    <?= icon('calendar', '', 12) ?> <span><strong>Bắt đầu:</strong>
+                                    <?= icon('calendar', '', 12) ?> <span><strong><?= $isConfirmed ? 'Bắt đầu:' : 'Dự kiến nhận việc:' ?></strong>
                                     <?= !empty($onb['start_date']) ? date('d/m/Y', strtotime($onb['start_date'])) : 'Theo trao đổi' ?>
                                     (<?= htmlspecialchars($onb['start_time'] ?? '08:00') ?>)</span>
                                 </div>
@@ -181,7 +229,7 @@ ob_start();
                                         $dashWorkplace = $onb['workplace'] ?? ($aj['workplace_address'] ?? 'Tại nơi làm việc');
                                         $dashMapUrl = getGoogleMapsUrl($dashWorkplace, $aj['workplace_map_url'] ?? '');
                                     ?>
-                                    <a href="<?= htmlspecialchars($dashMapUrl) ?>" target="_blank" rel="noopener noreferrer" style="color: #166534; font-weight: 700; text-decoration: none;" title="Mở vị trí trên Google Maps">
+                                    <a href="<?= htmlspecialchars($dashMapUrl) ?>" target="_blank" rel="noopener noreferrer" style="color: <?= $isConfirmed ? '#166534' : '#92400e' ?>; font-weight: 700; text-decoration: none;" title="Mở vị trí trên Google Maps">
                                         <?= htmlspecialchars($dashWorkplace) ?>
                                     </a></span>
                                 </div>
@@ -197,6 +245,33 @@ ob_start();
                                     </div>
                                 <?php endif; ?>
                             </div>
+
+                            <?php if (!$isConfirmed):
+                                $otherCount = count(array_filter($openOfferIds, fn($oid) => $oid !== intval($aj['request_id'])));
+                                $confirmDateTxt = !empty($onb['start_date']) ? date('d/m/Y', strtotime($onb['start_date'])) : 'theo lịch hẹn';
+                            ?>
+                                <div style="margin-top: 0.45rem; padding-top: 0.45rem; border-top: 1px dashed #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
+                                    <span style="font-size: 0.74rem; color: #64748b;">
+                                        Bấm <strong>Xác nhận đi làm</strong> để gửi thông báo tới công ty<?= $otherCount > 0 ? ' (các lời mời khác sẽ tự động từ chối)' : '' ?>.
+                                    </span>
+                                    <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
+                                        <form action="<?= url('/seeker/applications/confirm-offer/' . intval($aj['request_id'])) ?>" method="POST" style="margin: 0; display: inline;">
+                                            <input type="hidden" name="action" value="confirm">
+                                            <input type="hidden" name="redirect_to" value="/seeker/dashboard">
+                                            <button type="submit" class="btn btn-sm" style="background: #059669; color: #ffffff; border: none; font-size: 0.74rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; cursor: pointer;"<?= $otherCount > 0 ? ' onclick="return confirm(\'Xác nhận đi làm tại ' . htmlspecialchars($aj['employer_name'], ENT_QUOTES) . ' vào ngày ' . $confirmDateTxt . '? Các lời mời nhận việc khác sẽ tự động từ chối và thông báo cho doanh nghiệp.\')"' : '' ?>>
+                                                <?= icon('check', '', 12) ?> Xác nhận đi làm
+                                            </button>
+                                        </form>
+                                        <form action="<?= url('/seeker/applications/confirm-offer/' . intval($aj['request_id'])) ?>" method="POST" style="margin: 0; display: inline;">
+                                            <input type="hidden" name="action" value="decline">
+                                            <input type="hidden" name="redirect_to" value="/seeker/dashboard">
+                                            <button type="submit" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5; font-size: 0.74rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 6px; cursor: pointer;" onclick="return confirm('Xác nhận từ chối nhận việc tại <?= htmlspecialchars($aj['employer_name'], ENT_QUOTES) ?>? Hệ thống sẽ gửi tin nhắn thông báo tới công ty.')">
+                                                Từ chối
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -237,7 +312,14 @@ ob_start();
                                     </div>
                                     <div style="flex-shrink: 0;">
                                         <?php if (in_array($app['request_status'], ['accepted', 'invitation_accepted'])): ?>
-                                            <span class="badge badge-success" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; font-weight: 700;">Được nhận việc</span>
+                                            <?php $appDec = $app['seeker_decision'] ?? 'pending_confirm'; ?>
+                                            <?php if ($appDec === 'declined'): ?>
+                                                <span class="badge badge-danger" style="font-size: 0.68rem; padding: 0.15rem 0.4rem;">Từ chối nhận việc</span>
+                                            <?php elseif ($appDec === 'pending_confirm'): ?>
+                                                <span class="badge badge-warning" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; font-weight: 700;">Chờ xác nhận</span>
+                                            <?php else: ?>
+                                                <span class="badge badge-success" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; font-weight: 700;">Đã chốt đi làm</span>
+                                            <?php endif; ?>
                                         <?php elseif ($app['request_status'] === 'rejected'): ?>
                                             <span class="badge badge-danger" style="font-size: 0.68rem; padding: 0.15rem 0.4rem;">Từ chối</span>
                                         <?php else: ?>
@@ -286,7 +368,14 @@ ob_start();
                             </div>
                             <div style="flex-shrink: 0;">
                                 <?php if (in_array($app['request_status'], ['accepted', 'invitation_accepted'])): ?>
-                                    <span class="badge badge-success" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; font-weight: 700;">Được nhận việc</span>
+                                    <?php $appDec2 = $app['seeker_decision'] ?? 'pending_confirm'; ?>
+                                    <?php if ($appDec2 === 'declined'): ?>
+                                        <span class="badge badge-danger" style="font-size: 0.68rem; padding: 0.15rem 0.4rem;">Từ chối nhận việc</span>
+                                    <?php elseif ($appDec2 === 'pending_confirm'): ?>
+                                        <span class="badge badge-warning" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; font-weight: 700;">Chờ xác nhận</span>
+                                    <?php else: ?>
+                                        <span class="badge badge-success" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; font-weight: 700;">Đã chốt đi làm</span>
+                                    <?php endif; ?>
                                 <?php elseif ($app['request_status'] === 'rejected'): ?>
                                     <span class="badge badge-danger" style="font-size: 0.68rem; padding: 0.15rem 0.4rem;">Từ chối</span>
                                 <?php else: ?>

@@ -364,7 +364,7 @@ class AuthController {
                     'experience_years' => intval($_POST['experience_years'] ?? 0),
                     'desired_position' => trim($_POST['desired_position'] ?? ''),
                     'expected_salary' => !empty($_POST['expected_salary']) ? parseSalaryAmount($_POST['expected_salary']) : null,
-                    'preferred_employment_type' => trim($_POST['preferred_employment_type'] ?? 'full_time'),
+                    'preferred_employment_type' => normalizePreferredEmploymentType($_POST['preferred_employment_type'] ?? 'full_time'),
                     'preferred_location' => trim($_POST['preferred_location'] ?? ''),
                     'bio' => trim($_POST['bio'] ?? '')
                 ]);
@@ -966,7 +966,7 @@ class AuthController {
         $jobPosts = JobPost::all();
         $reviews = Review::all();
         $staffs = UserStaff::all();
-        $supportMessages = Message::getInbox($currentUser['account_id'] ?? 1);
+        $inboxMessages = Message::getInbox($currentUser['account_id'] ?? 1);
 
         // Thống kê chi tiết tài khoản
         $seekerCount = 0;
@@ -1017,10 +1017,17 @@ class AuthController {
         // Thống kê đánh giá
         $pendingReviews = [];
         $pendingReviewsCount = 0;
+        $approvedReviewsCount = 0;
+        $rejectedReviewsCount = 0;
         foreach ($reviews as $rev) {
-            if (($rev['approval_status'] ?? '') === 'pending') {
+            $revStatus = $rev['approval_status'] ?? 'pending';
+            if ($revStatus === 'pending') {
                 $pendingReviewsCount++;
                 $pendingReviews[] = $rev;
+            } elseif ($revStatus === 'approved') {
+                $approvedReviewsCount++;
+            } else {
+                $rejectedReviewsCount++;
             }
         }
 
@@ -1131,7 +1138,7 @@ class AuthController {
                 'work_history' => $workHistoryJson,
                 'desired_position' => trim($_POST['desired_position'] ?? ''),
                 'expected_salary' => !empty($_POST['expected_salary']) ? parseSalaryAmount($_POST['expected_salary']) : null,
-                'preferred_employment_type' => trim($_POST['preferred_employment_type'] ?? 'full_time'),
+                'preferred_employment_type' => normalizePreferredEmploymentType($_POST['preferred_employment_type'] ?? 'full_time'),
                 'preferred_location' => trim($_POST['preferred_location'] ?? ''),
                 'bio' => trim($_POST['bio'] ?? ''),
                 'education_level' => trim($_POST['education_level'] ?? ''),
@@ -1598,7 +1605,6 @@ class AuthController {
         $seekerCount = count(array_filter($allAccounts, fn($a) => $a['role_code'] === 'JOB_SEEKER'));
         $employerCount = count(array_filter($allAccounts, fn($a) => $a['role_code'] === 'EMPLOYER_ADMIN'));
         $adminStaffCount = count(array_filter($allAccounts, fn($a) => in_array($a['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])));
-        $intermediaryCount = count(array_filter($allAccounts, fn($a) => $a['role_code'] === 'INTERMEDIARY'));
 
         $pageTitle = 'Quản lý tài khoản hệ thống - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_accounts.php';
@@ -1669,13 +1675,13 @@ class AuthController {
             $profile = UserSeeker::findByAccountId($id);
         } elseif ($account['role_code'] === 'EMPLOYER_ADMIN') {
             $profile = UserEmployer::findByAccountId($id);
-        } elseif ($account['role_code'] === 'INTERMEDIARY') {
-            require_once __DIR__ . '/../profiles/UserIntermediary.php';
-            $profile = UserIntermediary::findByAccountId($id);
         } elseif (in_array($account['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
             require_once __DIR__ . '/../admin/UserStaff.php';
             $profile = UserStaff::findByAccountId($id);
         }
+
+        $rawAvatar = is_array($profile) ? ($profile['avatar_url'] ?? '') : '';
+        $account['avatar_preview_url'] = getAvatarUrl($rawAvatar, $account['role_code'] ?? '');
 
         header('Content-Type: application/json; charset=UTF-8');
         echo json_encode([
@@ -1795,252 +1801,257 @@ class AuthController {
         $admin = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (!empty($_POST['is_ajax']));
 
-        $accountId = intval($id);
-        $acc = UserAccount::findById($accountId);
-        if (!$acc) {
+        $respondError = function ($errMsg, $httpCode = 400) use ($isAjax) {
             if ($isAjax) {
+                http_response_code($httpCode);
                 header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => 'Không tìm thấy tài khoản!'], JSON_UNESCAPED_UNICODE);
+                echo json_encode(['success' => false, 'message' => $errMsg], JSON_UNESCAPED_UNICODE);
                 exit();
             }
-            $_SESSION['flash_msg'] = 'Không tìm thấy tài khoản!';
+            $_SESSION['flash_msg'] = $errMsg;
             $_SESSION['flash_type'] = 'danger';
             header('Location: ' . url('/admin/accounts'));
             exit();
+        };
+
+        $accountId = intval($id);
+        $acc = UserAccount::findById($accountId);
+        if (!$acc) {
+            $respondError('Không tìm thấy tài khoản!', 404);
         }
 
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         require_once __DIR__ . '/../admin/UserStaff.php';
-        require_once __DIR__ . '/../profiles/UserIntermediary.php';
         require_once __DIR__ . '/../../../helpers/functions.php';
 
-        // 1. Cập nhật thông tin tài khoản chung (user_accounts) nếu có thay đổi
-        $oldAccountData = [
-            'username' => $acc['username'],
-            'email' => $acc['email'],
-            'account_status' => $acc['account_status'],
-            'user_role_id' => $acc['user_role_id']
-        ];
-        $newAccountData = [];
+        try {
+            // 1. Cập nhật thông tin tài khoản chung (user_accounts) nếu có thay đổi
+            $oldAccountData = [
+                'username' => $acc['username'],
+                'email' => $acc['email'],
+                'account_status' => $acc['account_status'],
+                'user_role_id' => $acc['user_role_id']
+            ];
+            $newAccountData = [];
 
-        if (isset($_POST['username']) && trim($_POST['username']) !== '') {
-            $newUsername = trim($_POST['username']);
-            if ($newUsername !== $acc['username']) {
-                if (UserAccount::isUsernameExists($newUsername, $accountId)) {
-                    $errMsg = 'Tên đăng nhập đã tồn tại trong hệ thống!';
-                    if ($isAjax) {
-                        header('Content-Type: application/json; charset=UTF-8');
-                        echo json_encode(['success' => false, 'message' => $errMsg], JSON_UNESCAPED_UNICODE);
-                        exit();
-                    }
-                    $_SESSION['flash_msg'] = $errMsg;
-                    $_SESSION['flash_type'] = 'danger';
-                    header('Location: ' . url('/admin/accounts'));
-                    exit();
+            if (isset($_POST['username'])) {
+                $newUsername = trim($_POST['username']);
+                if ($newUsername === '') {
+                    $respondError('Tên đăng nhập không được để trống!');
                 }
-                $newAccountData['username'] = $newUsername;
-            }
-        }
-
-        if (isset($_POST['email']) && trim($_POST['email']) !== '') {
-            $newEmail = trim($_POST['email']);
-            if ($newEmail !== $acc['email']) {
-                if (UserAccount::isEmailExists($newEmail, $accountId)) {
-                    $errMsg = 'Địa chỉ email đã tồn tại trong hệ thống!';
-                    if ($isAjax) {
-                        header('Content-Type: application/json; charset=UTF-8');
-                        echo json_encode(['success' => false, 'message' => $errMsg], JSON_UNESCAPED_UNICODE);
-                        exit();
+                if ($newUsername !== $acc['username']) {
+                    if (UserAccount::isUsernameExists($newUsername, $accountId)) {
+                        $respondError('Tên đăng nhập đã tồn tại trong hệ thống!');
                     }
-                    $_SESSION['flash_msg'] = $errMsg;
-                    $_SESSION['flash_type'] = 'danger';
-                    header('Location: ' . url('/admin/accounts'));
-                    exit();
+                    $newAccountData['username'] = $newUsername;
                 }
-                $newAccountData['email'] = $newEmail;
             }
-        }
 
-        if (!empty($_POST['account_status']) && in_array($_POST['account_status'], ['ACTIVE', 'LOCKED', 'PENDING_APPROVAL', 'SUSPENDED'])) {
-            if ($_POST['account_status'] !== $acc['account_status']) {
-                $newAccountData['account_status'] = $_POST['account_status'];
+            if (isset($_POST['email'])) {
+                $newEmail = trim($_POST['email']);
+                if ($newEmail === '' || !filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+                    $respondError('Địa chỉ email không hợp lệ!');
+                }
+                if ($newEmail !== $acc['email']) {
+                    if (UserAccount::isEmailExists($newEmail, $accountId)) {
+                        $respondError('Địa chỉ email đã tồn tại trong hệ thống!');
+                    }
+                    $newAccountData['email'] = $newEmail;
+                }
             }
-        }
 
-        if (!empty($_POST['user_role_id']) && in_array($admin['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN'])) {
-            $newRoleId = intval($_POST['user_role_id']);
-            if ($newRoleId !== intval($acc['user_role_id'])) {
-                $newAccountData['user_role_id'] = $newRoleId;
+            if (!empty($_POST['account_status'])) {
+                $rawStatus = strtolower(trim($_POST['account_status']));
+                $mappedStatus = ($rawStatus === 'active') ? 'active' : (in_array($rawStatus, ['banned', 'locked', 'suspended']) ? 'banned' : null);
+                if ($mappedStatus && $mappedStatus !== strtolower($acc['account_status'] ?? 'active')) {
+                    $newAccountData['account_status'] = $mappedStatus;
+                }
             }
-        }
 
-        if (!empty($_POST['new_password'])) {
-            $newPass = trim($_POST['new_password']);
-            if (strlen($newPass) >= 6) {
-                $newAccountData['password'] = $newPass;
+            if (!empty($_POST['user_role_id']) && in_array($admin['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN'])) {
+                $newRoleId = intval($_POST['user_role_id']);
+                if ($newRoleId !== intval($acc['user_role_id'])) {
+                    $newAccountData['user_role_id'] = $newRoleId;
+                }
             }
-        }
 
-        $accountUpdatedCount = 0;
-        if (!empty($newAccountData)) {
-            UserAccount::updateAccountInfo($accountId, $newAccountData);
-            $accountUpdatedCount = ProfileHistoryService::logChanges('ACCOUNT', $accountId, $accountId, $oldAccountData, $newAccountData, $admin);
-        }
-
-        // 2. Xử lý ảnh đại diện nếu có upload
-        $avatarSubfolder = 'seekers';
-        if ($acc['role_code'] === 'EMPLOYER_ADMIN') $avatarSubfolder = 'employers';
-        elseif ($acc['role_code'] === 'INTERMEDIARY') $avatarSubfolder = 'intermediaries';
-        elseif (in_array($acc['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) $avatarSubfolder = 'staffs';
-
-        $uploadedAvatarUrl = null;
-        if (!empty($_FILES['avatar_file']['name'])) {
-            $uploadRes = uploadAvatarFile('avatar_file', $avatarSubfolder, $accountId);
-            if ($uploadRes['success']) {
-                $uploadedAvatarUrl = $uploadRes['url'];
+            if (isset($_POST['new_password']) && trim($_POST['new_password']) !== '') {
+                $newPass = trim($_POST['new_password']);
+                if (mb_strlen($newPass) < 6) {
+                    $respondError('Mật khẩu mới phải có tối thiểu 6 ký tự!');
+                }
+                $newAccountData['new_password'] = $newPass;
             }
-        }
 
-        $updatedCount = $accountUpdatedCount;
+            $accountUpdatedCount = 0;
+            if (!empty($newAccountData)) {
+                $accOk = UserAccount::updateAccountInfo($accountId, $newAccountData);
+                if (!$accOk) {
+                    $respondError('Không thể cập nhật thông tin tài khoản gốc!', 500);
+                }
+                $accountUpdatedCount = ProfileHistoryService::logChanges('ACCOUNT', $accountId, $accountId, $oldAccountData, $newAccountData, $admin);
+                if (isset($newAccountData['user_role_id'])) {
+                    $acc = UserAccount::findById($accountId) ?: $acc;
+                }
+            }
 
-        // 3. Cập nhật hồ sơ chi tiết theo Role
-        if ($acc['role_code'] === 'JOB_SEEKER') {
-            $seeker = UserSeeker::findByAccountId($accountId);
-            if (!$seeker) {
-                UserSeeker::createDefault($accountId, $newAccountData['username'] ?? $acc['username'], $newAccountData['email'] ?? $acc['email']);
+            $effectiveRole = $acc['role_code'];
+
+            // 2. Xử lý ảnh đại diện nếu có upload
+            $avatarSubfolder = 'seekers';
+            if ($effectiveRole === 'EMPLOYER_ADMIN') $avatarSubfolder = 'employers';
+            elseif (in_array($effectiveRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) $avatarSubfolder = 'staffs';
+
+            $uploadedAvatarUrl = null;
+            if (!empty($_FILES['avatar_file']['name'])) {
+                $uploadRes = uploadAvatarFile('avatar_file', $avatarSubfolder, $accountId);
+                if (is_array($uploadRes) && !empty($uploadRes['success'])) {
+                    $uploadedAvatarUrl = $uploadRes['url'];
+                } else {
+                    $respondError($uploadRes['message'] ?? 'Không thể tải lên ảnh đại diện!');
+                }
+            }
+
+            $updatedCount = $accountUpdatedCount;
+
+            // 3. Cập nhật hồ sơ chi tiết theo Role hiện hành
+            if ($effectiveRole === 'JOB_SEEKER') {
                 $seeker = UserSeeker::findByAccountId($accountId);
-            }
-            $oldData = $seeker;
+                if (!$seeker) {
+                    UserSeeker::createDefault($accountId, $newAccountData['username'] ?? $acc['username'], $newAccountData['email'] ?? $acc['email']);
+                    $seeker = UserSeeker::findByAccountId($accountId);
+                }
+                if (!$seeker) {
+                    $respondError('Không thể khởi tạo hồ sơ người lao động!', 500);
+                }
+                $oldData = $seeker;
 
-            $updateData = [
-                'full_name' => trim($_POST['full_name'] ?? ($seeker['full_name'] ?? '')),
-                'date_of_birth' => trim($_POST['date_of_birth'] ?? ($seeker['date_of_birth'] ?? '')),
-                'gender' => trim($_POST['gender'] ?? ($seeker['gender'] ?? 'Nam')),
-                'phone_number' => trim($_POST['phone_number'] ?? ($seeker['phone_number'] ?? '')),
-                'address' => trim($_POST['address'] ?? ($seeker['address'] ?? '')),
-                'skills' => trim($_POST['skills'] ?? ($seeker['skills'] ?? '')),
-                'skill_proofs' => $seeker['skill_proofs'] ?? '',
-                'experience_years' => intval($_POST['experience_years'] ?? ($seeker['experience_years'] ?? 0)),
-                'experience_summary' => trim($_POST['experience_summary'] ?? ($seeker['experience_summary'] ?? '')),
-                'work_history' => $seeker['work_history'] ?? '',
-                'desired_position' => trim($_POST['desired_position'] ?? ($seeker['desired_position'] ?? '')),
-                'expected_salary' => !empty($_POST['expected_salary']) ? parseSalaryAmount($_POST['expected_salary']) : ($seeker['expected_salary'] ?? null),
-                'preferred_employment_type' => trim($_POST['preferred_employment_type'] ?? ($seeker['preferred_employment_type'] ?? 'full_time')),
-                'preferred_location' => trim($_POST['preferred_location'] ?? ($seeker['preferred_location'] ?? '')),
-                'bio' => trim($_POST['bio'] ?? ($seeker['bio'] ?? '')),
-                'education_level' => trim($_POST['education_level'] ?? ($seeker['education_level'] ?? '')),
-                'email' => trim($_POST['email'] ?? ($seeker['email'] ?? $acc['email'])),
-                'id_card_number' => trim($_POST['id_card_number'] ?? ($seeker['id_card_number'] ?? ''))
-            ];
+                $fullName = trim($_POST['full_name'] ?? ($seeker['full_name'] ?? ''));
+                if ($fullName === '') {
+                    $respondError('Họ và tên người lao động không được để trống!');
+                }
 
-            if ($uploadedAvatarUrl) {
-                $updateData['avatar_url'] = $uploadedAvatarUrl;
-            }
+                $updateData = [
+                    'full_name' => $fullName,
+                    'date_of_birth' => trim($_POST['date_of_birth'] ?? ($seeker['date_of_birth'] ?? '')),
+                    'gender' => trim($_POST['gender'] ?? ($seeker['gender'] ?? 'Nam')),
+                    'phone_number' => trim($_POST['phone_number'] ?? ($seeker['phone_number'] ?? '')),
+                    'address' => trim($_POST['address'] ?? ($seeker['address'] ?? '')),
+                    'skills' => trim($_POST['skills'] ?? ($seeker['skills'] ?? '')),
+                    'skill_proofs' => $seeker['skill_proofs'] ?? '',
+                    'experience_years' => intval($_POST['experience_years'] ?? ($seeker['experience_years'] ?? 0)),
+                    'experience_summary' => trim($_POST['experience_summary'] ?? ($seeker['experience_summary'] ?? '')),
+                    'work_history' => $seeker['work_history'] ?? '',
+                    'desired_position' => trim($_POST['desired_position'] ?? ($seeker['desired_position'] ?? '')),
+                    'expected_salary' => !empty($_POST['expected_salary']) ? parseSalaryAmount($_POST['expected_salary']) : ($seeker['expected_salary'] ?? null),
+                    'preferred_employment_type' => normalizePreferredEmploymentType($_POST['preferred_employment_type'] ?? ($seeker['preferred_employment_type'] ?? 'full_time')),
+                    'preferred_location' => trim($_POST['preferred_location'] ?? ($seeker['preferred_location'] ?? '')),
+                    'bio' => trim($_POST['bio'] ?? ($seeker['bio'] ?? '')),
+                    'education_level' => trim($_POST['education_level'] ?? ($seeker['education_level'] ?? '')),
+                    'email' => trim($_POST['email'] ?? ($seeker['email'] ?? $acc['email'])),
+                    'id_card_number' => trim($_POST['id_card_number'] ?? ($seeker['id_card_number'] ?? ''))
+                ];
 
-            UserSeeker::update($seeker['seeker_id'], $updateData);
-            $newData = UserSeeker::findById($seeker['seeker_id']);
-            $updatedCount += ProfileHistoryService::logChanges('SEEKER', $seeker['seeker_id'], $accountId, $oldData, $newData, $admin);
+                if ($uploadedAvatarUrl) {
+                    $updateData['avatar_url'] = $uploadedAvatarUrl;
+                }
 
-        } elseif ($acc['role_code'] === 'EMPLOYER_ADMIN') {
-            $employer = UserEmployer::findByAccountId($accountId);
-            if (!$employer) {
-                UserEmployer::createDefault($accountId, $newAccountData['username'] ?? $acc['username'], $newAccountData['email'] ?? $acc['email']);
+                if (!UserSeeker::update($seeker['seeker_id'], $updateData)) {
+                    $respondError('Lỗi khi lưu hồ sơ người lao động vào cơ sở dữ liệu!', 500);
+                }
+                $newData = UserSeeker::findById($seeker['seeker_id']);
+                $updatedCount += ProfileHistoryService::logChanges('SEEKER', $seeker['seeker_id'], $accountId, $oldData, $newData, $admin);
+
+            } elseif ($effectiveRole === 'EMPLOYER_ADMIN') {
                 $employer = UserEmployer::findByAccountId($accountId);
-            }
-            $oldData = $employer;
+                if (!$employer) {
+                    UserEmployer::createDefault($accountId, $newAccountData['username'] ?? $acc['username'], $newAccountData['email'] ?? $acc['email']);
+                    $employer = UserEmployer::findByAccountId($accountId);
+                }
+                if (!$employer) {
+                    $respondError('Không thể khởi tạo hồ sơ nhà tuyển dụng!', 500);
+                }
+                $oldData = $employer;
 
-            $updateData = [
-                'employer_name' => trim($_POST['employer_name'] ?? ($employer['employer_name'] ?? '')),
-                'employer_type' => trim($_POST['employer_type'] ?? ($employer['employer_type'] ?? 'enterprise')),
-                'representative_name' => trim($_POST['representative_name'] ?? ($employer['representative_name'] ?? '')),
-                'business_license_number' => trim($_POST['business_license_number'] ?? ($employer['business_license_number'] ?? '')),
-                'contact_email' => trim($_POST['contact_email'] ?? ($_POST['email'] ?? ($employer['contact_email'] ?? ''))),
-                'phone_number' => trim($_POST['phone_number'] ?? ($employer['phone_number'] ?? '')),
-                'address' => trim($_POST['address'] ?? ($employer['address'] ?? '')),
-                'map_url' => trim($_POST['map_url'] ?? ($employer['map_url'] ?? '')),
-                'branches' => $employer['branches'] ?? null,
-                'work_shifts' => $employer['work_shifts'] ?? null,
-                'website_url' => trim($_POST['website_url'] ?? ($employer['website_url'] ?? '')),
-                'business_field' => trim($_POST['business_field'] ?? ($employer['business_field'] ?? ''))
-            ];
+                $employerName = trim($_POST['employer_name'] ?? ($employer['employer_name'] ?? ''));
+                if ($employerName === '') {
+                    $respondError('Tên công ty / đơn vị tuyển dụng không được để trống!');
+                }
 
-            if ($uploadedAvatarUrl) {
-                $updateData['avatar_url'] = $uploadedAvatarUrl;
-            }
+                $updateData = [
+                    'employer_name' => $employerName,
+                    'employer_type' => trim($_POST['employer_type'] ?? ($employer['employer_type'] ?? 'enterprise')),
+                    'representative_name' => trim($_POST['representative_name'] ?? ($employer['representative_name'] ?? '')),
+                    'business_license_number' => trim($_POST['business_license_number'] ?? ($employer['business_license_number'] ?? '')),
+                    'contact_email' => trim($_POST['contact_email'] ?? ($_POST['email'] ?? ($employer['contact_email'] ?? ''))),
+                    'phone_number' => trim($_POST['phone_number'] ?? ($employer['phone_number'] ?? '')),
+                    'address' => trim($_POST['address'] ?? ($employer['address'] ?? '')),
+                    'map_url' => trim($_POST['map_url'] ?? ($employer['map_url'] ?? '')),
+                    'branches' => $employer['branches'] ?? null,
+                    'work_shifts' => $employer['work_shifts'] ?? null,
+                    'website_url' => trim($_POST['website_url'] ?? ($employer['website_url'] ?? '')),
+                    'business_field' => trim($_POST['business_field'] ?? ($employer['business_field'] ?? ''))
+                ];
 
-            UserEmployer::update($employer['employer_id'], $updateData);
-            $newData = UserEmployer::findById($employer['employer_id']);
-            $updatedCount += ProfileHistoryService::logChanges('EMPLOYER', $employer['employer_id'], $accountId, $oldData, $newData, $admin);
+                if ($uploadedAvatarUrl) {
+                    $updateData['avatar_url'] = $uploadedAvatarUrl;
+                }
 
-        } elseif ($acc['role_code'] === 'INTERMEDIARY') {
-            $intermediary = UserIntermediary::findByAccountId($accountId);
-            if (!$intermediary) {
-                UserIntermediary::createDefault($accountId, $newAccountData['username'] ?? $acc['username'], $newAccountData['email'] ?? $acc['email']);
-                $intermediary = UserIntermediary::findByAccountId($accountId);
-            }
-            $oldData = $intermediary;
+                if (!UserEmployer::updateProfile($employer['employer_id'], $updateData)) {
+                    $respondError('Lỗi khi lưu hồ sơ doanh nghiệp vào cơ sở dữ liệu!', 500);
+                }
+                $newData = UserEmployer::findById($employer['employer_id']);
+                $updatedCount += ProfileHistoryService::logChanges('EMPLOYER', $employer['employer_id'], $accountId, $oldData, $newData, $admin);
 
-            $updateData = [
-                'full_name' => trim($_POST['full_name'] ?? ($intermediary['full_name'] ?? '')),
-                'company_agency_name' => trim($_POST['company_agency_name'] ?? ($intermediary['company_agency_name'] ?? '')),
-                'id_card_number' => trim($_POST['id_card_number'] ?? ($intermediary['id_card_number'] ?? '')),
-                'phone_number' => trim($_POST['phone_number'] ?? ($intermediary['phone_number'] ?? '')),
-                'email' => trim($_POST['email'] ?? ($intermediary['email'] ?? '')),
-                'address' => trim($_POST['address'] ?? ($intermediary['address'] ?? '')),
-                'license_number' => trim($_POST['license_number'] ?? ($intermediary['license_number'] ?? ''))
-            ];
-
-            if (isset($_POST['verification_status'])) {
-                $updateData['verification_status'] = trim($_POST['verification_status']);
-            }
-            if ($uploadedAvatarUrl) {
-                $updateData['avatar_url'] = $uploadedAvatarUrl;
-            }
-
-            UserIntermediary::update($intermediary['intermediary_id'], $updateData);
-            $newData = UserIntermediary::findById($intermediary['intermediary_id']);
-            $updatedCount += ProfileHistoryService::logChanges('INTERMEDIARY', $intermediary['intermediary_id'], $accountId, $oldData, $newData, $admin);
-
-        } elseif (in_array($acc['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
-            $staff = UserStaff::findByAccountId($accountId);
-            if (!$staff) {
-                UserStaff::createDefault($accountId, trim($_POST['full_name'] ?? $acc['username']), trim($_POST['phone_number'] ?? ''));
+            } elseif (in_array($effectiveRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
                 $staff = UserStaff::findByAccountId($accountId);
+                if (!$staff) {
+                    UserStaff::createDefault($accountId, trim($_POST['full_name'] ?? $acc['username']), trim($_POST['phone_number'] ?? ''));
+                    $staff = UserStaff::findByAccountId($accountId);
+                }
+                if (!$staff) {
+                    $respondError('Không thể khởi tạo hồ sơ nhân sự nội bộ!', 500);
+                }
+                $oldData = $staff;
+
+                $updateData = [
+                    'full_name' => trim($_POST['full_name'] ?? ($staff['full_name'] ?? '')),
+                    'department' => trim($_POST['department'] ?? ($staff['department'] ?? '')),
+                    'position' => trim($_POST['position'] ?? ($staff['position'] ?? '')),
+                    'phone_number' => trim($_POST['phone_number'] ?? ($staff['phone_number'] ?? ''))
+                ];
+
+                if ($uploadedAvatarUrl) {
+                    $updateData['avatar_url'] = $uploadedAvatarUrl;
+                }
+
+                if (!UserStaff::update($staff['staff_id'], $updateData)) {
+                    $respondError('Lỗi khi lưu hồ sơ nhân sự nội bộ!', 500);
+                }
+                $newData = UserStaff::findById($staff['staff_id']);
+                $updatedCount += ProfileHistoryService::logChanges('STAFF', $staff['staff_id'], $accountId, $oldData, $newData, $admin);
             }
-            $oldData = $staff;
 
-            $updateData = [
-                'full_name' => trim($_POST['full_name'] ?? ($staff['full_name'] ?? '')),
-                'department' => trim($_POST['department'] ?? ($staff['department'] ?? '')),
-                'position' => trim($_POST['position'] ?? ($staff['position'] ?? '')),
-                'phone_number' => trim($_POST['phone_number'] ?? ($staff['phone_number'] ?? ''))
-            ];
+            $msg = "Đã cập nhật hồ sơ người dùng thành công! Ghi nhận {$updatedCount} trường thay đổi trong lịch sử (Audit trail).";
 
-            if ($uploadedAvatarUrl) {
-                $updateData['avatar_url'] = $uploadedAvatarUrl;
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode([
+                    'success' => true,
+                    'message' => $msg,
+                    'changes_count' => $updatedCount
+                ], JSON_UNESCAPED_UNICODE);
+                exit();
             }
 
-            UserStaff::update($staff['staff_id'], $updateData);
-            $newData = UserStaff::findById($staff['staff_id']);
-            $updatedCount += ProfileHistoryService::logChanges('STAFF', $staff['staff_id'], $accountId, $oldData, $newData, $admin);
-        }
-
-        $msg = "Đã cập nhật hồ sơ người dùng thành công! Ghi nhận {$updatedCount} trường thay đổi trong lịch sử (Audit trail).";
-
-        if ($isAjax) {
-            header('Content-Type: application/json; charset=UTF-8');
-            echo json_encode([
-                'success' => true,
-                'message' => $msg,
-                'changes_count' => $updatedCount
-            ], JSON_UNESCAPED_UNICODE);
+            $_SESSION['flash_msg'] = $msg;
+            $_SESSION['flash_type'] = 'success';
+            header('Location: ' . url('/admin/accounts'));
             exit();
+        } catch (Throwable $e) {
+            error_log("[AuthController::adminUpdateUserProfile Error] " . $e->getMessage());
+            $respondError($e->getMessage() ?: 'Đã xảy ra lỗi khi cập nhật hồ sơ người dùng!', 500);
         }
-
-        $_SESSION['flash_msg'] = $msg;
-        $_SESSION['flash_type'] = 'success';
-        header('Location: ' . url('/admin/accounts'));
-        exit();
     }
 
     public function adminProfileHistory() {
@@ -2144,23 +2155,7 @@ class AuthController {
             }
         } catch (Exception $e) {}
 
-        // 3. Ủy quyền người trung gian chờ thẩm định
-        $pendingAuthorizations = [];
-        try {
-            $stmtAuth = $db->query("
-                SELECT a.*, e.employer_name, i.full_name as intermediary_name
-                FROM intermediary_authorizations a
-                LEFT JOIN user_employers e ON a.employer_id = e.employer_id
-                LEFT JOIN user_intermediaries i ON a.intermediary_id = i.intermediary_id
-                WHERE a.status = 'pending' OR a.status = 'under_review'
-                ORDER BY a.created_at DESC
-            ");
-            if ($stmtAuth) {
-                $pendingAuthorizations = $stmtAuth->fetchAll(PDO::FETCH_ASSOC);
-            }
-        } catch (Exception $e) {}
-
-        // 4. Tin nhắn thông báo hệ thống gần nhất
+        // 3. Tin nhắn thông báo hệ thống gần nhất
         $systemMessages = [];
         try {
             $stmtMsg = $db->prepare("
@@ -2219,16 +2214,9 @@ class AuthController {
         exit();
     }
 
-    public function adminSupport() {
-        $user = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $messages = Message::getInbox($user['account_id']);
-        $pageTitle = 'Trung tâm CSKH và xử lý khiếu nại - JobLink Admin';
-        require_once __DIR__ . '/../admin/admin_support.php';
-    }
-
     public function adminAiStudio() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $pageTitle = 'Gemini API & Google AI Studio - JobLink Admin';
+        $pageTitle = 'Quản lý API - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_ai_studio.php';
     }
 
@@ -2267,7 +2255,7 @@ class AuthController {
 
     public function adminAiAnalytics() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $pageTitle = 'Báo cáo và dữ liệu huấn luyện AI - JobLink Admin';
+        $pageTitle = 'Báo cáo dữ liệu huấn luyện - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_ai_analytics.php';
     }
 
@@ -2297,8 +2285,6 @@ class AuthController {
                 return url('/admin/dashboard');
             case 'EMPLOYER_ADMIN':
                 return url('/employer/dashboard');
-            case 'INTERMEDIARY':
-                return url('/intermediary/dashboard');
             case 'JOB_SEEKER':
                 return url('/seeker/dashboard');
             default:
@@ -2312,7 +2298,7 @@ class AuthController {
     }
 
     // =========================================================================
-    // 8. ADMIN: HỢP ĐỒNG ĐIỆN TỬ, ỦY QUYỀN PHÁP LÝ và CÀI ĐẶT HỆ THỐNG
+    // 8. ADMIN: HỢP ĐỒNG ĐIỆN TỬ VÀ CÀI ĐẶT HỆ THỐNG
     // =========================================================================
 
     public function adminContracts() {
@@ -2346,26 +2332,6 @@ class AuthController {
         $_SESSION['flash_msg'] = $res['message'];
         $_SESSION['flash_type'] = $res['success'] ? 'success' : 'error';
         header('Location: ' . url('/admin/contracts'));
-        exit();
-    }
-
-    public function adminAuthorizations() {
-        self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN']);
-        $authorizations = IntermediaryAuth::all();
-        $pageTitle = 'Xác minh tính pháp lý DN và người trung gian - JobLink Admin';
-        require_once __DIR__ . '/../admin/admin_authorizations.php';
-    }
-
-    public function verifyAuthorization($id) {
-        self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN']);
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $status = $_POST['status'] ?? 'verified';
-            $note = trim($_POST['admin_note'] ?? '');
-            IntermediaryAuth::verifyByAdmin(intval($id), $status, $note);
-            $_SESSION['flash_msg'] = 'Cập nhật trạng thái thẩm định ủy quyền pháp lý thành công!';
-            $_SESSION['flash_type'] = 'success';
-        }
-        header('Location: ' . url('/admin/authorizations'));
         exit();
     }
 
@@ -2532,7 +2498,7 @@ class AuthController {
     }
 
     // =========================================================================
-    // 9. EMPLOYER: THIẾT LẬP, CHỮ KÝ SỐ, HỢP ĐỒNG và ỦY QUYỀN
+    // 9. EMPLOYER: THIẾT LẬP, CHỮ KÝ SỐ VÀ HỢP ĐỒNG
     // =========================================================================
 
     public function employerSettings() {
@@ -2540,8 +2506,6 @@ class AuthController {
         $employer = UserEmployer::findByAccountId($user['account_id']);
         $certificate = $employer ? DigitalSignatureService::getEmployerCertificate($employer['employer_id']) : null;
         $contracts = $employer ? PlatformContract::getByEmployerId($employer['employer_id']) : [];
-        $authorizations = $employer ? IntermediaryAuth::getByEmployerId($employer['employer_id']) : [];
-        $intermediaries = UserIntermediary::all();
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         $historyLogs = $employer ? ProfileHistoryService::getHistoryForTarget('EMPLOYER', $employer['employer_id'], 50) : [];
         $pageTitle = 'Thiết lập doanh nghiệp và chữ ký số - JobLink';
@@ -2574,87 +2538,8 @@ class AuthController {
         exit();
     }
 
-    public function createAuthorization() {
-        $user = self::checkRole(['EMPLOYER_ADMIN']);
-        $employer = UserEmployer::findByAccountId($user['account_id']);
-
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $employer) {
-            $intermediaryAccId = intval($_POST['intermediary_account_id'] ?? 0);
-            $authId = IntermediaryAuth::create($employer['employer_id'], $intermediaryAccId, $_POST);
-            if ($authId) {
-                $_SESSION['flash_msg'] = 'Đã lập văn bản ủy quyền tuyển dụng pháp lý và ký số thành công! Đang chờ BQT duyệt.';
-                $_SESSION['flash_type'] = 'success';
-            } else {
-                $_SESSION['flash_msg'] = 'Lỗi lập ủy quyền. Vui lòng kiểm tra lại thông tin!';
-                $_SESSION['flash_type'] = 'error';
-            }
-        }
-        header('Location: ' . url('/employer/settings?tab=auth'));
-        exit();
-    }
-
     // =========================================================================
-    // 10. INTERMEDIARY: BẢNG ĐIỀU KHIỂN và THIẾT LẬP TRUNG GIAN
-    // =========================================================================
-
-    public function intermediaryDashboard() {
-        $user = self::checkRole(['INTERMEDIARY']);
-        $intermediary = UserIntermediary::findByAccountId($user['account_id']);
-        $authorizations = IntermediaryAuth::getByIntermediaryAccountId($user['account_id']);
-        $pageTitle = 'Tổng quan người trung gian tuyển dụng - JobLink';
-        require_once __DIR__ . '/../dashboards/intermediary_dashboard.php';
-    }
-
-    public function intermediarySettings() {
-        $user = self::checkRole(['INTERMEDIARY']);
-        $intermediary = UserIntermediary::findByAccountId($user['account_id']);
-        $authorizations = IntermediaryAuth::getByIntermediaryAccountId($user['account_id']);
-
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $intermediary) {
-            require_once __DIR__ . '/../../../helpers/functions.php';
-            require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
-            $oldData = UserIntermediary::findById($intermediary['intermediary_id']);
-
-            $newEmail = trim($_POST['email'] ?? '');
-            if (!empty($newEmail) && $newEmail !== ($user['email'] ?? '')) {
-                if (UserAccount::isEmailExists($newEmail, $user['account_id'])) {
-                    $_SESSION['flash_msg'] = 'Địa chỉ email này đã có tài khoản khác sử dụng!';
-                    $_SESSION['flash_type'] = 'danger';
-                    header('Location: ' . url('/intermediary/settings'));
-                    exit();
-                }
-                UserAccount::updateAccountInfo($user['account_id'], ['email' => $newEmail]);
-                $_SESSION['user']['email'] = $newEmail;
-            }
-
-            $updateData = $_POST;
-            if (!empty($_FILES['avatar_file']['name'])) {
-                $uploadRes = uploadAvatarFile('avatar_file', 'intermediaries', $user['account_id']);
-                if ($uploadRes['success']) {
-                    $updateData['avatar_url'] = $uploadRes['url'];
-                    $_SESSION['user']['avatar_url'] = $uploadRes['url'];
-                }
-            }
-
-            UserIntermediary::update($intermediary['intermediary_id'], $updateData);
-            $newData = UserIntermediary::findById($intermediary['intermediary_id']);
-            ProfileHistoryService::logChanges('INTERMEDIARY', $intermediary['intermediary_id'], $user['account_id'], $oldData, $newData, $user);
-
-            if (!empty($_POST['full_name'])) {
-                $_SESSION['user']['display_name'] = trim($_POST['full_name']);
-            }
-            $_SESSION['flash_msg'] = 'Cập nhật thông tin đại lý trung gian thành công!';
-            $_SESSION['flash_type'] = 'success';
-            header('Location: ' . url('/intermediary/settings'));
-            exit();
-        }
-
-        $pageTitle = 'Thiết lập hồ sơ Người trung gian - JobLink';
-        require_once __DIR__ . '/../profiles/intermediary_settings.php';
-    }
-
-    // =========================================================================
-    // 11. JOB SEEKER: ĐIỂM UY TÍN, CAM KẾT RÀNG BUỘC và THIẾT LẬP
+    // 10. JOB SEEKER: ĐIỂM UY TÍN, CAM KẾT RÀNG BUỘC và THIẾT LẬP
     // =========================================================================
 
     public function seekerSettings() {

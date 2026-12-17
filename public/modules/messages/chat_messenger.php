@@ -122,7 +122,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                 <button type="button" class="filter-tab" data-filter="unread">Chưa đọc</button>
                 <button type="button" class="filter-tab" data-filter="employer">Nhà tuyển dụng</button>
                 <button type="button" class="filter-tab" data-filter="joblink">JobLink</button>
-            <?php elseif (in_array($currentRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])): ?>
+            <?php elseif ($currentRole === 'EMPLOYER_ADMIN'): ?>
                 <button type="button" class="filter-tab active" data-filter="all">Tất cả</button>
                 <button type="button" class="filter-tab" data-filter="unread">Chưa đọc</button>
                 <button type="button" class="filter-tab" data-filter="seeker">Người lao động</button>
@@ -201,7 +201,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                     $pCategory = 'joblink';
                     if ($pRoleCode === 'JOB_SEEKER' || (!empty($c['seeker_id']) && empty($c['employer_id']))) {
                         $pCategory = 'seeker';
-                    } elseif (in_array($pRoleCode, ['EMPLOYER_ADMIN', 'INTERMEDIARY']) || !empty($c['employer_id'])) {
+                    } elseif ($pRoleCode === 'EMPLOYER_ADMIN' || !empty($c['employer_id'])) {
                         $pCategory = 'employer';
                     } elseif (in_array($pRoleCode, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
                         $pCategory = 'joblink';
@@ -304,7 +304,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                     <?= icon('sparkle', '', 12) ?> Gợi ý nhanh:
                 </span>
                 <div class="ai-chips-scroll" id="aiJobyChipsContainer">
-                    <?php if (in_array($currentRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])): ?>
+                    <?php if ($currentRole === 'EMPLOYER_ADMIN'): ?>
                         <button type="button" class="ai-reply-chip" onclick="askJobyFromChip(this)">Mẹo đăng tin tuyển dụng thu hút</button>
                         <button type="button" class="ai-reply-chip" onclick="askJobyFromChip(this)">Cách đối chiếu khung giờ rảnh phỏng vấn</button>
                         <button type="button" class="ai-reply-chip" onclick="askJobyFromChip(this)">Gợi ý câu hỏi phỏng vấn theo ca</button>
@@ -317,7 +317,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                     <?php else: ?>
                         <button type="button" class="ai-reply-chip" onclick="askJobyFromChip(this)">Thống kê người dùng và tin tuyển dụng</button>
                         <button type="button" class="ai-reply-chip" onclick="askJobyFromChip(this)">Tiêu chuẩn kiểm duyệt tin tuyển dụng</button>
-                        <button type="button" class="ai-reply-chip" onclick="askJobyFromChip(this)">Hướng dẫn giải quyết khiếu nại</button>
+                        <button type="button" class="ai-reply-chip" onclick="askJobyFromChip(this)">Thống kê doanh nghiệp chờ xác minh</button>
                     <?php endif; ?>
                 </div>
             </div>
@@ -348,7 +348,7 @@ if (!function_exists('formatSmartTimeDivider')) {
             $actRoleCode = $activePartner['role_code'] ?? '';
             $actRoleName = htmlspecialchars($activePartner['role_name'] ?? 'Thành viên');
             $isPartnerSeeker = ($actRoleCode === 'JOB_SEEKER');
-            $isPartnerEmployer = in_array($actRoleCode, ['EMPLOYER_ADMIN', 'INTERMEDIARY']);
+            $isPartnerEmployer = ($actRoleCode === 'EMPLOYER_ADMIN');
         ?>
             <div id="userChatMainView" class="messenger-user-chat" style="display: <?= (!$isAiActive) ? 'flex' : 'none' ?>; flex-direction: column; height: 100%; width: 100%; min-height: 0;">
                 <!-- ACTIVE CHAT HEADER -->
@@ -381,7 +381,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                             <a href="<?= url('/employer/candidates/' . $activePartner['seeker_id']) ?>" class="btn-chat-tool" title="Xem chi tiết hồ sơ người lao động" target="_blank">
                                 <?= icon('user', '', 14) ?> <span>Hồ sơ</span>
                             </a>
-                            <?php if (in_array($currentRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])): ?>
+                            <?php if ($currentRole === 'EMPLOYER_ADMIN'): ?>
                                 <button type="button" class="btn-chat-tool btn-accept-tool" id="btnOpenChatAcceptModal" title="Duyệt nhận việc và gửi cẩm nang ngày đầu" style="background: #059669; color: #ffffff; border-color: #059669; font-weight: 700;">
                                     <?= icon('check_circle', '', 14) ?> <span>Duyệt nhận việc</span>
                                 </button>
@@ -402,7 +402,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                 </div>
 
                 <!-- AI SCHEDULE SUGGESTION BOX (COLLAPSIBLE) -->
-                <?php if ($isPartnerSeeker && in_array($currentRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])): ?>
+                <?php if ($isPartnerSeeker && $currentRole === 'EMPLOYER_ADMIN'): ?>
                     <div class="ai-slots-accordion" id="aiSlotsAccordion" style="display:none;">
                         <div class="ai-slots-box">
                             <div class="ai-slots-header">
@@ -548,7 +548,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                 <div class="ai-quick-replies-bar" id="aiQuickRepliesBar">
                     <span class="ai-chip-label" style="display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('sparkle', '', 12) ?> Gợi ý nhanh:</span>
                     <div class="ai-chips-scroll">
-                        <?php if (in_array($currentRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])): ?>
+                        <?php if ($currentRole === 'EMPLOYER_ADMIN'): ?>
                             <button type="button" class="ai-reply-chip" data-text="Chào bạn! Doanh nghiệp đã xem qua hồ sơ và rất ấn tượng với kinh nghiệm của bạn.">Chào mừng người lao động</button>
                             <button type="button" class="ai-reply-chip" data-text="Bạn có thể tham gia phỏng vấn trao đổi trực tiếp vào ngày mai được không ạ?">Hẹn phỏng vấn</button>
                             <button type="button" class="ai-reply-chip" data-text="Mức thu nhập và chế độ đãi ngộ cho vị trí này đã được cập nhật chi tiết trong tin tuyển dụng nhé bạn.">Trao đổi mức lương</button>
@@ -729,7 +729,7 @@ if (!function_exists('formatSmartTimeDivider')) {
                         if ($accountId <= 0 || $accountId === (int)$myId) continue;
                         if (in_array($roleCode, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true) && $currentRole === 'JOB_SEEKER') continue;
                         $roleGroup = in_array($roleCode, ['JOB_SEEKER'], true) ? 'seeker'
-                            : (in_array($roleCode, ['EMPLOYER_ADMIN', 'INTERMEDIARY'], true) ? 'employer'
+                            : ($roleCode === 'EMPLOYER_ADMIN' ? 'employer'
                             : (in_array($roleCode, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true) ? 'joblink' : 'all'));
                         $displayName = trim($acc['display_name'] ?? $acc['username'] ?? 'Người dùng');
                         $phone = trim($acc['phone_number'] ?? '');
@@ -824,7 +824,7 @@ if (!function_exists('formatSmartTimeDivider')) {
 <!-- ========================================================================= -->
 <!-- MODAL THIẾT LẬP LỊCH HẸN PHỎNG VẤN TRỰC TIẾP TỪ CHAT (EMPLOYER)            -->
 <!-- ========================================================================= -->
-<?php if (in_array($currentRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY']) && $activePartner && $isPartnerSeeker): ?>
+<?php if ($currentRole === 'EMPLOYER_ADMIN' && $activePartner && $isPartnerSeeker): ?>
 <div id="chatMeetingModal" class="chat-modal-overlay" style="display: <?= !empty($openMeetingModal) ? 'flex' : 'none' ?>;">
     <div class="chat-modal-box" style="width: 640px; max-width: 95vw; max-height: 92vh; display: flex; flex-direction: column;">
         <div class="chat-modal-header" style="background: #f0fdfa; border-bottom: 1px solid #ccfbf1; padding: 1rem 1.25rem;">

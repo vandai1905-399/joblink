@@ -2,7 +2,7 @@
 
 <div style="margin-bottom: 1.5rem;">
     <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
-        <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin: 0;">đánh giá Người lao động Sau ca làm</h1>
+        <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin: 0;">Đánh giá người lao động sau ca làm</h1>
         <span class="badge" style="background: linear-gradient(135deg, #ecfdf5, #f0fdfa); color: #047857; border: 1px solid #6ee7b7; font-weight: 800; font-size: 0.72rem; padding: 0.2rem 0.55rem; display: inline-flex; align-items: center; gap: 0.25rem;">
             <?= icon('sparkle', '', 11) ?> Dành riêng cho Part-time và thời vụ
         </span>
@@ -63,7 +63,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">tiêu chí đánh giá *</label>
+                    <label class="form-label">Tiêu chí đánh giá *</label>
                     <select name="criteria_id" class="form-control" required>
                         <?php foreach ($criteriaList as $crit): ?>
                             <option value="<?= $crit['criteria_id'] ?>"><?= htmlspecialchars($crit['criteria_name']) ?></option>
@@ -111,7 +111,7 @@
 
     <!-- Danh sách đánh giá -->
     <div class="card">
-        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">lịch sử đánh giá Người lao động</h3>
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;">Lịch sử đánh giá người lao động</h3>
         <?php if (empty($reviews)): ?>
             <p style="color: var(--slate-400); text-align: center; padding: 2rem;">Chưa có đánh giá nào.</p>
         <?php else: ?>

@@ -138,7 +138,14 @@ ob_start();
                                         }
                                     ?>
                                     <?php if ($isAccepted): ?>
-                                        <span class="badge badge-success" style="font-size: 0.75rem;"><?= icon('check', '', 12) ?> 100% Đã nhận việc</span>
+                                        <?php $jcDec = $app['seeker_decision'] ?? 'pending_confirm'; ?>
+                                        <?php if ($jcDec === 'declined'): ?>
+                                            <span class="badge badge-danger" style="font-size: 0.75rem;">UV đã từ chối nhận việc</span>
+                                        <?php elseif ($jcDec === 'pending_confirm'): ?>
+                                            <span class="badge badge-primary" style="font-size: 0.75rem;"><?= icon('clock', '', 12) ?> Đậu PV · Chờ UV xác nhận</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-success" style="font-size: 0.75rem;"><?= icon('check', '', 12) ?> Đã chốt đi làm (100%)</span>
+                                        <?php endif; ?>
                                     <?php elseif ($isRejected): ?>
                                         <span class="badge badge-danger" style="font-size: 0.75rem;">Đã từ chối (Hẹn dịp sau)</span>
                                     <?php elseif ($isPastMeeting): ?>

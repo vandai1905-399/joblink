@@ -31,7 +31,7 @@ if ($isEmbedded):
     <?php endif; ?>
     <script>window.APP_URL = '<?= url('') ?>';</script>
 </head>
-<body style="background: #ffffff; margin: 0; padding: 0;">
+<body style="background: #ffffff; margin: 0; padding: 0; overflow-x: clip;">
     <div class="embedded-content-wrapper">
         <?= $content ?? '' ?>
     </div>
@@ -67,7 +67,7 @@ if ($isEmbedded):
                         e.preventDefault();
                         link.removeAttribute('target');
                         var title = link.getAttribute('data-title') || link.innerText.trim() || 'chi tiết';
-                        title = title.replace(/[→←&rarr;&larr;]/g, '').trim();
+                        title = title.replace(/(?:[→←]|&rarr;|&larr;)/g, '').trim();
                         if (title.length > 25) title = title.substring(0, 22) + '...';
 
                         if (window.parent.MasterWorkspace && typeof window.parent.MasterWorkspace.openTab === 'function') {
@@ -147,9 +147,6 @@ if (!empty($userSession['role_code'])) {
     if ($uRole === 'EMPLOYER_ADMIN') {
         $targetDashUrl = url('/employer/dashboard');
         $targetDashPath = '/employer/dashboard';
-    } elseif ($uRole === 'INTERMEDIARY') {
-        $targetDashUrl = url('/intermediary/dashboard');
-        $targetDashPath = '/intermediary/dashboard';
     } elseif (in_array($uRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
         $targetDashUrl = url('/admin/dashboard');
         $targetDashPath = '/admin/dashboard';
@@ -222,7 +219,6 @@ if (!empty($userSession['role_code'])) {
                 $dashUrl = url('/');
                 if ($userRole === 'JOB_SEEKER') $dashUrl = url('/seeker/dashboard');
                 elseif ($userRole === 'EMPLOYER_ADMIN') $dashUrl = url('/employer/dashboard');
-                elseif ($userRole === 'INTERMEDIARY') $dashUrl = url('/intermediary/dashboard');
                 elseif (in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) $dashUrl = url('/admin/dashboard');
             ?>
             <a href="<?= isset($_SESSION['user']) ? $dashUrl : url('/') ?>" class="logo">
@@ -243,7 +239,7 @@ if (!empty($userSession['role_code'])) {
                     <?php
                         $uDisplayName = $_SESSION['user']['display_name'] ?? $_SESSION['user']['username'];
                         $uAvatar = getAvatarUrl($_SESSION['user']['avatar_url'] ?? '', $userRole);
-                        $roleNameText = ($userRole === 'EMPLOYER_ADMIN') ? 'Nhà tuyển dụng' : (($userRole === 'INTERMEDIARY') ? 'Người trung gian' : (($userRole === 'JOB_SEEKER') ? 'Người lao động' : 'Quản trị viên'));
+                        $roleNameText = ($userRole === 'EMPLOYER_ADMIN') ? 'Nhà tuyển dụng' : (($userRole === 'JOB_SEEKER') ? 'Người lao động' : 'Quản trị viên');
                     ?>
                     <!-- Cụm icon tin nhắn và Thông báo -->
                     <?= renderHeaderIcons($_SESSION['user'] ?? null) ?>
@@ -309,36 +305,11 @@ if (!empty($userSession['role_code'])) {
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
                                     </a>
-                                    <a href="<?= url('/employer/settings?tab=auth') ?>" class="fb-menu-item">
-                                        <div class="fb-item-icon"><?= icon('handshake', '', 17) ?></div>
-                                        <div class="fb-item-content">
-                                            <div class="fb-item-title">Ủy quyền Người trung gian</div>
-                                            <div class="fb-item-desc">Văn bản ủy quyền tuyển dụng pháp lý</div>
-                                        </div>
-                                        <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
-                                    </a>
                                     <a href="<?= url('/employer/settings?tab=mail') ?>" class="fb-menu-item">
                                         <div class="fb-item-icon"><?= icon('mail', '', 17) ?></div>
                                         <div class="fb-item-content">
                                             <div class="fb-item-title">Cài đặt và Thông báo Gmail</div>
                                             <div class="fb-item-desc">Đồng bộ email nhận hồ sơ người lao động</div>
-                                        </div>
-                                        <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
-                                    </a>
-                                <?php elseif ($userRole === 'INTERMEDIARY'): ?>
-                                    <a href="<?= url('/intermediary/settings?tab=contracts') ?>" class="fb-menu-item">
-                                        <div class="fb-item-icon"><?= icon('handshake', '', 17) ?></div>
-                                        <div class="fb-item-content">
-                                            <div class="fb-item-title">Hợp đồng và Văn bản ủy quyền</div>
-                                            <div class="fb-item-desc">Quản lý giấy ủy quyền tuyển dụng</div>
-                                        </div>
-                                        <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
-                                    </a>
-                                    <a href="<?= url('/intermediary/settings?tab=mail') ?>" class="fb-menu-item">
-                                        <div class="fb-item-icon"><?= icon('mail', '', 17) ?></div>
-                                        <div class="fb-item-content">
-                                            <div class="fb-item-title">Cài đặt và Thông báo Gmail</div>
-                                            <div class="fb-item-desc">Cấu hình nhận email ứng tuyển</div>
                                         </div>
                                         <div class="fb-item-arrow"><?= icon('chevron_right', '', 14) ?></div>
                                     </a>

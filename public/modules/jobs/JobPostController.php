@@ -28,9 +28,6 @@ class JobPostController {
                 case 'EMPLOYER_ADMIN':
                     header('Location: ' . url('/employer/dashboard'));
                     exit();
-                case 'INTERMEDIARY':
-                    header('Location: ' . url('/intermediary/dashboard'));
-                    exit();
                 case 'JOB_SEEKER':
                     header('Location: ' . url('/seeker/dashboard'));
                     exit();
@@ -466,7 +463,7 @@ class JobPostController {
         // 2. Danh sách AI đề xuất Người lao động phù hợp nhất (2 chiều)
         $aiRecommendations = AIService::matchCandidatesForJob(intval($jobPostId), 12);
 
-        $pageTitle = 'Người lao động Gợi Ý: ' . $job['job_title'] . ' - JobLink';
+        $pageTitle = 'Người lao động gợi ý: ' . $job['job_title'] . ' - JobLink';
         require_once __DIR__ . '/employer_job_candidates.php';
     }
 
@@ -476,7 +473,7 @@ class JobPostController {
     public function create() {
         $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
         $employer = UserEmployer::findByAccountId($user['account_id']);
-        $pageTitle = 'Đăng tin tuyển dụng Mới - JobLink';
+        $pageTitle = 'Đăng tin tuyển dụng mới - JobLink';
         $job = null;
         require_once __DIR__ . '/employer_job_form.php';
     }

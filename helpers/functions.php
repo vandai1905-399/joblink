@@ -153,6 +153,79 @@ function formatSalary($amount, $employmentType = 'full_time') {
 }
 
 /**
+ * Tách danh sách hình thức làm việc ưu tiên từ chuỗi hoặc mảng gửi lên form
+ */
+function parsePreferredEmploymentTypes($value) {
+    if (is_array($value)) {
+        $items = $value;
+    } else {
+        $raw = trim((string)$value);
+        if ($raw === '') {
+            return [];
+        }
+        if ($raw === 'all') {
+            return ['full_time', 'part_time', 'temporary'];
+        }
+        $items = explode(',', $raw);
+    }
+
+    $allowed = ['full_time', 'part_time', 'temporary', 'hourly', 'internship', 'contract', 'seasonal'];
+    $selected = [];
+    foreach ($items as $item) {
+        $key = trim((string)$item);
+        if ($key !== '' && in_array($key, $allowed, true) && !in_array($key, $selected, true)) {
+            $selected[] = $key;
+        }
+    }
+    return $selected;
+}
+
+/**
+ * Chuẩn hóa nhiều hình thức làm việc ưu tiên thành chuỗi lưu CSDL
+ */
+function normalizePreferredEmploymentType($value, $default = 'full_time') {
+    $selected = parsePreferredEmploymentTypes($value);
+    if (empty($selected)) {
+        return $default;
+    }
+    return implode(',', $selected);
+}
+
+/**
+ * Định dạng hiển thị danh sách hình thức làm việc ưu tiên bằng tiếng Việt
+ */
+function formatPreferredEmploymentTypes($value) {
+    $map = [
+        'full_time' => 'Toàn thời gian (Full-time)',
+        'part_time' => 'Bán thời gian (Part-time)',
+        'temporary' => 'Thời vụ / Xoay ca linh hoạt',
+        'hourly' => 'Theo ca / giờ',
+        'internship' => 'Thực tập sinh',
+        'contract' => 'Hợp đồng ngắn hạn',
+        'seasonal' => 'Thời vụ / Theo ca'
+    ];
+    $types = parsePreferredEmploymentTypes($value);
+    if (empty($types)) {
+        return $map['full_time'];
+    }
+    $labels = array_map(function($t) use ($map) {
+        return $map[$t] ?? $t;
+    }, $types);
+    return implode(', ', $labels);
+}
+
+/**
+ * Kiểm tra hình thức công việc có nằm trong các hình thức ưu tiên của ứng viên không
+ */
+function matchesPreferredEmploymentType($preferredRaw, $jobType) {
+    if (trim((string)$preferredRaw) === 'all') {
+        return true;
+    }
+    $types = parsePreferredEmploymentTypes($preferredRaw);
+    return !empty($types) && in_array($jobType, $types, true);
+}
+
+/**
  * Định dạng ngày tháng dạng chuẩn dd/MM/yyyy (VD: 23/08/2026)
  */
 function formatDate($dateStr, $format = 'd/m/Y') {
@@ -417,7 +490,6 @@ function icon($name, $class = '', $size = 18) {
         // Bộ icon avatar đặc trưng chuẩn hóa nhận diện nhanh cho Admin Sidebar
         'nav_dashboard'      => '<rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect><path d="M6.5 7.5h.01M17.5 16.5h.01"></path>',
         'nav_contract'       => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><path d="m14 17 2 2 4-4"></path><path d="M8 9h2"></path>',
-        'nav_authorization'  => '<circle cx="12" cy="8" r="5"></circle><path d="m8.5 13-2.5 8 6-3 6 3-2.5-8"></path><path d="m9.5 8 1.5 1.5 3.5-3.5"></path>',
         'nav_employer'       => '<path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"></path><path d="M9 7h2"></path><path d="M9 11h2"></path><path d="M9 15h2"></path><path d="m16 11 2 2 4-4"></path>',
         'nav_job_post'       => '<rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><path d="m9 14 2 2 4-4"></path>',
         'nav_scale_criteria' => '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path>',
@@ -703,7 +775,7 @@ function get_homepage_slides() {
  * Lấy URL ảnh đại diện / Logo theo vai trò từ thư mục public/uploads/avatars/
  *
  * @param string $avatarUrl Đường dẫn hoặc URL ảnh nếu có
- * @param string $roleCode Mã vai trò (JOB_SEEKER, EMPLOYER_ADMIN, SUPER_ADMIN, STAFF, INTERMEDIARY, SYSTEM)
+ * @param string $roleCode Mã vai trò (JOB_SEEKER, EMPLOYER_ADMIN, SUPER_ADMIN, STAFF, SYSTEM)
  * @param string $gender Giới tính (Nam, Nữ) nếu có
  * @return string URL hoàn chỉnh của ảnh
  */
@@ -724,8 +796,6 @@ function getAvatarUrl($avatarUrl = '', $roleCode = '', $gender = '') {
         case 'EMPLOYER_ADMIN':
         case 'EMPLOYER':
         case 'EMPLOYERS':
-        case 'INTERMEDIARY':
-        case 'INTERMEDIARIES':
             return asset('uploads/avatars/employers/employer_default.png');
 
         case 'JOB_SEEKER':
@@ -885,7 +955,7 @@ function getHeaderNotificationsData($user = null) {
 
         // 2. LẤY THÔNG BÁO HOẠT ĐỘNG THEO ROLE
         $notis = [];
-        if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+        if ($role === 'EMPLOYER_ADMIN') {
             $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
             $eid = $employer['employer_id'] ?? 0;
             if ($eid > 0) {
@@ -915,6 +985,40 @@ function getHeaderNotificationsData($user = null) {
                 ");
                 $stmtMeet->execute([':eid' => $eid]);
                 $notis = array_merge($notis, $stmtMeet->fetchAll(PDO::FETCH_ASSOC));
+
+                // Phản hồi xác nhận đi làm / từ chối từ ứng viên
+                $stmtDec = $db->prepare("
+                    SELECT r.request_id, r.seeker_decision, r.seeker_decision_at as created_at,
+                           r.onboarding_details, s.full_name, s.account_id as seeker_account_id,
+                           p.job_title
+                    FROM job_requests r
+                    JOIN job_posts p ON r.job_post_id = p.job_post_id
+                    JOIN user_seekers s ON r.seeker_id = s.seeker_id
+                    WHERE p.employer_id = :eid
+                      AND r.request_status IN ('accepted', 'invitation_accepted')
+                      AND r.seeker_decision IN ('confirmed', 'declined')
+                      AND r.seeker_decision_at IS NOT NULL
+                    ORDER BY r.seeker_decision_at DESC LIMIT 5
+                ");
+                $stmtDec->execute([':eid' => $eid]);
+                foreach ($stmtDec->fetchAll(PDO::FETCH_ASSOC) as $decRow) {
+                    $onb = !empty($decRow['onboarding_details']) ? json_decode($decRow['onboarding_details'], true) : null;
+                    $dateLabel = (!empty($onb['start_date']) && strtotime($onb['start_date']) !== false)
+                        ? ' · Ngày đi làm: ' . date('d/m/Y', strtotime($onb['start_date']))
+                        : '';
+                    $isConf = (($decRow['seeker_decision'] ?? '') === 'confirmed');
+                    $notis[] = [
+                        'request_id' => $decRow['request_id'],
+                        'created_at' => $decRow['created_at'],
+                        'title'      => ($isConf ? 'Xác nhận đi làm: ' : 'Từ chối nhận việc: ') . $decRow['full_name'],
+                        'subtitle'   => $decRow['job_title'] . ($isConf ? $dateLabel : ''),
+                        'type'       => 'offer_decision',
+                        'link'       => '/employer/messages?partner_id=' . intval($decRow['seeker_account_id']),
+                    ];
+                }
+                usort($notis, function ($a, $b) {
+                    return strtotime($b['created_at'] ?? '0') <=> strtotime($a['created_at'] ?? '0');
+                });
             }
         } elseif ($role === 'JOB_SEEKER') {
             $seeker = class_exists('UserSeeker') ? UserSeeker::findByAccountId($accountId) : null;
@@ -1023,7 +1127,6 @@ function getSidebarRoleBadge($roleCode, $roleName = '') {
         'SUB_ADMIN'      => 'Sub Admin',
         'CSKH_STAFF'     => 'CSKH',
         'EMPLOYER_ADMIN' => 'Doanh nghiệp',
-        'INTERMEDIARY'   => 'Trung gian',
         'JOB_SEEKER'     => 'Người lao động',
     ];
 
@@ -1039,7 +1142,6 @@ function getSidebarRoleBadge($roleCode, $roleName = '') {
         }
         $clean = str_ireplace('Người tìm việc', 'Người lao động', $clean);
         $clean = str_ireplace(['Nhà tuyển dụng', 'doanh nghiệp Tuyển dụng'], 'doanh nghiệp', $clean);
-        $clean = str_ireplace(['Người trung gian', 'Đại diện trung gian'], 'Trung gian', $clean);
         $clean = str_ireplace(['Quản trị viên Cấp cao', 'Quản trị viên'], 'Admin', $clean);
         $clean = str_ireplace(['Chuyên viên CSKH', 'nhân viên CSKH'], 'CSKH', $clean);
         if (mb_strlen($clean) <= 12) {
@@ -1104,8 +1206,8 @@ function getAiNotiSummary($user = null) {
              . '<div class="ai-summary-text">' . $desc . '</div>';
     }
 
-    // 2. Nhà tuyển dụng và Người trung gian (EMPLOYER_ADMIN, INTERMEDIARY)
-    if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+    // 2. Nhà tuyển dụng (EMPLOYER_ADMIN)
+    if ($role === 'EMPLOYER_ADMIN') {
         $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
         $eid = $employer['employer_id'] ?? 0;
         $pendingApps = 0;
@@ -1218,8 +1320,8 @@ function getAiGreeting($user = null) {
     $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
     $accountId = $user['account_id'] ?? 0;
 
-    // 1. Nhà tuyển dụng và Người trung gian (EMPLOYER_ADMIN / INTERMEDIARY)
-    if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+    // 1. Nhà tuyển dụng (EMPLOYER_ADMIN)
+    if ($role === 'EMPLOYER_ADMIN') {
         $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
         $eid = $employer['employer_id'] ?? 0;
         $pendingApps = 0;
@@ -1325,8 +1427,8 @@ function getAiProactiveSummary($user = null) {
             'query' => 'Duyệt tin tuyển dụng chờ xử lý'
         ];
     }
-    // 2. Nhà tuyển dụng / Trung gian (EMPLOYER_ADMIN, INTERMEDIARY)
-    elseif (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+    // 2. Nhà tuyển dụng (EMPLOYER_ADMIN)
+    elseif ($role === 'EMPLOYER_ADMIN') {
         $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
         $eid = $employer['employer_id'] ?? 0;
         $pendingApps = 0;
@@ -1475,7 +1577,7 @@ function renderHeaderIcons($user = null) {
 
     $msgUrl = url('/seeker/messages');
     $msgTabTitle = 'Tin nhắn trao đổi';
-    if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+    if ($role === 'EMPLOYER_ADMIN') {
         $msgUrl = url('/employer/messages');
         $msgTabTitle = 'Tin nhắn trao đổi';
     } elseif (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
@@ -1485,7 +1587,7 @@ function renderHeaderIcons($user = null) {
 
     $notiUrl = url('/seeker/applied-jobs');
     $notiTabTitle = 'Tất cả thông báo';
-    if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+    if ($role === 'EMPLOYER_ADMIN') {
         $notiUrl = url('/employer/applications');
         $notiTabTitle = 'hồ sơ ứng tuyển';
     } elseif (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
@@ -1554,11 +1656,12 @@ function renderHeaderIcons($user = null) {
                                 elseif (($noti['type'] ?? '') === 'unverified_employer') $itemTabTitle = 'Xác minh doanh nghiệp';
                                 elseif (($noti['type'] ?? '') === 'application') $itemTabTitle = 'hồ sơ ứng tuyển';
                                 elseif (($noti['type'] ?? '') === 'meeting') $itemTabTitle = 'Lịch phỏng vấn';
+                                elseif (($noti['type'] ?? '') === 'offer_decision') $itemTabTitle = 'Tin nhắn trao đổi';
                                 $isUnread = empty($noti['is_read']);
                             ?>
                             <a href="<?= url($noti['link'] ?? '/') ?>" class="header-dropdown-item noti-item <?= $isUnread ? 'unread' : 'is-read' ?> workspace-nav-link" data-title="<?= $itemTabTitle ?>">
                                 <div class="item-icon noti-icon-box">
-                                    <?php if (($noti['type'] ?? '') === 'application'): ?>
+                                    <?php if (in_array(($noti['type'] ?? ''), ['application', 'offer_decision'], true)): ?>
                                         <?= icon('user_check', '', 16) ?>
                                     <?php elseif (($noti['type'] ?? '') === 'meeting'): ?>
                                         <?= icon('calendar', '', 16) ?>

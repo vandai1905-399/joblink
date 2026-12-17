@@ -296,7 +296,7 @@ class MeetingController {
      * Thiết lập lịch phỏng vấn trực tiếp từ khung chat trao đổi với người lao động
      */
     public function scheduleFromChat() {
-        $user = AuthController::checkRole(['EMPLOYER_ADMIN', 'INTERMEDIARY']);
+        $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (!empty($_POST['is_ajax']));
 
         $myAccountId = $user['account_id'];

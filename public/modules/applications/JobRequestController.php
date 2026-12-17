@@ -385,7 +385,7 @@ class JobRequestController {
      * Chấp nhận đơn ứng tuyển kèm thiết lập Onboarding ngày đầu đi làm (Employer)
      */
     public function acceptWithOnboarding($id = 0) {
-        $user = AuthController::checkRole(['EMPLOYER_ADMIN', 'INTERMEDIARY']);
+        $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (!empty($_POST['is_ajax']));
 
         $requestId = intval($id);
@@ -513,7 +513,87 @@ class JobRequestController {
 
         $_SESSION['flash_msg'] = $res['message'];
         $_SESSION['flash_type'] = $res['success'] ? 'success' : 'warning';
-        header('Location: ' . url('/seeker/applied-jobs'));
+        header('Location: ' . url('/seeker/applied-jobs?tab=applied'));
+        exit();
+    }
+
+    /**
+     * Người lao động xác nhận đi làm hoặc từ chối sau khi đậu phỏng vấn (Seeker)
+     */
+    public function confirmOffer($id = 0) {
+        $user = AuthController::checkRole(['JOB_SEEKER']);
+        $requestId = intval($id ?: ($_POST['request_id'] ?? 0));
+        $action = trim($_POST['action'] ?? 'confirm');
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+
+        $options = [
+            'switch_fulltime' => !empty($_POST['switch_fulltime']),
+            'decline_other_fulltime' => !empty($_POST['decline_other_fulltime']),
+        ];
+
+        $res = JobRequest::decideAcceptedOffer($requestId, $user['account_id'], $action, $options);
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+
+        $_SESSION['flash_msg'] = $res['message'] ?? 'Đã cập nhật quyết định.';
+        $_SESSION['flash_type'] = !empty($res['success']) ? 'success' : 'warning';
+
+        if (!empty($res['other_pending_fulltime'])) {
+            $_SESSION['pending_fulltime_suggestions'] = array_map(function ($item) {
+                return [
+                    'request_id' => intval($item['request_id']),
+                    'job_title' => $item['job_title'],
+                    'employer_name' => $item['employer_name'],
+                ];
+            }, $res['other_pending_fulltime']);
+        } else {
+            unset($_SESSION['pending_fulltime_suggestions']);
+        }
+
+        $redirectTo = trim($_POST['redirect_to'] ?? '');
+        if ($redirectTo !== '' && strpos($redirectTo, '/') === 0 && strpos($redirectTo, '//') !== 0) {
+            header('Location: ' . url($redirectTo));
+        } else {
+            $fallback = !empty($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : url('/seeker/applied-jobs?tab=applied');
+            header('Location: ' . $fallback);
+        }
+        exit();
+    }
+
+    /**
+     * Từ chối các offer Full-time khác đang chờ sau khi đã chốt 1 việc Full-time (Seeker)
+     */
+    public function declineOtherOffers() {
+        $user = AuthController::checkRole(['JOB_SEEKER']);
+        $ids = $_POST['decline_ids'] ?? [];
+        if (is_string($ids)) {
+            $ids = array_filter(array_map('intval', explode(',', $ids)));
+        }
+
+        $res = JobRequest::declineBulkOffers($ids, $user['account_id']);
+        unset($_SESSION['pending_fulltime_suggestions']);
+
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+
+        $_SESSION['flash_msg'] = $res['message'];
+        $_SESSION['flash_type'] = !empty($res['success']) ? 'success' : 'info';
+
+        $redirectTo = trim($_POST['redirect_to'] ?? '');
+        if ($redirectTo !== '' && strpos($redirectTo, '/') === 0 && strpos($redirectTo, '//') !== 0) {
+            header('Location: ' . url($redirectTo));
+        } else {
+            $fallback = !empty($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : url('/seeker/applied-jobs?tab=applied');
+            header('Location: ' . $fallback);
+        }
         exit();
     }
 
@@ -583,7 +663,7 @@ class JobRequestController {
 
         $_SESSION['flash_msg'] = $res['message'];
         $_SESSION['flash_type'] = $res['success'] ? 'success' : 'warning';
-        header('Location: ' . url('/seeker/applied-jobs'));
+        header('Location: ' . url('/seeker/applied-jobs?tab=invitations'));
         exit();
     }
 

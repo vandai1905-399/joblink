@@ -55,13 +55,44 @@ ob_start();
         grid-template-columns: 1fr;
     }
 }
+
+.dash-action-group {
+    display: inline-grid;
+    grid-template-columns: repeat(2, 78px);
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.dash-action-group form {
+    display: block;
+    width: 100%;
+    margin: 0;
+}
+
+.dash-action-group .btn.btn-sm.dash-action-btn {
+    width: 100%;
+    height: 28px;
+    min-height: 28px !important;
+    padding: 0 0.35rem !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    border-radius: 6px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    text-decoration: none !important;
+}
 </style>
 
 <!-- KHU 1 CỦA KHU 3: HEADER CỐ ĐỊNH CHỈ CHỨA MỖI TIÊU ĐỀ -->
 <div class="workspace-zone-header">
     <div class="workspace-header-title-box">
         <h1 class="workspace-page-title">
-            Tổng quan tuyển dụng – <?= htmlspecialchars($employer['employer_name'] ?? 'doanh nghiệp') ?>
+            Tổng quan tuyển dụng – <?= htmlspecialchars($employer['employer_name'] ?? 'Doanh nghiệp') ?>
         </h1>
         <p class="workspace-page-subtitle">Quản lý tuyển dụng và hồ sơ người lao động hôm nay</p>
     </div>
@@ -71,7 +102,7 @@ ob_start();
 <div class="workspace-zone-body">
 
 <div class="grid-stats" style="margin-bottom: 0.85rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem;">
-    <a href="<?= url('/employer/jobs') ?>" class="stat-card compact-stat workspace-nav-link" data-title="Quản lý Tin" style="cursor: pointer; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between;">
+    <a href="<?= url('/employer/jobs') ?>" class="stat-card compact-stat workspace-nav-link" data-title="Quản lý tin" style="cursor: pointer; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between;">
         <div class="stat-row-top">
             <span class="stat-title">Tin đang mở</span>
         </div>
@@ -80,9 +111,9 @@ ob_start();
             <span class="stat-link-arrow" style="color: var(--primary);">Quản lý tin</span>
         </div>
     </a>
-    <a href="<?= url('/employer/applications') ?>" class="stat-card compact-stat workspace-nav-link" data-title="hồ sơ ứng tuyển" style="cursor: pointer; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between;">
+    <a href="<?= url('/employer/applications') ?>" class="stat-card compact-stat workspace-nav-link" data-title="Hồ sơ ứng tuyển" style="cursor: pointer; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between;">
         <div class="stat-row-top">
-            <span class="stat-title">hồ sơ Nhận được</span>
+            <span class="stat-title">Hồ sơ nhận được</span>
         </div>
         <div class="stat-row-bottom">
             <span class="stat-value" style="color: var(--warning);"><?= count($applications ?? []) ?></span>
@@ -100,7 +131,7 @@ ob_start();
     </a>
     <a href="<?= url('/employer/candidate-reviews') ?>" class="stat-card compact-stat workspace-nav-link" data-title="Đánh giá sau ca" style="cursor: pointer; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between;">
         <div class="stat-row-top">
-            <span class="stat-title">đánh giá Từ NLĐ</span>
+            <span class="stat-title">Đánh giá từ NLĐ</span>
         </div>
         <div class="stat-row-bottom">
             <span class="stat-value" style="color: var(--primary); display: flex; align-items: center; gap: 0.2rem; font-size: 1.35rem;">
@@ -115,8 +146,8 @@ ob_start();
     <a href="<?= url('/employer/jobs/create') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Đăng tin mới" style="font-size: 0.78rem; font-weight: 700; padding: 0.3rem 0.65rem;">
         <span>+ Đăng tin mới</span>
     </a>
-    <a href="<?= url('/employer/candidates/recommended') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="NLĐ Đề xuất AI" style="color: #0d9488; border-color: #0d9488; font-weight: 700; background: #f0fdfa; font-size: 0.78rem; padding: 0.3rem 0.65rem;">
-        <span>NLĐ Đề xuất AI</span>
+    <a href="<?= url('/employer/candidates/recommended') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="NLĐ đề xuất AI" style="color: #0d9488; border-color: #0d9488; font-weight: 700; background: #f0fdfa; font-size: 0.78rem; padding: 0.3rem 0.65rem;">
+        <span>NLĐ đề xuất AI</span>
     </a>
     <a href="<?= url('/employer/meetings') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Lịch phỏng vấn" style="font-size: 0.78rem; padding: 0.3rem 0.65rem;">
         <span>Lên lịch phỏng vấn</span>
@@ -488,10 +519,10 @@ ob_start();
 
 <div class="card" style="border-radius: 10px; padding: 0.85rem 1rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
-        <a href="<?= url('/employer/applications') ?>" class="workspace-nav-link" data-title="hồ sơ ứng tuyển" style="font-size: 0.95rem; font-weight: 700; color: var(--dark); text-decoration: none; margin: 0;">
-            hồ sơ ứng tuyển mới nhất
+        <a href="<?= url('/employer/applications') ?>" class="workspace-nav-link" data-title="Hồ sơ ứng tuyển" style="font-size: 0.95rem; font-weight: 700; color: var(--dark); text-decoration: none; margin: 0;">
+            Hồ sơ ứng tuyển mới nhất
         </a>
-        <a href="<?= url('/employer/applications') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="hồ sơ ứng tuyển" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; height: auto;">Xem tất cả</a>
+        <a href="<?= url('/employer/applications') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Hồ sơ ứng tuyển" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; height: auto;">Xem tất cả</a>
     </div>
     <div class="table-responsive">
         <table class="table">
@@ -502,7 +533,7 @@ ob_start();
                     <th>Email / SĐT</th>
                     <th>Ngày nộp</th>
                     <th>Trạng thái</th>
-                    <th>Hành động</th>
+                    <th style="width: 176px;">Hành động</th>
                 </tr>
             </thead>
             <tbody>
@@ -530,8 +561,15 @@ ob_start();
                             </td>
                             <td style="color: #475569; font-size: 0.82rem;"><?= date('d/m/Y', strtotime($app['applied_at'])) ?></td>
                             <td>
-                                <?php if ($app['request_status'] === 'accepted'): ?>
-                                    <span class="badge badge-success" style="font-size: 0.7rem; padding: 0.15rem 0.4rem;"><?= icon('check', '', 11) ?> <span>Đã duyệt</span></span>
+                                <?php if (in_array($app['request_status'] ?? '', ['accepted', 'invitation_accepted'], true)): ?>
+                                    <?php $edDec = $app['seeker_decision'] ?? 'pending_confirm'; ?>
+                                    <?php if ($edDec === 'declined'): ?>
+                                        <span class="badge badge-danger" style="font-size: 0.7rem; padding: 0.15rem 0.4rem;"><span>UV từ chối offer</span></span>
+                                    <?php elseif ($edDec === 'pending_confirm'): ?>
+                                        <span class="badge badge-primary" style="font-size: 0.7rem; padding: 0.15rem 0.4rem;"><?= icon('clock', '', 11) ?> <span>Chờ UV xác nhận</span></span>
+                                    <?php else: ?>
+                                        <span class="badge badge-success" style="font-size: 0.7rem; padding: 0.15rem 0.4rem;"><?= icon('check', '', 11) ?> <span>Đã chốt đi làm</span></span>
+                                    <?php endif; ?>
                                 <?php elseif ($app['request_status'] === 'rejected'): ?>
                                     <span class="badge badge-danger" style="font-size: 0.7rem; padding: 0.15rem 0.4rem;"><span>Từ chối</span></span>
                                 <?php else: ?>
@@ -539,39 +577,39 @@ ob_start();
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <div style="display: flex; gap: 0.25rem; align-items: center;">
+                                <div class="dash-action-group">
                                     <?php if ($app['request_status'] === 'accepted'): ?>
-                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST" style="display:inline;">
+                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST">
                                             <input type="hidden" name="status" value="pending">
-                                            <button type="button" class="btn btn-warning btn-sm" data-reject-prompt="lý do Hủy duyệt hồ sơ ứng tuyển" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">
-                                                 Hủy duyệt
+                                            <button type="button" class="btn btn-warning btn-sm dash-action-btn" data-reject-prompt="lý do hủy duyệt hồ sơ ứng tuyển">
+                                                Hủy duyệt
                                             </button>
                                         </form>
-                                        <a href="<?= url('/employer/meetings') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Lịch phỏng vấn" title="Lên lịch phỏng vấn" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">
+                                        <a href="<?= url('/employer/meetings') ?>" class="btn btn-outline btn-sm dash-action-btn workspace-nav-link" data-title="Lịch phỏng vấn" title="Lên lịch phỏng vấn">
                                             Hẹn PV
                                         </a>
                                     <?php elseif ($app['request_status'] === 'pending'): ?>
-                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST" style="display:inline;">
+                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST">
                                             <input type="hidden" name="status" value="accepted">
-                                            <button type="submit" class="btn btn-success btn-sm" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">
+                                            <button type="submit" class="btn btn-success btn-sm dash-action-btn">
                                                 Duyệt
                                             </button>
                                         </form>
-                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST" style="display:inline;">
+                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST">
                                             <input type="hidden" name="status" value="rejected">
-                                            <button type="button" class="btn btn-danger btn-sm" data-reject-prompt="lý do Từ chối hồ sơ Người lao động" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">
+                                            <button type="button" class="btn btn-danger btn-sm dash-action-btn" data-reject-prompt="lý do từ chối hồ sơ người lao động">
                                                 Từ chối
                                             </button>
                                         </form>
                                     <?php else: ?>
-                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST" style="display:inline;">
+                                        <form action="<?= url('/employer/applications/update/' . $app['request_id']) ?>" method="POST">
                                             <input type="hidden" name="status" value="accepted">
-                                            <button type="submit" class="btn btn-success btn-sm" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">
+                                            <button type="submit" class="btn btn-success btn-sm dash-action-btn">
                                                 Duyệt lại
                                             </button>
                                         </form>
-                                        <form action="<?= url('/employer/applications/delete/' . $app['request_id']) ?>" method="POST" style="display:inline;">
-                                            <button type="button" class="btn btn-outline-danger btn-sm" data-confirm="Bạn có chắc chắn muốn xóa hồ sơ ứng tuyển này?" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">
+                                        <form action="<?= url('/employer/applications/delete/' . $app['request_id']) ?>" method="POST">
+                                            <button type="button" class="btn btn-outline-danger btn-sm dash-action-btn" data-confirm="Bạn có chắc chắn muốn xóa hồ sơ ứng tuyển này?">
                                                 Xóa
                                             </button>
                                         </form>
@@ -715,7 +753,7 @@ foreach (($jobs ?? []) as $jobItem) {
     <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); padding: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
             <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px;">
-                <?= icon('mail', 'text-primary', 18) ?> Gửi lời mời Làm việc
+                <?= icon('mail', 'text-primary', 18) ?> Gửi lời mời làm việc
             </h3>
             <button type="button" id="closeDashInviteBtn" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94a3b8;">&times;</button>
         </div>
@@ -1353,7 +1391,7 @@ function showScoreModalFromCard(el) {
 
             <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.75rem 0.85rem;">
                 <strong style="color: #0f766e; font-size: 0.85rem; display: block; line-height: 1.4; margin-bottom: 0.3rem;">
-                    3. Kết quả đánh giá và Khuyến nghị hành động
+                    3. Kết quả đánh giá và khuyến nghị hành động
                 </strong>
                 <div id="modalResultText" style="font-size: 0.84rem; color: #115e59; line-height: 1.6;"></div>
             </div>

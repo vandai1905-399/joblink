@@ -47,7 +47,7 @@ class MessageController {
      * Khung chat trao đổi phía Nhà tuyển dụng (Employer)
      */
     public function employerMessages() {
-        $user = AuthController::checkRole(['EMPLOYER_ADMIN', 'INTERMEDIARY']);
+        $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
         $myAccountId = $user['account_id'];
         $employer = UserEmployer::findByAccountId($myAccountId);
 
@@ -293,7 +293,7 @@ class MessageController {
      * Gửi tin nhắn trực tiếp qua Form POST (fallback)
      */
     public function send() {
-        $user = AuthController::checkRole(['JOB_SEEKER', 'EMPLOYER_ADMIN', 'INTERMEDIARY', 'SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        $user = AuthController::checkRole(['JOB_SEEKER', 'EMPLOYER_ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -313,7 +313,7 @@ class MessageController {
         }
 
         $redirectUrl = url('/seeker/messages');
-        if (in_array($user['role_code'], ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+        if ($user['role_code'] === 'EMPLOYER_ADMIN') {
             $redirectUrl = url('/employer/messages');
         } elseif (in_array($user['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
             $redirectUrl = url('/admin/messages');
@@ -345,7 +345,7 @@ class MessageController {
                 }
             } elseif ($targetType === 'employers') {
                 foreach ($accounts as $acc) {
-                    if (in_array($acc['role_code'] ?? '', ['EMPLOYER_ADMIN', 'INTERMEDIARY'], true)) {
+                    if (($acc['role_code'] ?? '') === 'EMPLOYER_ADMIN') {
                         $receiverIds[] = (int)$acc['account_id'];
                     }
                 }

@@ -48,7 +48,7 @@ class AIDatabaseQueryService {
                 'role' => $role,
                 'allowed_tables' => [
                     'job_posts', 'job_requests', 'user_employers', 'user_seekers',
-                    'user_accounts', 'user_intermediaries', 'user_staffs', 'user_roles',
+                    'user_accounts', 'user_staffs', 'user_roles',
                     'candidate_meetings', 'digital_signatures', 'platform_contracts',
                     'reviews', 'review_criteria', 'system_settings',
                     'messages', 'job_saved'
@@ -59,8 +59,8 @@ class AIDatabaseQueryService {
             ];
         }
 
-        // 2. NHÀ TUYỂN DỤNG và TRUNG GIAN -> Giới hạn theo doanh nghiệp và việc làm công khai
-        if (in_array($role, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+        // 2. NHÀ TUYỂN DỤNG -> Giới hạn theo doanh nghiệp và việc làm công khai
+        if ($role === 'EMPLOYER_ADMIN') {
             return [
                 'role' => $role,
                 'allowed_tables' => [
@@ -451,7 +451,7 @@ SQL:";
      */
     private static function matchFastSqlPattern($lowerMsg, $userRole, $contextInfo) {
         $isAdmin = in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $isEmployer = in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY']);
+        $isEmployer = ($userRole === 'EMPLOYER_ADMIN');
         $isSeeker = ($userRole === 'JOB_SEEKER');
 
         // Pattern 1: Tìm doanh nghiệp Becamex

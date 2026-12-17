@@ -19,7 +19,7 @@ class UserEmployer {
                 JOIN user_accounts a ON e.account_id = a.account_id
                 JOIN user_roles r ON a.user_role_id = r.user_role_id
                 LEFT JOIN digital_signatures ds ON e.employer_id = ds.employer_id AND ds.status = 'active'
-                WHERE r.role_code IN ('EMPLOYER_ADMIN', 'INTERMEDIARY')
+                WHERE r.role_code = 'EMPLOYER_ADMIN'
                 ORDER BY (e.digital_signature_status = 'verified') DESC, e.employer_id ASC
             ")->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
@@ -67,7 +67,7 @@ class UserEmployer {
                 return $emp;
             }
 
-            // Tự động tạo hồ sơ mặc định nếu tài khoản tồn tại VÀ có vai trò Doanh nghiệp / Trung gian
+            // Tự động tạo hồ sơ mặc định nếu tài khoản tồn tại VÀ có vai trò Doanh nghiệp
             $stmtAcc = $db->prepare("
                 SELECT a.*, r.role_code
                 FROM user_accounts a
@@ -76,7 +76,7 @@ class UserEmployer {
             ");
             $stmtAcc->execute([':acc_id' => $accountId]);
             $acc = $stmtAcc->fetch(PDO::FETCH_ASSOC);
-            if ($acc && in_array($acc['role_code'], ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+            if ($acc && $acc['role_code'] === 'EMPLOYER_ADMIN') {
                 $db->prepare("
                     INSERT INTO user_employers (account_id, employer_name, contact_email, created_at)
                     VALUES (:acc_id, :name, :email, NOW())
@@ -100,7 +100,7 @@ class UserEmployer {
         $db = Database::getConnection();
         if (!$db) return false;
 
-        // BẢO VỆ dữ LIỆU: Chỉ tạo hồ sơ Doanh nghiệp nếu tài khoản có vai trò EMPLOYER_ADMIN hoặc INTERMEDIARY
+        // BẢO VỆ DỮ LIỆU: Chỉ tạo hồ sơ Doanh nghiệp nếu tài khoản có vai trò EMPLOYER_ADMIN
         $stmtCheck = $db->prepare("
             SELECT r.role_code
             FROM user_accounts a
@@ -109,7 +109,7 @@ class UserEmployer {
         ");
         $stmtCheck->execute([':aid' => $accountId]);
         $roleCode = $stmtCheck->fetchColumn();
-        if (!in_array($roleCode, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+        if ($roleCode !== 'EMPLOYER_ADMIN') {
             error_log("[UserEmployer::createDefault Blocked] Account {$accountId} has role {$roleCode}, not EMPLOYER");
             return false;
         }

@@ -130,7 +130,7 @@ if ($isEmbedded):
                             e.preventDefault();
                             link.removeAttribute('target');
                             var title = link.getAttribute('data-title') || link.innerText.trim() || 'chi tiết';
-                            title = title.replace(/[→←&rarr;&larr;]/g, '').trim();
+                            title = title.replace(/(?:[→←]|&rarr;|&larr;)/g, '').trim();
                             if (title.length > 25) title = title.substring(0, 22) + '...';
 
                             if (window.parent.MasterWorkspace && typeof window.parent.MasterWorkspace.openTab === 'function') {
@@ -207,9 +207,6 @@ $targetDashPath = '/seeker/dashboard';
 if ($uRole === 'EMPLOYER_ADMIN') {
     $targetDashUrl = url('/employer/dashboard');
     $targetDashPath = '/employer/dashboard';
-} elseif ($uRole === 'INTERMEDIARY') {
-    $targetDashUrl = url('/intermediary/dashboard');
-    $targetDashPath = '/intermediary/dashboard';
 }
 
 $reqUri = $_SERVER['REQUEST_URI'] ?? '/';
@@ -225,7 +222,6 @@ $cleanReq = '/' . trim($reqPath, '/');
 $shouldRedirectToDash = (
     strpos($cleanReq, '/employer') === 0 ||
     strpos($cleanReq, '/seeker') === 0 ||
-    strpos($cleanReq, '/intermediary') === 0 ||
     strpos($cleanReq, '/auth/change-password') === 0 ||
     strpos($cleanReq, '/employers') === 0 ||
     strpos($cleanReq, '/jobs') === 0 ||
@@ -286,9 +282,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
         if ($uRole === 'EMPLOYER_ADMIN') {
             $dashUrl = url('/employer/dashboard');
             $roleFullName = 'Nhà tuyển dụng';
-        } elseif ($uRole === 'INTERMEDIARY') {
-            $dashUrl = url('/intermediary/dashboard');
-            $roleFullName = 'Người trung gian';
         }
         $roleBadge = getSidebarRoleBadge($uRole, $roleFullName);
 
@@ -318,9 +311,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                 if ($uRole === 'EMPLOYER_ADMIN') {
                     $userProfileUrl = url('/employer/company-profile');
                     $userProfileTitle = 'Thông tin doanh nghiệp';
-                } elseif ($uRole === 'INTERMEDIARY') {
-                    $userProfileUrl = url('/seeker/profile');
-                    $userProfileTitle = 'Hồ sơ năng lực';
                 }
             ?>
             <!-- 1. ĐẦU THANH DỌC: LOGO VÀ CỤM CHUÔNG, CHAT, AVATAR -->
@@ -401,7 +391,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                             <span class="nav-link-text">Hồ sơ đã ứng tuyển</span>
                         </a></li>
                         <li><a href="<?= url('/seeker/meetings') ?>" class="sidebar-link workspace-nav-link" data-title="Lịch hẹn và phỏng vấn">
-                            <span class="nav-avatar-box nav-avatar-authorizations">
+                            <span class="nav-avatar-box nav-avatar-meetings">
                                 <?= icon('meetings', '', 17) ?>
                             </span>
                             <span class="nav-link-text">Lịch hẹn và phỏng vấn</span>
@@ -433,43 +423,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                             </span>
                             <span class="nav-link-text">Hồ sơ năng lực</span>
                         </a></li>
-                        <li><a href="<?= url('/auth/change-password') ?>" class="sidebar-link workspace-nav-link" data-title="Đổi mật khẩu">
-                            <span class="nav-avatar-box nav-avatar-password">
-                                <?= icon('lock', '', 17) ?>
-                            </span>
-                            <span class="nav-link-text">Đổi mật khẩu</span>
-                        </a></li>
-                    </ul>
-
-                <?php elseif ($uRole === 'INTERMEDIARY'): ?>
-                    <div class="sidebar-heading" title="Tổng quan"><span>Tổng quan</span></div>
-                    <ul class="sidebar-menu">
-                        <li><a href="<?= url('/intermediary/dashboard') ?>" class="sidebar-link workspace-nav-link" data-title="Bảng điều khiển">
-                            <span class="nav-avatar-box nav-avatar-dashboard">
-                                <?= icon('dashboard', '', 17) ?>
-                            </span>
-                            <span class="nav-link-text">Bảng điều khiển</span>
-                        </a></li>
-                    </ul>
-
-                    <div class="sidebar-heading" title="Việc làm và khách hàng"><span>Việc làm và khách hàng</span></div>
-                    <ul class="sidebar-menu">
-                        <li><a href="<?= url('/jobs') ?>" class="sidebar-link workspace-nav-link" data-title="Tra cứu việc làm sàn">
-                            <span class="nav-avatar-box nav-avatar-contracts">
-                                <?= icon('search', '', 17) ?>
-                            </span>
-                            <span class="nav-link-text">Tra cứu việc làm sàn</span>
-                        </a></li>
-                        <li><a href="<?= url('/seeker/messages') ?>" class="sidebar-link workspace-nav-link" data-title="Tin nhắn trao đổi">
-                            <span class="nav-avatar-box nav-avatar-messages">
-                                <?= icon('chat', '', 17) ?>
-                            </span>
-                            <span class="nav-link-text">Tin nhắn trao đổi</span>
-                        </a></li>
-                    </ul>
-
-                    <div class="sidebar-heading" title="Tài khoản và bảo mật"><span>Tài khoản và bảo mật</span></div>
-                    <ul class="sidebar-menu">
                         <li><a href="<?= url('/auth/change-password') ?>" class="sidebar-link workspace-nav-link" data-title="Đổi mật khẩu">
                             <span class="nav-avatar-box nav-avatar-password">
                                 <?= icon('lock', '', 17) ?>
@@ -520,7 +473,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                             <span class="nav-link-text">Quản lý NLĐ đề xuất</span>
                         </a></li>
                         <li><a href="<?= url('/employer/meetings') ?>" class="sidebar-link workspace-nav-link" data-title="Lịch hẹn và phỏng vấn">
-                            <span class="nav-avatar-box nav-avatar-authorizations">
+                            <span class="nav-avatar-box nav-avatar-meetings">
                                 <?= icon('meetings', '', 17) ?>
                             </span>
                             <span class="nav-link-text">Lịch hẹn và phỏng vấn</span>
@@ -595,7 +548,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         <!-- CÁC TAB CON (CHILD TABS) SẼ ĐƯỢC TẠO ĐỘNG TẠI ĐÂY -->
                     </div>
                     <div class="chrome-tab-actions">
-                        <button type="button" class="chrome-action-btn danger" id="masterCloseAllBtn" onclick="MasterWorkspace.closeAllChildTabs()" style="display:none;" title="Đóng tất cả các tab con đang mở">
+                        <button type="button" class="chrome-action-btn danger" id="masterCloseAllBtn" onclick="MasterWorkspace.closeAllChildTabs()" style="display:none;" title="Đóng hết các tab con khác (giữ lại tab đang mở)">
                             <svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                             <span>Đóng hết tab con</span>
                         </button>
@@ -702,12 +655,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                             sessionStorage.removeItem('user_workspace_persistent_tabs');
                             sessionStorage.removeItem('user_workspace_restore_tabs');
                         } else if (parsed && Array.isArray(parsed.tabs)) {
-                            parsed.tabs.forEach(t => {
-                                this.openTab(t.url, t.title, t.icon);
-                            });
-                            if (parsed.activeTab && (parsed.activeTab === 'root' || this.openedTabs.has(parsed.activeTab))) {
-                                this.switchTab(parsed.activeTab);
+                            // Khi reload trang bằng nút trình duyệt: chỉ giữ lại duy nhất tab đang mở, xóa hết các tab còn lại
+                            const activeKey = parsed.activeTab || 'root';
+                            if (activeKey !== 'root') {
+                                const activeEntry = parsed.tabs.find(t =>
+                                    t && (t.key === activeKey || (t.url && this.getTabKeyFromUrl(t.url) === activeKey))
+                                );
+                                if (activeEntry && activeEntry.url) {
+                                    let restoredTitle = activeEntry.title;
+                                    const normTabPath = activeEntry.url.replace(window.location.origin, '').split('?')[0].replace(/\/+$/, '');
+                                    document.querySelectorAll('.sidebar .sidebar-link').forEach(l => {
+                                        const rawH = l.getAttribute('href') || '';
+                                        const normLinkPath = rawH.replace(window.location.origin, '').split('?')[0].replace(/\/+$/, '');
+                                        if (normLinkPath && normLinkPath === normTabPath) {
+                                            restoredTitle = l.getAttribute('data-title') || restoredTitle;
+                                        }
+                                    });
+                                    this.openTab(activeEntry.url, restoredTitle, activeEntry.icon);
+                                }
                             }
+                            this.saveTabsState();
                         }
                     }
                 } catch(e) {}
@@ -740,14 +707,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         }
                         if (!cleanPath.startsWith('/')) cleanPath = '/' + cleanPath;
 
-                        const roleDashboards = ['/employer/dashboard', '/seeker/dashboard', '/intermediary/dashboard', '/admin/dashboard', '/', ''];
+                        const roleDashboards = ['/employer/dashboard', '/seeker/dashboard', '/admin/dashboard', '/', ''];
                         const isRootDashboard = (cleanPath === '<?= $targetDashPath ?>' || roleDashboards.includes(cleanPath));
 
                         // Kiểm tra xem có phải link thuộc nghiệp vụ hệ thống không
                         const isInternalModule = cleanPath.startsWith('/seeker')
                                               || cleanPath.startsWith('/employer')
                                               || cleanPath.startsWith('/employers')
-                                              || cleanPath.startsWith('/intermediary')
                                               || cleanPath.startsWith('/messages')
                                               || cleanPath.startsWith('/notifications')
                                               || cleanPath.startsWith('/jobs')
@@ -769,7 +735,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                                         || link.innerText?.trim()
                                         || 'Chức năng';
 
-                            rawTitle = rawTitle.replace(/[→←&rarr;&larr;]/g, '').trim();
+                            rawTitle = rawTitle.replace(/(?:[→←]|&rarr;|&larr;)/g, '').trim();
 
                             let iconSvg = link.querySelector('.icon-svg')?.outerHTML || '';
                             MasterWorkspace.openTab(link.href, rawTitle, iconSvg, link);
@@ -852,8 +818,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     'tin nhắn trao đổi': 'Tin nhắn',
                     'tin nhắn và phỏng vấn': 'Tin nhắn',
                     'đăng tin tuyển dụng': 'Đăng tin',
+                    'đăng tin mới': 'Đăng tin',
+                    'danh sách tin đăng': 'Danh sách tin',
+                    'dnh sách tin đăng': 'Danh sách tin',
                     'quản lý tin tuyển dụng': 'Quản lý tin',
                     'tin tuyển dụng': 'Quản lý tin',
+                    'hồ sơ người lao động': 'Hồ sơ',
+                    'quản lý nlđ đề xuất': 'NLĐ đề xuất',
+                    'quản ý nlđ đề xuất': 'NLĐ đề xuất',
+                    'đánh giá sau ca (part-time)': 'Đánh giá ca',
                     'hồ sơ ứng tuyển': 'Ứng tuyển',
                     'hồ sơ đã ứng tuyển': 'Ứng tuyển',
                     'danh sách ứng tuyển': 'Ứng tuyển',
@@ -877,8 +850,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     'quản lý hợp đồng': 'Hợp đồng',
                     'hợp đồng điện tử sàn': 'Hợp đồng',
                     'xác minh doanh nghiệp': 'Xác minh DN',
-                    'ủy quyền tuyển dụng': 'Ủy quyền TG',
-                    'doanh nghiệp ủy quyền': 'DN ủy quyền',
                     'thông tin doanh nghiệp': 'Hồ sơ cty',
                     'thông tin công ty': 'Hồ sơ cty',
                     'đánh giá của tôi': 'Đánh giá',
@@ -892,6 +863,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
 
                 if (map[lower]) return map[lower];
 
+                if (lower.includes('danh sách tin') || lower.includes('dnh sách tin')) return 'Danh sách tin';
                 if (lower.includes('đăng tin')) return 'Đăng tin';
                 if (lower.includes('tin tuyển dụng')) return 'Quản lý tin';
                 if (lower.includes('ứng tuyển')) return 'Ứng tuyển';
@@ -902,7 +874,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                 if (lower.includes('phỏng vấn') || lower.includes('lịch hẹn')) return 'Lịch hẹn';
                 if (lower.includes('hợp đồng')) return 'Hợp đồng';
                 if (lower.includes('xác minh')) return 'Xác minh DN';
-                if (lower.includes('ủy quyền')) return 'Ủy quyền TG';
                 if (lower.includes('thông báo')) return 'Thông báo';
                 if (lower.includes('tin nhắn')) return 'Tin nhắn';
                 if (lower.includes('đánh giá')) return 'Đánh giá';
@@ -939,7 +910,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                 if (!url) return;
 
                 // Nếu bấm về chính trang Dashboard / Trang gốc -> chuyển về tab mẹ
-                const rootUrls = ['<?= $targetDashPath ?>', '/employer/dashboard', '/seeker/dashboard', '/intermediary/dashboard', '/', ''];
+                const rootUrls = ['<?= $targetDashPath ?>', '/employer/dashboard', '/seeker/dashboard', '/', ''];
                 let cleanPath = url.replace(window.location.origin, '').split('?')[0];
                 while (true) {
                     let prev = cleanPath;
@@ -1117,7 +1088,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                 } catch(e) {}
 
                 if (typeof this.closeAllChildTabs === 'function') {
-                    this.closeAllChildTabs();
+                    this.closeAllChildTabs(false);
                 }
             },
 
@@ -1157,19 +1128,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                         tabData.tabEl.classList.add('active');
                         tabData.panelEl.classList.add('active');
 
-                        // Đồng bộ highlight menu tương ứng trên sidebar
+                        // Đồng bộ highlight đúng 1 mục menu khớp nhất trên sidebar (ưu tiên khớp chính xác / đường dẫn dài nhất)
+                        const normalizeNavPath = (rawUrl) => {
+                            try {
+                                return new URL(rawUrl, window.location.origin).pathname.replace(/\/+$/, '').toLowerCase();
+                            } catch (e) {
+                                return String(rawUrl || '').split('?')[0].split('#')[0].replace(/\/+$/, '').toLowerCase();
+                            }
+                        };
+                        const activePath = normalizeNavPath(tabData.url);
+                        let bestMatchLink = null;
+                        let bestMatchLen = -1;
+
                         document.querySelectorAll('.sidebar .sidebar-link').forEach(l => {
+                            l.classList.remove('active');
                             const h = l.getAttribute('href');
-                            if (h && tabData.url.includes(h.replace(/[\?&]embedded=1/g, ''))) {
-                                l.classList.add('active');
-                            } else {
-                                l.classList.remove('active');
+                            if (!h) return;
+                            const linkPath = normalizeNavPath(h);
+                            if (!linkPath) return;
+                            if ((activePath === linkPath || activePath.startsWith(linkPath + '/')) && linkPath.length > bestMatchLen) {
+                                bestMatchLink = l;
+                                bestMatchLen = linkPath.length;
                             }
                         });
+                        if (bestMatchLink) {
+                            bestMatchLink.classList.add('active');
+                        }
                         currentUrl = tabData.url;
                     }
                 }
 
+                this.updateCloseAllBtn();
                 // Ẩn nút Joby lơ lửng nếu tab hiện tại là trang Tin nhắn (nơi đã có sẵn khung chat Joby AI trực tiếp)
                 // và tự động hiện lại khi chuyển sang các tab khác hoặc về Dashboard
                 this.updateJobyLauncher(currentUrl);
@@ -1284,22 +1273,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                 }
             },
 
-            closeAllChildTabs() {
-                this.openedTabs.forEach((tabData) => {
+            closeAllChildTabs(keepActive = true) {
+                const activeKey = (keepActive && this.currentActiveTab && this.currentActiveTab !== 'root' && this.openedTabs.has(this.currentActiveTab))
+                    ? this.currentActiveTab
+                    : null;
+
+                Array.from(this.openedTabs.entries()).forEach(([key, tabData]) => {
+                    if (activeKey && key === activeKey) return;
                     tabData.tabEl.remove();
                     tabData.panelEl.remove();
+                    this.openedTabs.delete(key);
                 });
-                this.openedTabs.clear();
+
                 this.updateCloseAllBtn();
                 this.saveTabsState();
-                this.switchTab('root');
+                this.switchTab(activeKey || 'root');
             },
 
             updateCloseAllBtn() {
                 const btn = document.getElementById('masterCloseAllBtn');
-                if (btn) {
-                    btn.style.display = (this.openedTabs.size >= 2) ? 'inline-flex' : 'none';
-                }
+                if (!btn) return;
+                const hasOtherChildTabs = (this.currentActiveTab === 'root')
+                    ? (this.openedTabs.size >= 1)
+                    : (this.openedTabs.size >= 2);
+                btn.style.display = hasOtherChildTabs ? 'inline-flex' : 'none';
             },
 
             startLoading() {

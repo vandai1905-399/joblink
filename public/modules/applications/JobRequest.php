@@ -195,12 +195,15 @@ class JobRequest {
         if (!$db) return false;
 
         try {
+            $resetDecision = ($status === 'accepted')
+                ? ", seeker_decision = 'pending_confirm', seeker_decision_at = NULL"
+                : "";
             $stmt = $db->prepare("
                 UPDATE job_requests SET
                     request_status = :st,
                     processed_by_account_id = :acc,
                     rejection_reason = :reason,
-                    status_updated_at = NOW()
+                    status_updated_at = NOW(){$resetDecision}
                 WHERE request_id = :id
             ");
             $ok = $stmt->execute([
@@ -233,6 +236,8 @@ class JobRequest {
             $stmt = $db->prepare("
                 UPDATE job_requests SET
                     request_status = 'accepted',
+                    seeker_decision = 'pending_confirm',
+                    seeker_decision_at = NULL,
                     processed_by_account_id = :acc,
                     onboarding_details = :onboarding,
                     status_updated_at = NOW()
@@ -309,7 +314,7 @@ class JobRequest {
                 $msgContent .= "\n*Dặn dò thêm từ công ty: " . $notes . "*\n";
             }
 
-            $msgContent .= "\nVui lòng vào mục 'Việc đã ứng tuyển' trên JobLink để xem đầy đủ tiến độ và danh mục chuẩn bị nhé!";
+            $msgContent .= "\nVui lòng vào mục 'Bảng điều khiển' hoặc 'Hồ sơ đã ứng tuyển' trên JobLink để bấm **Xác nhận đi làm** (hoặc phản hồi nếu chọn cơ hội khác)!";
 
             // Lưu vào bảng messages
             $stmtMsg = $db->prepare("
@@ -571,6 +576,257 @@ class JobRequest {
         } catch (PDOException $e) {
             error_log("[JobRequest::respondInvitation Error] " . $e->getMessage());
             return ['success' => false, 'message' => 'Lỗi: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Kiểm tra một bản ghi trúng tuyển có phải ca Part-time/Thời vụ đã kết thúc trong quá khứ không
+     */
+    private static function isCompletedOfferRow(array $row) {
+        if (($row['employment_type'] ?? 'full_time') === 'full_time') {
+            return false;
+        }
+        $onb = !empty($row['onboarding_details']) ? json_decode($row['onboarding_details'], true) : null;
+        return is_array($onb) && !empty($onb['end_date']) && strtotime($onb['end_date']) < strtotime(date('Y-m-d'));
+    }
+
+    /**
+     * Trích xuất ngày giờ nhận việc và địa điểm từ onboarding_details để tạo tin nhắn thông báo
+     */
+    private static function extractOfferScheduleText($onboardingJson) {
+        $onb = is_array($onboardingJson)
+            ? $onboardingJson
+            : (!empty($onboardingJson) ? json_decode($onboardingJson, true) : null);
+
+        $dateShort = '';
+        $timeText = '';
+        $workplace = '';
+        if (is_array($onb)) {
+            if (!empty($onb['start_date'])) {
+                $ts = strtotime($onb['start_date']);
+                if ($ts !== false) {
+                    $dateShort = date('d/m/Y', $ts);
+                }
+            }
+            $timeText = trim((string)($onb['start_time'] ?? ''));
+            $workplace = trim((string)($onb['workplace'] ?? ''));
+        }
+
+        if ($dateShort !== '') {
+            $whenPhrase = 'vào ngày ' . $dateShort . ($timeText !== '' ? ' lúc ' . $timeText : '');
+        } else {
+            $whenPhrase = 'theo lịch hẹn đã thông báo';
+        }
+
+        return [
+            'date_short'  => $dateShort,
+            'time_text'   => $timeText,
+            'workplace'   => $workplace,
+            'when_phrase' => $whenPhrase,
+        ];
+    }
+
+    /**
+     * Người lao động xác nhận đi làm hoặc từ chối sau khi trúng tuyển phỏng vấn.
+     * Quy tắc: Khi xác nhận đi làm một công việc, tất cả các lời mời/offer khác đang chờ
+     * hoặc đang chốt (trừ ca làm việc trong quá khứ đã kết thúc) sẽ tự động từ chối
+     * và gửi tin nhắn thông báo chi tiết tới từng doanh nghiệp.
+     */
+    public static function decideAcceptedOffer($requestId, $seekerAccountId, $action, $options = []) {
+        $db = Database::getConnection();
+        if (!$db) return ['success' => false, 'message' => 'Lỗi kết nối CSDL'];
+
+        $action = strtolower(trim((string)$action));
+        if (!in_array($action, ['confirm', 'decline'], true)) {
+            return ['success' => false, 'message' => 'Hành động không hợp lệ.'];
+        }
+
+        try {
+            $stmt = $db->prepare("
+                SELECT r.*, s.account_id AS seeker_account_id, s.full_name AS seeker_name,
+                       p.job_title, p.employment_type,
+                       e.employer_id, e.employer_name, e.account_id AS employer_account_id
+                FROM job_requests r
+                JOIN user_seekers s ON r.seeker_id = s.seeker_id
+                JOIN job_posts p ON r.job_post_id = p.job_post_id
+                JOIN user_employers e ON p.employer_id = e.employer_id
+                WHERE r.request_id = :id
+                LIMIT 1
+            ");
+            $stmt->execute([':id' => intval($requestId)]);
+            $req = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$req || intval($req['seeker_account_id']) !== intval($seekerAccountId)) {
+                return ['success' => false, 'message' => 'Không tìm thấy hồ sơ trúng tuyển hoặc bạn không có quyền thực hiện.'];
+            }
+
+            if (!in_array($req['request_status'] ?? '', ['accepted', 'invitation_accepted'], true)) {
+                return ['success' => false, 'message' => 'Hồ sơ này chưa ở trạng thái trúng tuyển để xác nhận.'];
+            }
+
+            $seekerId = intval($req['seeker_id']);
+            $sched = self::extractOfferScheduleText($req['onboarding_details'] ?? null);
+
+            if ($action === 'decline') {
+                $stmtDecline = $db->prepare("
+                    UPDATE job_requests
+                    SET seeker_decision = 'declined', seeker_decision_at = NOW()
+                    WHERE request_id = :id
+                ");
+                $stmtDecline->execute([':id' => intval($requestId)]);
+
+                self::sendDecisionMessageToEmployer(
+                    $req['seeker_account_id'],
+                    $req['employer_account_id'],
+                    "Từ chối nhận việc: " . $req['seeker_name'] . " - " . $req['job_title'],
+                    "Kính gửi " . $req['employer_name'] . ",\n\n"
+                    . "Người lao động " . $req['seeker_name'] . " đã TỪ CHỐI NHẬN VIỆC cho vị trí " . $req['job_title']
+                    . " (dự kiến đi làm " . $sched['when_phrase'] . ").\n\n"
+                    . "Cảm ơn quý công ty đã phỏng vấn và gửi thông báo trúng tuyển!"
+                );
+
+                return [
+                    'success' => true,
+                    'decision' => 'declined',
+                    'message' => 'Đã phản hồi từ chối nhận việc cho "' . $req['job_title'] . '" và gửi tin nhắn tới doanh nghiệp.'
+                ];
+            }
+
+            // Hành động: Xác nhận đi làm -> Tự động từ chối tất cả các lời mời khác còn mở
+            $stmtOthers = $db->prepare("
+                SELECT r.request_id, r.seeker_decision, r.onboarding_details,
+                       p.job_title, p.employment_type,
+                       e.employer_name, e.account_id AS employer_account_id
+                FROM job_requests r
+                JOIN job_posts p ON r.job_post_id = p.job_post_id
+                JOIN user_employers e ON p.employer_id = e.employer_id
+                WHERE r.seeker_id = :sid
+                  AND r.request_id != :cur_id
+                  AND r.request_status IN ('accepted', 'invitation_accepted')
+                  AND r.seeker_decision IN ('pending_confirm', 'confirmed')
+            ");
+            $stmtOthers->execute([':sid' => $seekerId, ':cur_id' => intval($requestId)]);
+            $otherOffers = $stmtOthers->fetchAll(PDO::FETCH_ASSOC);
+
+            $toAutoDecline = [];
+            foreach ($otherOffers as $ot) {
+                if (self::isCompletedOfferRow($ot)) {
+                    continue;
+                }
+                $toAutoDecline[] = $ot;
+            }
+
+            $db->beginTransaction();
+
+            $db->prepare("UPDATE job_requests SET seeker_decision = 'confirmed', seeker_decision_at = NOW() WHERE request_id = :id")
+               ->execute([':id' => intval($requestId)]);
+
+            $stmtAutoDec = $db->prepare("UPDATE job_requests SET seeker_decision = 'declined', seeker_decision_at = NOW() WHERE request_id = :id");
+            foreach ($toAutoDecline as $ot) {
+                $stmtAutoDec->execute([':id' => intval($ot['request_id'])]);
+            }
+
+            $db->commit();
+
+            // Gửi tin nhắn xác nhận đi làm kèm ngày làm việc tới công ty được chọn
+            $confirmTitle = "Xác nhận đi làm: " . $req['seeker_name'] . " - " . $req['job_title']
+                . ($sched['date_short'] !== '' ? " (Ngày " . $sched['date_short'] . ")" : "");
+            $confirmBody = "Kính gửi " . $req['employer_name'] . ",\n\n"
+                . "Người lao động " . $req['seeker_name'] . " đã XÁC NHẬN SẼ ĐI LÀM cho vị trí " . $req['job_title']
+                . " " . $sched['when_phrase']
+                . ($sched['workplace'] !== '' ? " tại " . $sched['workplace'] : "")
+                . ".\n\nNgười lao động sẽ có mặt đúng hẹn để nhận việc. Trân trọng cảm ơn quý công ty!";
+
+            self::sendDecisionMessageToEmployer(
+                $req['seeker_account_id'],
+                $req['employer_account_id'],
+                $confirmTitle,
+                $confirmBody
+            );
+
+            // Gửi tin nhắn từ chối tới tất cả các công ty có lời mời bị từ chối tự động
+            foreach ($toAutoDecline as $ot) {
+                $otherSched = self::extractOfferScheduleText($ot['onboarding_details'] ?? null);
+                $wasConfirmed = (($ot['seeker_decision'] ?? 'pending_confirm') === 'confirmed');
+                $actionText = $wasConfirmed ? 'HỦY XÁC NHẬN ĐI LÀM' : 'TỪ CHỐI NHẬN VIỆC';
+                self::sendDecisionMessageToEmployer(
+                    $req['seeker_account_id'],
+                    $ot['employer_account_id'],
+                    "Từ chối nhận việc: " . $req['seeker_name'] . " - " . $ot['job_title'],
+                    "Kính gửi " . $ot['employer_name'] . ",\n\n"
+                    . "Người lao động " . $req['seeker_name'] . " xin phép " . $actionText
+                    . " ở vị trí " . $ot['job_title']
+                    . " (dự kiến " . $otherSched['when_phrase'] . ") do đã xác nhận đi làm cho một công việc khác.\n\n"
+                    . "Chân thành cảm ơn quý công ty!"
+                );
+            }
+
+            $declinedCount = count($toAutoDecline);
+            $msg = 'Đã xác nhận đi làm vị trí "' . $req['job_title'] . '"'
+                . ($sched['date_short'] !== '' ? ' vào ngày ' . $sched['date_short'] : '')
+                . ' và gửi tin nhắn tới doanh nghiệp!';
+            if ($declinedCount > 0) {
+                $msg .= ' Hệ thống đã tự động từ chối ' . $declinedCount . ' lời mời nhận việc khác và thông báo tới doanh nghiệp liên quan.';
+            }
+
+            return [
+                'success' => true,
+                'decision' => 'confirmed',
+                'declined_others_count' => $declinedCount,
+                'other_pending_fulltime' => [],
+                'message' => $msg
+            ];
+        } catch (PDOException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log("[JobRequest::decideAcceptedOffer Error] " . $e->getMessage());
+            return ['success' => false, 'message' => 'Lỗi hệ thống: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Từ chối hàng loạt các offer Full-time khác đang chờ xác nhận
+     */
+    public static function declineBulkOffers($requestIds, $seekerAccountId) {
+        $db = Database::getConnection();
+        if (!$db || empty($requestIds) || !is_array($requestIds)) {
+            return ['success' => false, 'message' => 'Không có lời mời nào để từ chối.'];
+        }
+
+        $count = 0;
+        foreach ($requestIds as $rid) {
+            $res = self::decideAcceptedOffer(intval($rid), $seekerAccountId, 'decline');
+            if (!empty($res['success'])) {
+                $count++;
+            }
+        }
+
+        return [
+            'success' => $count > 0,
+            'count' => $count,
+            'message' => $count > 0
+                ? "Đã gửi từ chối tới {$count} lời mời Full-time khác để chốt lịch làm việc rõ ràng."
+                : 'Không thể cập nhật các lời mời đã chọn.'
+        ];
+    }
+
+    private static function sendDecisionMessageToEmployer($senderAccountId, $receiverAccountId, $title, $content) {
+        $db = Database::getConnection();
+        if (!$db || empty($senderAccountId) || empty($receiverAccountId)) return;
+        try {
+            $stmtMsg = $db->prepare("
+                INSERT INTO messages (sender_account_id, receiver_account_id, message_title, message_content, message_type, is_read, sent_at)
+                VALUES (:snd, :rcv, :title, :cnt, 'normal', 0, NOW())
+            ");
+            $stmtMsg->execute([
+                ':snd' => intval($senderAccountId),
+                ':rcv' => intval($receiverAccountId),
+                ':title' => $title,
+                ':cnt' => $content
+            ]);
+        } catch (Throwable $t) {
+            error_log("[sendDecisionMessageToEmployer Warning] " . $t->getMessage());
         }
     }
 

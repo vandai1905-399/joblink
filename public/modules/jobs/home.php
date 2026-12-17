@@ -135,8 +135,8 @@ ob_start();
                 <?= icon('handshake', '', 24) ?>
             </div>
             <div>
-                <h4 style="margin: 0 0 0.25rem 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">Ủy quyền pháp lý</h4>
-                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Ràng buộc pháp lý giữa doanh nghiệp và người trung gian.</p>
+                <h4 style="margin: 0 0 0.25rem 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">Kết nối minh bạch</h4>
+                <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">Kết nối trực tiếp giữa doanh nghiệp và người lao động.</p>
             </div>
         </div>
 
@@ -633,8 +633,8 @@ ob_start();
                 <div style="width: 48px; height: 48px; border-radius: 50%; background: #eff6ff; color: #2563eb; font-weight: 900; font-size: 1.25rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto; border: 2px solid #bfdbfe;">
                     2
                 </div>
-                <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">Đăng tin và ủy quyền</h3>
-                <p style="font-size: 0.84rem; color: #64748b; line-height: 1.5; margin: 0;">Đăng tin tuyển dụng rõ ràng hoặc lập ủy quyền pháp lý.</p>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">Đăng tin tuyển dụng</h3>
+                <p style="font-size: 0.84rem; color: #64748b; line-height: 1.5; margin: 0;">Đăng tin tuyển dụng rõ ràng về ca làm và mức thu nhập.</p>
             </div>
 
             <div class="card" style="padding: 1.75rem; text-align: center; border-top: 4px solid #d97706; border-radius: 12px; background: #ffffff;">

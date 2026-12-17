@@ -7,7 +7,7 @@ $activeTab = $_GET['tab'] ?? 'cert';
         <?= icon('settings', 'text-primary', 26) ?> Thiết lập doanh nghiệp, chữ ký số và Hợp đồng
     </h1>
     <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
-        Quản lý chữ ký số, ký kết hợp đồng điện tử với Sàn JobLink, phân quyền ủy quyền người trung gian và cài đặt thông báo Gmail.
+        Quản lý chữ ký số, ký kết hợp đồng điện tử với Sàn JobLink và cài đặt thông báo Gmail.
     </p>
 </div>
 
@@ -19,14 +19,11 @@ $activeTab = $_GET['tab'] ?? 'cert';
     <a href="?tab=contracts" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'contracts' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'contracts' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'contracts' ? '#0d9488' : '#64748b' ?>;">
         <?= icon('file_signature', '', 16) ?> <span>2. Hợp đồng điện tử với sàn (<?= count($contracts) ?>)</span>
     </a>
-    <a href="?tab=auth" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'auth' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'auth' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'auth' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('handshake', '', 16) ?> <span>3. Ủy quyền người trung gian (<?= count($authorizations) ?>)</span>
-    </a>
     <a href="?tab=mail" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'mail' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'mail' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'mail' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('mail', '', 16) ?> <span>4. Thông báo Gmail tuyển dụng</span>
+        <?= icon('mail', '', 16) ?> <span>3. Thông báo Gmail tuyển dụng</span>
     </a>
     <a href="?tab=history" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'history' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'history' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'history' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('clock', '', 16) ?> <span>5. Lịch sử thay đổi (<?= count($historyLogs ?? []) ?>)</span>
+        <?= icon('clock', '', 16) ?> <span>4. Lịch sử thay đổi (<?= count($historyLogs ?? []) ?>)</span>
     </a>
 </div>
 
@@ -207,108 +204,8 @@ $activeTab = $_GET['tab'] ?? 'cert';
             </table>
         </div>
     </div>
-<?php elseif ($activeTab === 'auth'): ?>
-    <!-- TAB 3: ỦY QUYỀN NGƯỜI TRUNG GIAN -->
-    <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.5rem; align-items: start;">
-        <!-- FORM LẬP VĂN BẢN ỦY QUYỀN -->
-        <div class="card">
-            <div style="margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
-                <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a;">Lập văn bản Ủy Quyền tuyển dụng</h3>
-                <p style="margin: 0.25rem 0 0 0; font-size: 0.82rem; color: #64748b;">
-                    Ủy quyền cho Người trung gian / Đại lý cung ứng đại diện tuyển dụng nhân sự hợp pháp.
-                </p>
-            </div>
-
-            <form action="<?= url('/employer/authorizations/create') ?>" method="POST" style="display: flex; flex-direction: column; gap: 1rem;">
-                <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Chọn đại lý / Người trung gian *</label>
-                    <select name="intermediary_account_id" class="form-control" required style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1;">
-                        <option value="">-- Chọn người trung gian --</option>
-                        <?php foreach ($intermediaries as $inter): ?>
-                            <option value="<?= $inter['account_id'] ?>">
-                                <?= htmlspecialchars($inter['full_name']) ?> (<?= htmlspecialchars($inter['company_agency_name'] ?? 'Môi giới cá nhân') ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Phạm vi tuyển dụng được Ủy Quyền *</label>
-                    <textarea name="scope_of_work" rows="3" class="form-control" required placeholder="Ví dụ: Đại diện tiếp nhận và tuyển dụng 50 công nhân may ca xoay..." style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85rem;"></textarea>
-                </div>
-
-                <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Tỷ lệ / Mức phí hoa hồng</label>
-                    <input type="text" name="commission_rate" class="form-control" value="Theo thỏa thuận (10-15%)" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1;">
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-                    <div>
-                        <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Hiệu lực từ *</label>
-                        <input type="date" name="valid_from" class="form-control" required value="<?= date('Y-m-d') ?>" style="width: 100%; padding: 0.55rem; border-radius: 6px; border: 1px solid #cbd5e1;">
-                    </div>
-                    <div>
-                        <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Đến ngày *</label>
-                        <input type="date" name="valid_to" class="form-control" required value="<?= date('Y-m-d', strtotime('+1 year')) ?>" style="width: 100%; padding: 0.55rem; border-radius: 6px; border: 1px solid #cbd5e1;">
-                    </div>
-                </div>
-
-                <div style="text-align: right; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
-                    <button type="submit" class="btn btn-primary" style="font-weight: 700;">
-                        <?= icon('handshake', '', 15) ?> Ký số và Ban hành Ủy Quyền
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- DANH SÁCH ỦY QUYỀN ĐÃ BAN HÀNH -->
-        <div class="card">
-            <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; color: #0f172a;">Danh sách văn bản ủy quyền đã ban hành</h3>
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Mã UQ</th>
-                            <th>Người trung gian</th>
-                            <th>Phạm vi</th>
-                            <th>Trạng thái Thẩm định</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($authorizations)): ?>
-                            <tr>
-                                <td colspan="4" style="text-align: center; padding: 1.5rem; color: #64748b;">
-                                    Doanh nghiệp chưa ủy quyền cho người trung gian nào.
-                                </td>
-                            </tr>
-                        <?php else: ?>
-                            <?php foreach ($authorizations as $a): ?>
-                                <tr>
-                                    <td><strong style="color: #0d9488; font-family: monospace;"><?= htmlspecialchars($a['authorization_code']) ?></strong></td>
-                                    <td>
-                                        <strong><?= htmlspecialchars($a['intermediary_name']) ?></strong>
-                                        <div style="font-size: 0.72rem; color: #64748b;"><?= htmlspecialchars($a['company_agency_name'] ?? 'Môi giới cá nhân') ?></div>
-                                    </td>
-                                    <td style="font-size: 0.8rem;"><?= htmlspecialchars(mb_substr($a['scope_of_work'], 0, 35)) ?>...</td>
-                                    <td>
-                                        <?php if ($a['admin_verification_status'] === 'verified'): ?>
-                                            <span class="badge badge-success"><?= icon('shield_check', '', 12) ?> Hợp pháp</span>
-                                        <?php elseif ($a['admin_verification_status'] === 'rejected'): ?>
-                                            <span class="badge badge-danger">Từ chối</span>
-                                        <?php else: ?>
-                                            <span class="badge badge-warning">Chờ BQT Duyệt</span>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
 <?php else: ?>
-    <!-- TAB 4: THÔNG BÁO GMAIL -->
+    <!-- TAB 3: THÔNG BÁO GMAIL -->
     <div class="card" style="max-width: 780px;">
         <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; color: #0f172a;">Cài đặt nhận email thông báo Tuyển dụng qua Gmail</h3>
         <p style="color: #64748b; font-size: 0.88rem; line-height: 1.6; margin-bottom: 1.5rem;">

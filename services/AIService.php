@@ -641,7 +641,7 @@ THÔNG TIN NGƯỜI LAO ĐỘNG:
 - Trình độ học vấn: " . ($seeker['education_level'] ?? 'Không có') . "
 - Giới thiệu bản thân: " . ($seeker['bio'] ?? 'Không có') . "
 - Khu vực ưu tiên: " . ($seeker['preferred_location'] ?? 'Bình Dương') . "
-- Hình thức làm việc mong muốn: " . ($seeker['preferred_employment_type'] ?? 'Toàn thời gian') . "
+- Hình thức làm việc mong muốn: " . formatPreferredEmploymentTypes($seeker['preferred_employment_type'] ?? 'full_time') . "
 - Lương kỳ vọng: " . formatMoney($seeker['expected_salary'] ?? 0) . "
 
 THÔNG TIN và TIÊU CHÍ CỦA NHÀ TUYỂN DỤNG:
@@ -1394,7 +1394,8 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                         $traitsMatchedCount++;
                     }
                 } elseif (strpos($tLower, 'xoay ca') !== false || strpos($tLower, 'tăng ca') !== false) {
-                    if (($seeker['preferred_employment_type'] ?? '') !== 'part_time') {
+                    $prefTypesList = parsePreferredEmploymentTypes($seeker['preferred_employment_type'] ?? '');
+                    if ($prefTypesList !== ['part_time']) {
                         $traitsMatchedCount++;
                     }
                 } else {
@@ -1480,17 +1481,58 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         // TIÊU CHÍ 7: ĐỊA ĐIỂM và NƠI LÀM VIỆC CỤ THỂ CỦA DOANH NGHIỆP (workplace_address)
         // -------------------------------------------------------------
         $locationScore = 60;
+        $seekerPrefRaw = mb_strtolower(trim($seeker['preferred_location'] ?? ''));
         $seekerLoc = mb_strtolower(($seeker['preferred_location'] ?? '') . ' ' . ($seeker['address'] ?? ''));
         $jobLoc = mb_strtolower(($job['workplace_address'] ?? '') . ' ' . ($job['employer_address'] ?? ''));
 
-        $provinces = ['thủ dầu một', 'thuận an', 'dĩ an', 'bến cát', 'tân uyên', 'bình dương', 'bàu bàng', 'bắc tân uyên', 'hồ chí minh', 'sài gòn'];
+        $provinceScopeAliases = [
+            'hồ chí minh' => ['hồ chí minh', 'sài gòn', 'bình dương', 'thủ dầu một', 'thuận an', 'dĩ an', 'bến cát', 'tân uyên', 'bàu bàng', 'bắc tân uyên', 'phú giáo', 'dầu tiếng', 'vũng tàu'],
+            'đồng nai' => ['đồng nai', 'biên hòa', 'bình phước', 'đồng xoài', 'long thành', 'nhơn trạch'],
+            'tây ninh' => ['tây ninh', 'long an', 'tân an']
+        ];
+
         $matchedLoc = false;
-        foreach ($provinces as $p) {
-            if (strpos($seekerLoc, $p) !== false && strpos($jobLoc, $p) !== false) {
-                $locationScore = 95;
-                $matchedLoc = true;
-                $reasons[] = "Gần khu vực của bạn (" . ucfirst($p) . ")";
-                break;
+        if (!empty($seekerPrefRaw) && !empty($jobLoc)) {
+            $cleanPref = trim(preg_replace('/^(toàn bộ\s+|tỉnh\s+|thành phố\s+)/u', '', $seekerPrefRaw));
+            $prefParts = array_values(array_filter(array_map('trim', explode(',', $seekerPrefRaw))));
+            $prefProvince = end($prefParts) ?: '';
+            $prefProvinceClean = trim(preg_replace('/^(toàn bộ\s+|tỉnh\s+|thành phố\s+)/u', '', $prefProvince));
+
+            // 1. Khớp phường/xã cụ thể nếu người lao động đã chọn phường/xã
+            if (count($prefParts) >= 2 && strpos($seekerPrefRaw, 'toàn bộ ') !== 0) {
+                $wardClean = trim(preg_replace('/^(phường\s+|xã\s+|thị trấn\s+|p\.\s*|x\.\s*)/u', '', $prefParts[0]));
+                if ($wardClean !== '' && mb_strlen($wardClean) >= 2 && strpos($jobLoc, $wardClean) !== false) {
+                    $locationScore = 95;
+                    $matchedLoc = true;
+                    $reasons[] = "Gần khu vực ưu tiên của bạn (" . $prefParts[0] . ")";
+                }
+            }
+
+            // 2. Khớp phạm vi toàn tỉnh/thành phố (khi chọn tỉnh mà không chọn phường/xã hoặc cùng tỉnh)
+            if (!$matchedLoc && $prefProvinceClean !== '') {
+                $aliases = $provinceScopeAliases[$prefProvinceClean] ?? [$prefProvinceClean];
+                foreach ($aliases as $alias) {
+                    if (strpos($jobLoc, $alias) !== false) {
+                        $locationScore = (strpos($seekerPrefRaw, 'toàn bộ ') === 0) ? 95 : 88;
+                        $matchedLoc = true;
+                        $reasons[] = (strpos($seekerPrefRaw, 'toàn bộ ') === 0)
+                            ? "Thuộc phạm vi toàn " . $prefProvinceClean . " bạn ưu tiên"
+                            : "Cùng khu vực " . $prefProvinceClean;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!$matchedLoc) {
+            $provinces = ['thủ dầu một', 'thuận an', 'dĩ an', 'bến cát', 'tân uyên', 'bình dương', 'bàu bàng', 'bắc tân uyên', 'hồ chí minh', 'sài gòn'];
+            foreach ($provinces as $p) {
+                if (strpos($seekerLoc, $p) !== false && strpos($jobLoc, $p) !== false) {
+                    $locationScore = 95;
+                    $matchedLoc = true;
+                    $reasons[] = "Gần khu vực của bạn (" . ucfirst($p) . ")";
+                    break;
+                }
             }
         }
         if (!$matchedLoc && !empty($jobLoc)) {
@@ -1518,7 +1560,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         $seekerPrefType = $seeker['preferred_employment_type'] ?? '';
         $jobType = $job['employment_type'] ?? 'full_time';
 
-        if (!empty($seekerPrefType) && ($seekerPrefType === $jobType || $seekerPrefType === 'all')) {
+        if (!empty($seekerPrefType) && matchesPreferredEmploymentType($seekerPrefType, $jobType)) {
             $employmentScore += 15;
             $reasons[] = "Hình thức làm việc đúng mong muốn (" . ($jobType === 'full_time' ? 'Toàn thời gian' : 'Bán thời gian/Linh hoạt') . ")";
         }
@@ -1541,10 +1583,11 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
             $employmentScore = 100;
         }
 
+        $seekerPrefPrimary = parsePreferredEmploymentTypes($seekerPrefType)[0] ?? 'full_time';
         $employerCriteriaMatch['employment'] = [
             'label' => 'Hình thức và Thu nhập',
             'required' => in_array('employment', $inactiveKeys) ? 'Bỏ qua tiêu chí hình thức và lương' : formatSalary($jobSalary, $jobType),
-            'actual' => ($expectedSalary > 0) ? formatSalary($expectedSalary, $seekerPrefType) : 'Thỏa thuận',
+            'actual' => ($expectedSalary > 0) ? formatSalary($expectedSalary, $seekerPrefPrimary) : 'Thỏa thuận',
             'status' => in_array('employment', $inactiveKeys) ? 'ignored' : (($employmentScore >= 75) ? 'pass' : 'warning'),
             'score' => $employmentScore
         ];
@@ -1908,7 +1951,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
             $stmtS = $db->prepare("SELECT seeker_id FROM user_seekers WHERE account_id = :aid LIMIT 1");
             $stmtS->execute([':aid' => $accountId]);
             $contextInfo['seeker_id'] = (int)$stmtS->fetchColumn();
-        } elseif (in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY']) && $accountId && empty($contextInfo['employer_id']) && $db) {
+        } elseif ($userRole === 'EMPLOYER_ADMIN' && $accountId && empty($contextInfo['employer_id']) && $db) {
             $stmtE = $db->prepare("SELECT employer_id FROM user_employers WHERE account_id = :aid LIMIT 1");
             $stmtE->execute([':aid' => $accountId]);
             $contextInfo['employer_id'] = (int)$stmtE->fetchColumn();
@@ -2083,7 +2126,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
     /**
      * Xử lý Trợ lý AI Chatbot thông minh (Role-Aware context, Học tập CSDL, Gợi ý hành động, Đề xuất đăng nhập/đăng ký cho khách)
      * @param string $userMessage
-     * @param string $userRole 'GUEST'|'JOB_SEEKER'|'EMPLOYER_ADMIN'|'INTERMEDIARY'|'SUPER_ADMIN'|'SUB_ADMIN'|'CSKH_STAFF'
+     * @param string $userRole 'GUEST'|'JOB_SEEKER'|'EMPLOYER_ADMIN'|'SUPER_ADMIN'|'SUB_ADMIN'|'CSKH_STAFF'
      * @param array $chatHistory
      * @param int|null $accountId
      * @param string|null $sessionId
@@ -2145,7 +2188,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
 
         // Phân loại nhóm vai trò
         $isAdmin = in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $isEmployer = in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY']);
+        $isEmployer = ($userRole === 'EMPLOYER_ADMIN');
         $isSeeker = ($userRole === 'JOB_SEEKER');
         $isGuest = empty($userRole) || ($userRole === 'GUEST');
 
@@ -2270,12 +2313,9 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                     $unverifiedEmps = (int)$db->query("SELECT COUNT(*) FROM user_employers WHERE verification_status IN ('unverified', 'pending')")->fetchColumn();
                     $totalJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
                     $totalSeekers = (int)$db->query("SELECT COUNT(*) FROM user_seekers")->fetchColumn();
-                    $pendingAuths = (int)$db->query("SELECT COUNT(*) FROM intermediary_authorizations WHERE admin_verification_status = 'pending'")->fetchColumn();
-
                     $roleContextData = "[DỮ LIỆU ĐIỀU HÀNH HỆ THỐNG HIỆN TẠI]:
 - Tin tuyển dụng đang chờ duyệt: {$pendingJobs} tin.
 - Doanh nghiệp chờ xác minh GPKD/Chữ ký số: {$unverifiedEmps} đơn vị.
-- Hồ sơ ủy quyền trung gian chờ duyệt: {$pendingAuths} hồ sơ.
 - Tổng tin đang tuyển hoạt động: {$totalJobs} tin.
 - Tổng hồ sơ người lao động: {$totalSeekers} người lao động.";
                 } elseif ($isEmployer) {
@@ -2374,7 +2414,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
 NHIỆM VỤ CỦA BẠN: Hỗ trợ các nghiệp vụ quản trị hệ thống, kiểm duyệt tin đăng, xác minh GPKD và Chữ ký số của doanh nghiệp, tra cứu số liệu thống kê, vận hành sàn và hỗ trợ CSKH.
 TUYỆT ĐỐI KHÔNG: Chào mời hoặc đề xuất ứng tuyển việc làm cho Quản trị viên!";
         } elseif ($isEmployer) {
-            $roleInstruction = "VAI TRÒ NGƯỜI DÙNG: NHÀ TUYỂN DỤNG / NGƯỜI TRUNG GIAN ỦY QUYỀN.
+            $roleInstruction = "VAI TRÒ NGƯỜI DÙNG: NHÀ TUYỂN DỤNG.
 NHIỆM VỤ CỦA BẠN: Hỗ trợ doanh nghiệp đăng tin tuyển dụng, sàng lọc hồ sơ người lao động, hướng dẫn tích hợp chữ ký số doanh nghiệp để đẩy top tin đăng, ký hợp đồng điện tử và quản lý phỏng vấn.
 TUYỆT ĐỐI KHÔNG: Chào mời doanh nghiệp đi ứng tuyển việc làm khác!";
         } elseif ($isSeeker) {
@@ -2607,7 +2647,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
     private static function fallbackChatbotResponse($msg, $userRole, $sampleJobs, $userSalutation = 'bạn', $pronoun = 'bạn', $timeInfo = [], $queryContext = [], $pageContext = []) {
         $lower = mb_strtolower($msg, 'UTF-8');
         $isAdmin = in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $isEmployer = in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY']);
+        $isEmployer = ($userRole === 'EMPLOYER_ADMIN');
         $isSeeker = ($userRole === 'JOB_SEEKER');
         $isGuest = empty($userRole) || ($userRole === 'GUEST');
 
@@ -2641,7 +2681,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 $suggestions = ['Tìm người lao động', 'Đăng tin tuyển dụng mới', 'Lịch hẹn phỏng vấn'];
             } elseif ($isAdmin) {
                 $reply = "Chào {$userSalutation}! Joby sẵn sàng hỗ trợ bạn điều hành hệ thống. Bạn muốn kiểm tra tin đăng chờ duyệt, doanh nghiệp chờ xác minh GPKD hay xem báo cáo hôm nay?";
-                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo và huấn luyện AI'];
+                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo dữ liệu huấn luyện'];
             } else {
                 $reply = "Chào {$userSalutation}! Mình là **Joby** - người bạn trợ lý thông minh của Sàn giao dịch việc làm JobLink:\n\n"
                        . "• **Tìm việc uy tín**: Kết nối trực tiếp với Doanh nghiệp có chữ ký số an toàn.\n"
@@ -3058,25 +3098,25 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                        . "• **Truy cập**: Vào mục `Quản lý Bài đăng` trên menu điều hành.\n"
                        . "• **Thao tác**: Kiểm tra nội dung mô tả, mức lương và bấm **Duyệt bài** hoặc **Yêu cầu sửa**.\n"
                        . "• **Ưu tiên**: Tin có Doanh nghiệp đã xác thực Chữ ký số sẽ được tự động gắn nhãn uy tín.";
-                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Xem báo cáo và huấn luyện AI'];
+                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Xem báo cáo dữ liệu huấn luyện'];
             } elseif (strpos($lower, 'chữ ký số') !== false || strpos($lower, 'xác minh') !== false || strpos($lower, 'doanh nghiệp') !== false || strpos($lower, 'gpkd') !== false) {
                 $reply = "Chào {$userSalutation}, về **Xác minh Doanh nghiệp và Ký số**:\n\n"
                        . "• **Hồ sơ**: Vào mục `Quản lý doanh nghiệp` để xem Giấy phép kinh doanh đính kèm.\n"
                        . "• **Kiểm tra**: Đối soát Mã số thuế và Serial chữ ký số (VNPT, Viettel, FPT...).\n"
                        . "• **Cấp chứng nhận**: Bấm duyệt để cấp huy hiệu xác thực **Đã ký số** cho doanh nghiệp.";
                 $suggestions = ['Kiểm tra DN chờ xác minh GPKD', 'Danh sách DN đã ký số', 'Báo cáo điều hành'];
-            } elseif (strpos($lower, 'ai') !== false || strpos($lower, 'gemini') !== false || strpos($lower, 'huấn luyện') !== false || strpos($lower, 'báo cáo') !== false) {
+            } elseif (strpos($lower, 'ai') !== false || strpos($lower, 'api') !== false || strpos($lower, 'gemini') !== false || strpos($lower, 'huấn luyện') !== false || strpos($lower, 'báo cáo') !== false) {
                 $reply = "Chào {$userSalutation}, về **Hệ thống AI JobLink**:\n\n"
-                       . "• **Báo cáo và huấn luyện**: Vào `Báo cáo và huấn luyện AI` để xem quy luật tuyển dụng và lịch sử hội thoại.\n"
-                       . "• **Giám sát API**: Vào `AI Studio & API Usage` để xem model/ver đang chạy, token tiêu thụ và nhật ký API.\n"
+                       . "• **Báo cáo dữ liệu**: Thống kê quy luật tuyển dụng và dữ liệu huấn luyện AI tại mục `Báo cáo dữ liệu huấn luyện`.\n"
+                       . "• **Giám sát API**: Vào `Quản lý API` để xem mô hình/phiên bản đang chạy, lượng token tiêu thụ và thống kê API.\n"
                        . "• **Xuất dữ liệu**: Bấm **Xuất JSON** để tải bộ dữ liệu học tập chuẩn.";
-                $suggestions = ['Xem báo cáo và huấn luyện AI', 'Xem AI Studio & API Usage', 'Xuất dữ liệu học tập'];
+                $suggestions = ['Xem báo cáo dữ liệu huấn luyện', 'Xem Quản lý API', 'Xuất dữ liệu học tập'];
             } else {
                 $reply = "Chào {$userSalutation}! Mình là **Joby** - người bạn trợ lý quản trị và điều hành hệ thống JobLink cùng bạn:\n\n"
                        . "• **Kiểm duyệt**: Hỗ trợ duyệt tin tuyển dụng và xác minh GPKD doanh nghiệp.\n"
                        . "• **Báo cáo**: Thống kê số liệu người lao động, doanh nghiệp và lịch phỏng vấn.\n"
                        . "• **Quản trị AI**: Theo dõi hiệu năng Gemini và dữ liệu học tập hệ thống.";
-                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo và huấn luyện AI'];
+                $suggestions = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo dữ liệu huấn luyện'];
             }
             return ['reply' => $reply, 'suggestions' => $suggestions];
         }
@@ -3100,7 +3140,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                        . "• **Kích hoạt**: Vào `Cài đặt` -> tab `chữ ký số và Hợp đồng` nhập Mã số thuế và Serial chữ ký số.\n"
                        . "• **Quyền lợi**: Nhận huy hiệu **Đã ký số**, tăng 180% lượt ứng tuyển và ký hợp đồng điện tử an toàn.\n"
                        . "• **Hỗ trợ**: Tương thích tất cả nhà mạng VNPT, Viettel, FPT, BKAV, MISA.";
-                $suggestions = ['Hướng dẫn ký số', 'Ủy quyền cho Người trung gian', 'Đăng tin tuyển dụng mới'];
+                $suggestions = ['Hướng dẫn ký số', 'Xem hợp đồng điện tử', 'Đăng tin tuyển dụng mới'];
             } else {
                 $reply = "Chào {$userSalutation}! Mình là **Joby** - người bạn trợ lý tuyển dụng của bạn trên JobLink:\n\n"
                        . "• **Tuyển dụng**: Hỗ trợ soạn tin đăng chuẩn và tiếp cận người lao động chất lượng cao.\n"
@@ -3212,7 +3252,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         // Hỗ trợ cả 2 cách gọi:
         // 1. generateSuggestionsByContext($msg, $userRole) -> từ layout (header/footer)
         // 2. generateSuggestionsByContext($msg, $reply, $userRole, $queryContext, $pageContext) -> từ nội dung chat
-        $knownRoles = ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF', 'EMPLOYER_ADMIN', 'INTERMEDIARY', 'JOB_SEEKER', 'GUEST'];
+        $knownRoles = ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF', 'EMPLOYER_ADMIN', 'JOB_SEEKER', 'GUEST'];
         if ($userRole === null) {
             if (in_array($replyOrRole, $knownRoles)) {
                 $userRole = $replyOrRole;
@@ -3235,7 +3275,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             $pUrl = mb_strtolower($pageContext['pathname'] ?? ($pageContext['url'] ?? ''), 'UTF-8');
             if (strpos($pUrl, 'seeker/dashboard') !== false || ($userRole === 'JOB_SEEKER' && strpos($pUrl, 'dashboard') !== false)) {
                 return ['Xem chi tiết đơn trúng tuyển', 'Xem việc làm phù hợp khác', 'Kiểm tra lịch phỏng vấn'];
-            } elseif (strpos($pUrl, 'employer/dashboard') !== false || in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+            } elseif (strpos($pUrl, 'employer/dashboard') !== false || $userRole === 'EMPLOYER_ADMIN') {
                 return ['Cài đặt tiêu chí riêng', 'Hướng dẫn đăng tin mới', 'Cách lên lịch phỏng vấn'];
             }
         }
@@ -3289,7 +3329,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             if (in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
                 $suggestions[] = 'Duyệt tin tuyển dụng chờ xử lý';
                 $suggestions[] = 'Kiểm tra tin đã ký số';
-            } elseif (in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+            } elseif ($userRole === 'EMPLOYER_ADMIN') {
                 $suggestions[] = 'Đăng tin tuyển dụng mới';
                 $suggestions[] = 'Quản lý tin đang tuyển';
             } else {
@@ -3308,9 +3348,9 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             }
         }
         // 5. Chủ đề AI / báo cáo / huấn luyện
-        elseif (preg_match('/(ai|gemini|huấn luyện|báo cáo|dữ liệu)/ui', $text)) {
-            $suggestions[] = 'Xem báo cáo và huấn luyện AI';
-            $suggestions[] = 'Xem AI Studio & API Usage';
+        elseif (preg_match('/(ai|api|gemini|huấn luyện|báo cáo|dữ liệu)/ui', $text)) {
+            $suggestions[] = 'Xem báo cáo dữ liệu huấn luyện';
+            $suggestions[] = 'Xem Quản lý API';
             $suggestions[] = 'Xuất dữ liệu học tập';
         }
         // 6. Chủ đề hỏi ngày giờ / thời gian
@@ -3322,8 +3362,8 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         // Nếu chưa đủ ít nhất 2 gợi ý, bổ sung theo vai trò
         if (count($suggestions) < 2) {
             if (in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
-                $roleDefaults = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo và huấn luyện AI'];
-            } elseif (in_array($userRole, ['EMPLOYER_ADMIN', 'INTERMEDIARY'])) {
+                $roleDefaults = ['Duyệt tin tuyển dụng chờ xử lý', 'Kiểm tra DN chờ xác minh GPKD', 'Báo cáo dữ liệu huấn luyện'];
+            } elseif ($userRole === 'EMPLOYER_ADMIN') {
                 $roleDefaults = ['Đăng tin tuyển dụng mới', 'Sàng lọc hồ sơ người lao động', 'Hướng dẫn ký số'];
             } elseif ($userRole === 'JOB_SEEKER') {
                 $roleDefaults = ['Tìm việc làm mới nhất', 'Xem đơn ứng tuyển của tôi', 'Cách tăng Điểm uy tín'];
@@ -3610,8 +3650,8 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
 
             // 6. Phân tích thực tế Doanh nghiệp Đã ký số vs Chưa ký số
             $caStats = [
-                'verified' => ['label' => 'doanh nghiệp Đã ký số', 'posts_count' => 0, 'applied' => 0, 'interviewed' => 0, 'accepted' => 0],
-                'unregistered' => ['label' => 'doanh nghiệp Chưa ký số', 'posts_count' => 0, 'applied' => 0, 'interviewed' => 0, 'accepted' => 0]
+                'verified' => ['label' => 'Doanh nghiệp đã ký số', 'posts_count' => 0, 'applied' => 0, 'interviewed' => 0, 'accepted' => 0],
+                'unregistered' => ['label' => 'Doanh nghiệp chưa ký số', 'posts_count' => 0, 'applied' => 0, 'interviewed' => 0, 'accepted' => 0]
             ];
 
             // Đếm số tin đăng thực tế theo CA
@@ -3739,7 +3779,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             $noneSkillRate = $skillStats['none']['accepted_rate'];
             $insights[] = [
                 'title' => 'Tác động của kỹ năng chi tiết đến tỷ lệ trúng tuyển',
-                'tag' => 'Kỹ năng Thực tế',
+                'tag' => 'Kỹ năng thực tế',
                 'color' => '#0d9488',
                 'icon' => 'zap',
                 'content' => "Trong CSDL thực tế, hồ sơ có từ 4 kỹ năng cụ thể đạt tỷ lệ trúng tuyển là {$manySkillRate}%, cao hơn hẳn so với hồ sơ chưa khai báo kỹ năng ({$noneSkillRate}%). AI tự động ưu tiên gợi ý công việc cho người lao động điền đầy đủ kỹ năng."
@@ -3760,7 +3800,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             $caApplied = $caStats['verified']['applied'];
             $unregApplied = $caStats['unregistered']['applied'];
             $insights[] = [
-                'title' => 'Lượng hồ sơ nộp vào Doanh nghiệp Đã ký số',
+                'title' => 'Lượng hồ sơ nộp vào doanh nghiệp đã ký số',
                 'tag' => 'Xác thực ký số',
                 'color' => '#7c3aed',
                 'icon' => 'shield_check',
@@ -3774,7 +3814,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 'tag' => 'Trust score CSDL',
                 'color' => '#f59e0b',
                 'icon' => 'award',
-                'content' => "Có {$highTrustCount}/{$totalSeekers} người lao động trong hệ thống đạt mức Điểm uy tín Rất tốt (80-100 điểm). Tỷ lệ phỏng vấn thành công của nhóm này đạt mức cao nhất trên toàn hệ thống."
+                'content' => "Có {$highTrustCount}/{$totalSeekers} người lao động trong hệ thống đạt mức điểm uy tín rất tốt (80-100 điểm). Tỷ lệ phỏng vấn thành công của nhóm này đạt mức cao nhất trên toàn hệ thống."
             ];
 
             return [
@@ -3977,17 +4017,20 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         for ($i = $rangeDays - 1; $i >= 0; $i--) {
             $dKey = date('Y-m-d', strtotime("-{$i} days"));
             $seriesMap[$dKey] = [
-                'date'         => $dKey,
-                'label'        => date('M j', strtotime($dKey)),
-                'short_vn'     => date('d/m', strtotime($dKey)),
-                'requests'     => 0,
-                'success'      => 0,
-                'success_rate' => null,
-                'err_404'      => 0,
-                'err_429'      => 0,
-                'err_503'      => 0,
-                'err_other'    => 0,
-                'errors_total' => 0,
+                'date'           => $dKey,
+                'label'          => date('M j', strtotime($dKey)),
+                'short_vn'       => date('d/m', strtotime($dKey)),
+                'requests'       => 0,
+                'success'        => 0,
+                'success_rate'   => null,
+                'input_tokens'   => 0,
+                'output_tokens'  => 0,
+                'avg_latency_ms' => 0,
+                'err_404'        => 0,
+                'err_429'        => 0,
+                'err_503'        => 0,
+                'err_other'      => 0,
+                'errors_total'   => 0,
             ];
         }
 
@@ -4035,7 +4078,10 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                     SUM(CASE WHEN success = 0 AND http_code = 404 THEN 1 ELSE 0 END) as e404,
                     SUM(CASE WHEN success = 0 AND http_code = 429 THEN 1 ELSE 0 END) as e429,
                     SUM(CASE WHEN success = 0 AND http_code = 503 THEN 1 ELSE 0 END) as e503,
-                    SUM(CASE WHEN success = 0 AND http_code NOT IN (404, 429, 503) THEN 1 ELSE 0 END) as eother
+                    SUM(CASE WHEN success = 0 AND http_code NOT IN (404, 429, 503) THEN 1 ELSE 0 END) as eother,
+                    COALESCE(SUM(input_tokens), 0) as in_tok,
+                    COALESCE(SUM(output_tokens), 0) as out_tok,
+                    COALESCE(AVG(NULLIF(latency_ms, 0)), 0) as avg_lat
                 FROM ai_api_usage_logs
                 {$whereDate}
                 GROUP BY DATE(created_at)
@@ -4050,6 +4096,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                         'label' => date('M j', strtotime($dKey)),
                         'short_vn' => date('d/m', strtotime($dKey)),
                         'requests' => 0, 'success' => 0, 'success_rate' => null,
+                        'input_tokens' => 0, 'output_tokens' => 0, 'avg_latency_ms' => 0,
                         'err_404' => 0, 'err_429' => 0, 'err_503' => 0, 'err_other' => 0, 'errors_total' => 0,
                     ];
                 }
@@ -4060,20 +4107,24 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 $e503 = (int)$row['e503'];
                 $eoth = (int)$row['eother'];
 
-                $seriesMap[$dKey]['requests']     = $reqs;
-                $seriesMap[$dKey]['success']      = $succ;
-                $seriesMap[$dKey]['success_rate'] = $reqs > 0 ? round(($succ / $reqs) * 100, 1) : null;
-                $seriesMap[$dKey]['err_404']      = $e404;
-                $seriesMap[$dKey]['err_429']      = $e429;
-                $seriesMap[$dKey]['err_503']      = $e503;
-                $seriesMap[$dKey]['err_other']    = $eoth;
-                $seriesMap[$dKey]['errors_total'] = $e404 + $e429 + $e503 + $eoth;
+                $seriesMap[$dKey]['requests']       = $reqs;
+                $seriesMap[$dKey]['success']        = $succ;
+                $seriesMap[$dKey]['success_rate']   = $reqs > 0 ? round(($succ / $reqs) * 100, 1) : null;
+                $seriesMap[$dKey]['input_tokens']   = (int)$row['in_tok'];
+                $seriesMap[$dKey]['output_tokens']  = (int)$row['out_tok'];
+                $seriesMap[$dKey]['avg_latency_ms'] = (int)round((float)$row['avg_lat']);
+                $seriesMap[$dKey]['err_404']        = $e404;
+                $seriesMap[$dKey]['err_429']        = $e429;
+                $seriesMap[$dKey]['err_503']        = $e503;
+                $seriesMap[$dKey]['err_other']      = $eoth;
+                $seriesMap[$dKey]['errors_total']   = $e404 + $e429 + $e503 + $eoth;
 
                 $result['error_summary']['404']   += $e404;
                 $result['error_summary']['429']   += $e429;
                 $result['error_summary']['503']   += $e503;
                 $result['error_summary']['other'] += $eoth;
             }
+            ksort($seriesMap);
             $result['daily_series'] = array_values($seriesMap);
 
             // 3. Thống kê theo từng model

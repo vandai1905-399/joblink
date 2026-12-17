@@ -18,7 +18,7 @@ class ReviewController {
 
         // Chỉ lấy các ca làm Part-time và Thời vụ mà Người lao động đã trúng tuyển / nhận việc
         $eligibleShifts = Review::getEligibleShiftsForSeeker($seekerId);
-        $pageTitle = 'đánh giá ca làm Việc (Part-time và thời vụ) - JobLink';
+        $pageTitle = 'Đánh giá ca làm việc (Part-time và Thời vụ) - JobLink';
         require_once __DIR__ . '/seeker_reviews.php';
     }
 
@@ -32,13 +32,24 @@ class ReviewController {
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $requestId = intval($_POST['request_id'] ?? 0);
             $employerId = intval($_POST['employer_id'] ?? 0);
 
             // KIỂM TRA ĐIỀU KIỆN: Chỉ người lao động đã nhận việc các ca Part-time / Thời vụ mới được đánh giá
             $eligibleShifts = Review::getEligibleShiftsForSeeker($seekerId);
-            $validEmployerIds = array_map(function($s) { return intval($s['employer_id']); }, $eligibleShifts);
+            $matchedShift = null;
+            foreach ($eligibleShifts as $shift) {
+                if ($requestId > 0 && intval($shift['request_id']) === $requestId) {
+                    $matchedShift = $shift;
+                    break;
+                }
+                if ($requestId <= 0 && $employerId > 0 && intval($shift['employer_id']) === $employerId) {
+                    $matchedShift = $shift;
+                    break;
+                }
+            }
 
-            if (!in_array($employerId, $validEmployerIds, true)) {
+            if (!$matchedShift) {
                 $errorMsg = 'Tính năng đánh giá chỉ dành riêng cho các ca làm việc Part-time và Thời vụ bạn đã được nhận việc.';
                 if ($isAjax) {
                     header('Content-Type: application/json; charset=UTF-8');
@@ -50,14 +61,17 @@ class ReviewController {
                 exit();
             }
 
+            $rating = max(1, min(5, intval($_POST['overall_rating'] ?? 5)));
             $id = Review::create([
                 'review_type' => 'employer_review',
                 'reviewer_account_id' => $user['account_id'],
-                'employer_id' => $employerId,
+                'employer_id' => intval($matchedShift['employer_id']),
                 'seeker_id' => $seekerId,
+                'request_id' => intval($matchedShift['request_id']),
+                'job_post_id' => intval($matchedShift['job_post_id']),
                 'criteria_id' => intval($_POST['criteria_id']),
-                'overall_rating' => intval($_POST['overall_rating']),
-                'review_content' => trim($_POST['review_content']),
+                'overall_rating' => $rating,
+                'review_content' => trim($_POST['review_content'] ?? ''),
                 'is_anonymous' => isset($_POST['is_anonymous']) ? 1 : 0
             ]);
 
@@ -67,7 +81,12 @@ class ReviewController {
                 exit();
             }
 
-            $_SESSION['flash_msg'] = 'Đã gửi đánh giá ca làm việc thành công!';
+            if ($id) {
+                $_SESSION['flash_msg'] = 'Đã gửi đánh giá ca làm việc thành công!';
+                $_SESSION['flash_type'] = 'success';
+            } else {
+                $_SESSION['flash_error'] = 'Không thể lưu đánh giá, vui lòng thử lại.';
+            }
         }
         header('Location: ' . url('/seeker/reviews'));
         exit();
@@ -85,7 +104,7 @@ class ReviewController {
         // Chỉ lấy nhân sự đã nhận việc vào các ca Part-time và Thời vụ
         $eligibleCandidates = Review::getEligibleShiftsForEmployer($employerId);
         $reviews = Review::getByEmployer($employerId);
-        $pageTitle = 'đánh giá Người lao động Sau ca làm (Part-time và thời vụ) - JobLink';
+        $pageTitle = 'Đánh giá người lao động sau ca làm (Part-time và Thời vụ) - JobLink';
         require_once __DIR__ . '/candidate_reviews.php';
     }
 

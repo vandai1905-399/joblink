@@ -46,6 +46,15 @@ $isSigned = ($seeker['agreement_signed'] ?? 0) == 1;
 // Avatar chính thức: giải quyết qua getAvatarUrl để tạo đường dẫn tuyệt đối chính xác
 $seekerAvatar = getAvatarUrl($seeker['avatar_url'] ?? '', 'JOB_SEEKER', $seeker['gender'] ?? '');
 $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
+$selectedWorkTypes = parsePreferredEmploymentTypes($seeker['preferred_employment_type'] ?? 'full_time');
+if (empty($selectedWorkTypes)) {
+    $selectedWorkTypes = ['full_time'];
+}
+$workTypeOptions = [
+    'full_time' => 'Toàn thời gian (Full-time)',
+    'part_time' => 'Bán thời gian (Part-time)',
+    'temporary' => 'Thời vụ / Xoay ca linh hoạt'
+];
 ?>
 
 <style>
@@ -64,11 +73,301 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
+    align-items: start;
+}
+.work-type-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.4rem;
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-sm);
+}
+.work-type-option {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.work-type-option:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+.work-type-option input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: #0d9488;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.work-type-option:has(input:checked) {
+    background: #f0fdfa;
+    border-color: #0d9488;
+    color: #0f766e;
+    font-weight: 700;
 }
 .profile-form-row-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
+}
+.profile-form-row-pref {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 1rem;
+    align-items: start;
+}
+.location-pair-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+.address-split-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.65rem;
+}
+.sub-field-label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 0.3rem;
+}
+.location-hint {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 0.35rem;
+    line-height: 1.4;
+}
+.card.ss-has-open,
+.card.ss-has-open:hover {
+    transform: none !important;
+}
+.ss-native-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+.ss-wrapper {
+    position: relative;
+    width: 100%;
+}
+.ss-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+.ss-input.form-control {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.65rem 2.3rem 0.65rem 0.9rem;
+    border: 1px solid var(--slate-200, #e2e8f0);
+    border-radius: var(--radius-sm, 8px);
+    font-size: 0.92rem;
+    font-family: inherit;
+    line-height: 1.35;
+    color: #0f172a;
+    background: #ffffff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, padding-left 0.15s ease, background-color 0.15s ease;
+    text-overflow: ellipsis;
+}
+.ss-input.form-control:hover {
+    border-color: #cbd5e1;
+}
+.ss-input.form-control.is-placeholder {
+    color: #64748b;
+}
+.ss-wrapper.is-open .ss-input.form-control {
+    cursor: text;
+    border-color: var(--primary, #0d9488);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    padding-left: 2.15rem;
+    padding-right: 3.6rem;
+    color: #0f172a;
+}
+.ss-wrapper.is-open .ss-input.form-control::placeholder {
+    color: #94a3b8;
+    font-weight: 400;
+}
+.ss-search-icon {
+    position: absolute;
+    left: 0.72rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary, #0d9488);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.ss-wrapper.is-open .ss-search-icon {
+    display: inline-flex;
+}
+.ss-actions {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+}
+.ss-clear-btn,
+.ss-chevron-btn {
+    border: none;
+    background: transparent;
+    padding: 0.2rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.18s ease;
+}
+.ss-clear-btn {
+    display: none;
+    font-size: 1rem;
+    line-height: 1;
+    font-weight: 700;
+}
+.ss-clear-btn.is-visible {
+    display: inline-flex;
+}
+.ss-clear-btn:hover,
+.ss-chevron-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+.ss-wrapper.is-open .ss-chevron-btn {
+    color: var(--primary, #0d9488);
+    transform: rotate(180deg);
+}
+.ss-dropdown {
+    position: fixed;
+    z-index: 9999;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.07);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+.ss-dropdown.is-open {
+    display: flex;
+}
+.ss-status {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+    background: #f8fafc;
+    border-bottom: 1px solid #f1f5f9;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+}
+.ss-status.is-visible {
+    display: flex;
+}
+.ss-list {
+    position: relative;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.35rem;
+    margin: 0;
+    list-style: none;
+    max-height: 260px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f8fafc;
+}
+.ss-list::-webkit-scrollbar {
+    width: 6px;
+}
+.ss-list::-webkit-scrollbar-track {
+    background: #f8fafc;
+    border-radius: 999px;
+}
+.ss-list::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+}
+.ss-list::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+.ss-option {
+    padding: 0.54rem 0.72rem;
+    font-size: 0.88rem;
+    line-height: 1.35;
+    color: #334155;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    user-select: none;
+}
+.ss-option.is-placeholder-opt {
+    color: #64748b;
+}
+.ss-option:hover,
+.ss-option.is-active {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+.ss-option.is-selected {
+    background: var(--primary-light, #f0fdfa);
+    color: var(--primary-hover, #0f766e);
+    font-weight: 700;
+}
+.ss-option.is-selected:hover,
+.ss-option.is-selected.is-active {
+    background: #ccfbf1;
+    color: var(--primary-dark, #115e59);
+}
+.ss-check-icon {
+    color: var(--primary, #0d9488);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+}
+.ss-match {
+    color: var(--primary-hover, #0f766e);
+    background: rgba(13, 148, 136, 0.14);
+    font-weight: 800;
+    border-radius: 3px;
+    padding: 0 1px;
+}
+.ss-empty {
+    padding: 1.1rem 0.85rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #64748b;
 }
 #ai-profile-optimizer-result [style*="grid-template-columns: 1fr 1fr"] {
     grid-template-columns: 1fr !important;
@@ -95,11 +394,16 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
     .profile-form-row-3 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    .profile-form-row-pref,
+    .address-split-grid {
+        grid-template-columns: 1fr;
+    }
 }
 @media (max-width: 640px) {
     .profile-form-row-4,
     .profile-form-row-3,
-    .profile-form-row-2 {
+    .profile-form-row-2,
+    .location-pair-grid {
         grid-template-columns: 1fr;
     }
 }
@@ -237,23 +541,68 @@ $fallbackAvatar = getAvatarUrl('', 'JOB_SEEKER', $seeker['gender'] ?? '');
                         </div>
                     </div>
 
-                    <!-- Hàng 3: Hình thức làm việc, Khu vực ưu tiên, Địa chỉ thường trú -->
-                    <div class="profile-form-row-3" style="margin-top: 0.25rem;">
+                    <!-- Hàng 3: Hình thức làm việc và Khu vực ưu tiên -->
+                    <div class="profile-form-row-pref" style="margin-top: 0.25rem;">
                         <div class="form-group">
                             <label class="form-label">Hình thức làm việc ưu tiên</label>
-                            <select name="preferred_employment_type" class="form-control">
-                                <option value="full_time" <?= ($seeker['preferred_employment_type'] ?? '') === 'full_time' ? 'selected' : '' ?>>Toàn thời gian (Full-time)</option>
-                                <option value="part_time" <?= ($seeker['preferred_employment_type'] ?? '') === 'part_time' ? 'selected' : '' ?>>Bán thời gian (Part-time)</option>
-                                <option value="temporary" <?= ($seeker['preferred_employment_type'] ?? '') === 'temporary' ? 'selected' : '' ?>>Thời vụ / Xoay ca linh hoạt</option>
-                            </select>
+                            <div class="work-type-checklist" id="workTypeChecklist" role="group" aria-label="Hình thức làm việc ưu tiên">
+                                <?php foreach ($workTypeOptions as $typeValue => $typeLabel):
+                                    $isChecked = in_array($typeValue, $selectedWorkTypes, true);
+                                ?>
+                                    <label class="work-type-option">
+                                        <input type="checkbox"
+                                               name="preferred_employment_type[]"
+                                               value="<?= htmlspecialchars($typeValue) ?>"
+                                               <?= $isChecked ? 'checked' : '' ?>>
+                                        <span><?= htmlspecialchars($typeLabel) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Khu vực làm việc ưu tiên</label>
-                            <input type="text" name="preferred_location" value="<?= htmlspecialchars($seeker['preferred_location'] ?? '') ?>" placeholder="Ví dụ: TP. Thủ Dầu Một, Thuận An..." class="form-control">
+                            <input type="hidden" name="preferred_location" id="preferred_location_hidden" value="<?= htmlspecialchars($seeker['preferred_location'] ?? '') ?>">
+                            <div class="location-pair-grid">
+                                <div>
+                                    <label class="sub-field-label" for="pref_province_select">Tỉnh / Thành phố</label>
+                                    <select id="pref_province_select" class="form-control">
+                                        <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="sub-field-label" for="pref_ward_select">Phường / Xã (tùy chọn)</label>
+                                    <select id="pref_ward_select" class="form-control">
+                                        <option value="">Toàn bộ khu vực trong tỉnh</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="location-hint" id="pref_location_hint">
+                                Không chọn Phường / Xã sẽ mặc định ưu tiên toàn bộ khu vực trong tỉnh đã chọn.
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">Địa chỉ thường trú và nơi ở hiện tại</label>
-                            <input type="text" name="address" value="<?= htmlspecialchars($seeker['address'] ?? '') ?>" placeholder="Ví dụ: Số 12 Đường trần ngọc lên..." class="form-control">
+                    </div>
+
+                    <!-- Hàng 4: Địa chỉ thường trú và nơi ở hiện tại -->
+                    <div class="form-group" style="margin-top: 0.25rem;">
+                        <label class="form-label">Địa chỉ thường trú và nơi ở hiện tại</label>
+                        <input type="hidden" name="address" id="address_hidden" value="<?= htmlspecialchars($seeker['address'] ?? '') ?>">
+                        <div class="address-split-grid">
+                            <div>
+                                <label class="sub-field-label" for="addr_street_input">Số nhà, tên đường / hẻm</label>
+                                <input type="text" id="addr_street_input" class="form-control" placeholder="VD: Số 45 Đường Phú Lợi, Hẻm 12...">
+                            </div>
+                            <div>
+                                <label class="sub-field-label" for="addr_province_select">Tỉnh / Thành phố</label>
+                                <select id="addr_province_select" class="form-control">
+                                    <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="sub-field-label" for="addr_ward_select">Phường / Xã</label>
+                                <select id="addr_ward_select" class="form-control">
+                                    <option value="">-- Chọn Phường / Xã --</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -705,6 +1054,770 @@ function formatExpectedSalary(input) {
         input.value = '';
     }
 }
+
+(function initWorkTypeValidation() {
+    const checklist = document.getElementById('workTypeChecklist');
+    if (!checklist) return;
+    const checkboxes = Array.from(checklist.querySelectorAll('input[type="checkbox"]'));
+    function syncValidity() {
+        const hasChecked = checkboxes.some(cb => cb.checked);
+        if (checkboxes[0]) {
+            checkboxes[0].setCustomValidity(hasChecked ? '' : 'Vui lòng chọn ít nhất 1 hình thức làm việc ưu tiên.');
+        }
+    }
+    checkboxes.forEach(cb => cb.addEventListener('change', syncValidity));
+    syncValidity();
+})();
+</script>
+<script src="<?= asset('data/vietnam_locations_v2.js?v=' . (file_exists(__DIR__ . '/../../data/vietnam_locations_v2.js') ? filemtime(__DIR__ . '/../../data/vietnam_locations_v2.js') : time())) ?>"></script>
+<script>
+(function initVnLocationSelectors() {
+    const locations = Array.isArray(window.VN_LOCATIONS_V2) ? window.VN_LOCATIONS_V2 : [];
+    const prefHidden = document.getElementById('preferred_location_hidden');
+    const prefProv = document.getElementById('pref_province_select');
+    const prefWard = document.getElementById('pref_ward_select');
+    const prefHint = document.getElementById('pref_location_hint');
+
+    const addrHidden = document.getElementById('address_hidden');
+    const addrStreet = document.getElementById('addr_street_input');
+    const addrProv = document.getElementById('addr_province_select');
+    const addrWard = document.getElementById('addr_ward_select');
+
+    if (!prefProv || !prefWard || !addrProv || !addrWard || locations.length === 0) return;
+
+    const LEGACY_PROVINCE_ALIASES = {
+        'bình dương': 79, 'thủ dầu một': 79, 'thuận an': 79, 'dĩ an': 79,
+        'bến cát': 79, 'tân uyên': 79, 'bàu bàng': 79, 'bắc tân uyên': 79,
+        'phú giáo': 79, 'dầu tiếng': 79, 'bà rịa vũng tàu': 79, 'vũng tàu': 79,
+        'hồ chí minh': 79, 'sài gòn': 79, 'hcm': 79,
+        'bình phước': 75, 'đồng xoài': 75, 'biên hòa': 75, 'đồng nai': 75,
+        'long an': 80, 'tân an': 80, 'tây ninh': 80
+    };
+
+    function normAdmin(str) {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFC')
+            .replace(/(^|[\s,./-])(toàn bộ|khu vực trong tỉnh|thành phố|tỉnh|tp\.?|quận|q\.?|huyện|h\.?|thị xã|tx\.?|phường|p\.?|xã|x\.?|thị trấn|tt\.?)(?=$|[\s,./-])/gi, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function findProvinceByCode(code) {
+        const num = parseInt(code, 10);
+        return locations.find(p => p.c === num) || null;
+    }
+
+    function matchProvinceFromSegment(seg) {
+        const clean = normAdmin(seg);
+        if (!clean) return null;
+        for (const p of locations) {
+            if (normAdmin(p.n) === clean) return p;
+        }
+        if (LEGACY_PROVINCE_ALIASES[clean]) {
+            return findProvinceByCode(LEGACY_PROVINCE_ALIASES[clean]);
+        }
+        for (const [alias, code] of Object.entries(LEGACY_PROVINCE_ALIASES)) {
+            if (clean.includes(alias)) return findProvinceByCode(code);
+        }
+        for (const p of locations) {
+            const pNorm = normAdmin(p.n);
+            if (pNorm && (clean.includes(pNorm) || pNorm.includes(clean))) return p;
+        }
+        return null;
+    }
+
+    function matchWardInProvince(province, seg) {
+        if (!province || !Array.isArray(province.w)) return null;
+        const clean = normAdmin(seg);
+        if (!clean) return null;
+        for (const w of province.w) {
+            if (normAdmin(w.n) === clean) return w;
+        }
+        return null;
+    }
+
+    function populateProvinces(selectEl) {
+        const current = selectEl.value;
+        const firstOpt = selectEl.options[0];
+        selectEl.innerHTML = '';
+        if (firstOpt) selectEl.appendChild(firstOpt);
+        locations.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = String(p.c);
+            opt.textContent = p.n;
+            selectEl.appendChild(opt);
+        });
+        if (current) selectEl.value = current;
+    }
+
+    function populateWards(provinceCode, wardSelect, defaultText) {
+        wardSelect.innerHTML = '';
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = defaultText;
+        wardSelect.appendChild(defOpt);
+
+        const province = findProvinceByCode(provinceCode);
+        if (province && Array.isArray(province.w)) {
+            province.w.forEach(w => {
+                const opt = document.createElement('option');
+                opt.value = w.n;
+                opt.textContent = w.n;
+                wardSelect.appendChild(opt);
+            });
+        }
+    }
+
+    function parseAddressComponents(rawText) {
+        const raw = String(rawText || '').trim();
+        if (!raw) return { province: null, ward: null, street: '' };
+
+        const isProvinceWide = /^toàn bộ\s+/i.test(raw);
+        const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+        let matchedProvince = null;
+        let provIdx = -1;
+
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const found = matchProvinceFromSegment(parts[i]);
+            if (found) {
+                matchedProvince = found;
+                provIdx = i;
+                break;
+            }
+        }
+
+        let matchedWard = null;
+        let wardIdx = -1;
+        if (matchedProvince && !isProvinceWide) {
+            const endIdx = provIdx >= 0 ? provIdx : parts.length;
+            // Ưu tiên đoạn có tiền tố Phường/Xã/P./X. trước
+            for (let i = endIdx - 1; i >= 0; i--) {
+                if (/^\s*(phường|xã|thị trấn|p\.|x\.|tt\.)/i.test(parts[i])) {
+                    const w = matchWardInProvince(matchedProvince, parts[i]);
+                    if (w) {
+                        matchedWard = w;
+                        wardIdx = i;
+                        break;
+                    }
+                }
+            }
+            if (!matchedWard) {
+                for (let i = endIdx - 1; i >= 0; i--) {
+                    const w = matchWardInProvince(matchedProvince, parts[i]);
+                    if (w) {
+                        matchedWard = w;
+                        wardIdx = i;
+                        break;
+                    }
+                }
+            }
+        }
+
+        const cutIdx = wardIdx >= 0 ? wardIdx : (provIdx >= 0 ? provIdx : parts.length);
+        const streetParts = parts.slice(0, cutIdx);
+        return {
+            province: matchedProvince,
+            ward: matchedWard,
+            street: streetParts.join(', ')
+        };
+    }
+
+    function updatePrefHint() {
+        if (!prefHint) return;
+        const prov = findProvinceByCode(prefProv.value);
+        if (!prov) {
+            prefHint.textContent = 'Không chọn Phường / Xã sẽ mặc định ưu tiên toàn bộ khu vực trong tỉnh đã chọn.';
+        } else if (!prefWard.value) {
+            prefHint.textContent = 'Đang áp dụng: Toàn bộ khu vực trong ' + prov.n + '.';
+        } else {
+            prefHint.textContent = 'Khu vực ưu tiên: ' + prefWard.value + ', ' + prov.n + '.';
+        }
+    }
+
+    function syncPreferredLocation() {
+        if (!prefHidden) return;
+        const prov = findProvinceByCode(prefProv.value);
+        if (!prov) {
+            prefHidden.value = '';
+        } else if (!prefWard.value) {
+            prefHidden.value = 'Toàn bộ ' + prov.n;
+        } else {
+            prefHidden.value = prefWard.value + ', ' + prov.n;
+        }
+        updatePrefHint();
+    }
+
+    const PROVINCE_EXTRA_KEYWORDS = {
+        '1': 'hn ha noi thu do',
+        '31': 'hp hai phong',
+        '48': 'dn da nang',
+        '75': 'dong nai bien hoa binh phuoc',
+        '79': 'hcm tphcm tp hcm sai gon saigon binh duong thu dau mot ba ria vung tau',
+        '80': 'tay ninh long an',
+        '92': 'ct can tho'
+    };
+
+    function toSearchNorm(str) {
+        return String(str || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/Đ/g, 'D')
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function escapeHtmlText(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function highlightSearchMatch(label, rawQuery) {
+        const cleanQuery = toSearchNorm(rawQuery);
+        if (!cleanQuery) return escapeHtmlText(label);
+
+        const chars = Array.from(String(label || '').normalize('NFC'));
+        const stripped = chars.map(ch =>
+            ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
+        ).join('');
+
+        const matchIdx = stripped.indexOf(cleanQuery);
+        if (matchIdx < 0) return escapeHtmlText(label);
+
+        const before = chars.slice(0, matchIdx).join('');
+        const hit = chars.slice(matchIdx, matchIdx + cleanQuery.length).join('');
+        const after = chars.slice(matchIdx + cleanQuery.length).join('');
+        return escapeHtmlText(before) + '<span class="ss-match">' + escapeHtmlText(hit) + '</span>' + escapeHtmlText(after);
+    }
+
+    const activeSearchSelects = [];
+
+    function enhanceSearchableSelect(selectEl, config) {
+        if (!selectEl) return null;
+        if (selectEl._ssInstance) return selectEl._ssInstance;
+
+        const optsCfg = config || {};
+        const emptySearchPlaceholder = optsCfg.searchPlaceholder || 'Nhập để tìm kiếm...';
+        const emptyResultText = optsCfg.emptyText || 'Không tìm thấy kết quả phù hợp.';
+        const useProvinceKeywords = !!optsCfg.useProvinceKeywords;
+
+        selectEl.classList.add('ss-native-hidden');
+        selectEl.setAttribute('tabindex', '-1');
+        selectEl.setAttribute('aria-hidden', 'true');
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'ss-wrapper';
+
+        const control = document.createElement('div');
+        control.className = 'ss-control';
+
+        const searchIcon = document.createElement('span');
+        searchIcon.className = 'ss-search-icon';
+        searchIcon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'ss-input form-control';
+        input.setAttribute('autocomplete', 'off');
+        input.setAttribute('spellcheck', 'false');
+        input.setAttribute('data-ignore-unsaved', '1');
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-expanded', 'false');
+        input.readOnly = true;
+
+        const actions = document.createElement('div');
+        actions.className = 'ss-actions';
+
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'ss-clear-btn';
+        clearBtn.setAttribute('tabindex', '-1');
+        clearBtn.setAttribute('title', 'Xóa từ khóa tìm kiếm');
+        clearBtn.innerHTML = '&times;';
+
+        const chevronBtn = document.createElement('button');
+        chevronBtn.type = 'button';
+        chevronBtn.className = 'ss-chevron-btn';
+        chevronBtn.setAttribute('tabindex', '-1');
+        chevronBtn.setAttribute('aria-label', 'Mở danh sách');
+        chevronBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+        actions.appendChild(clearBtn);
+        actions.appendChild(chevronBtn);
+
+        control.appendChild(searchIcon);
+        control.appendChild(input);
+        control.appendChild(actions);
+        wrapper.appendChild(control);
+
+        selectEl.parentNode.insertBefore(wrapper, selectEl.nextSibling);
+
+        const dropdown = document.createElement('div');
+        dropdown.className = 'ss-dropdown';
+        dropdown.setAttribute('role', 'listbox');
+
+        const statusBar = document.createElement('div');
+        statusBar.className = 'ss-status';
+
+        const listEl = document.createElement('ul');
+        listEl.className = 'ss-list';
+
+        dropdown.appendChild(statusBar);
+        dropdown.appendChild(listEl);
+        document.body.appendChild(dropdown);
+
+        let isOpen = false;
+        let activeIdx = -1;
+        let filteredItems = [];
+        const parentCard = selectEl.closest('.card');
+
+        function getAllOptions() {
+            return Array.from(selectEl.options).map(opt => ({
+                value: opt.value,
+                label: opt.textContent.trim(),
+                norm: toSearchNorm(opt.textContent.trim()),
+                extra: useProvinceKeywords ? (PROVINCE_EXTRA_KEYWORDS[opt.value] || '') : '',
+                isPlaceholder: opt.value === ''
+            }));
+        }
+
+        function getSelectedOptionMeta() {
+            const selOpt = selectEl.options[selectEl.selectedIndex];
+            if (selOpt) {
+                return { value: selOpt.value, label: selOpt.textContent.trim(), isPlaceholder: selOpt.value === '' };
+            }
+            const first = selectEl.options[0];
+            return first
+                ? { value: first.value, label: first.textContent.trim(), isPlaceholder: first.value === '' }
+                : { value: '', label: '', isPlaceholder: true };
+        }
+
+        function syncClosedDisplay() {
+            const sel = getSelectedOptionMeta();
+            input.value = sel.label;
+            input.placeholder = sel.label || emptySearchPlaceholder;
+            input.classList.toggle('is-placeholder', sel.isPlaceholder);
+            clearBtn.classList.remove('is-visible');
+        }
+
+        function scrollToSelectedOrActive(targetSelector) {
+            const target = listEl.querySelector(targetSelector || '.ss-option.is-selected');
+            if (!target) {
+                listEl.scrollTop = 0;
+                return;
+            }
+            const listRect = listEl.getBoundingClientRect();
+            const optRect = target.getBoundingClientRect();
+            const relTop = optRect.top - listRect.top + listEl.scrollTop;
+            const centeredTop = relTop - (listEl.clientHeight - target.offsetHeight) / 2;
+            listEl.scrollTop = Math.max(0, centeredTop);
+        }
+
+        function keepActiveVisible() {
+            const activeEl = listEl.querySelector('.ss-option.is-active');
+            if (!activeEl) return;
+            const listRect = listEl.getBoundingClientRect();
+            const optRect = activeEl.getBoundingClientRect();
+            if (optRect.top < listRect.top) {
+                listEl.scrollTop -= (listRect.top - optRect.top) + 4;
+            } else if (optRect.bottom > listRect.bottom) {
+                listEl.scrollTop += (optRect.bottom - listRect.bottom) + 4;
+            }
+        }
+
+        function positionDropdown() {
+            if (!isOpen) return;
+            const rect = control.getBoundingClientRect();
+            if (rect.bottom < 0 || rect.top > window.innerHeight) {
+                closeDropdown(false);
+                return;
+            }
+
+            const gap = 6;
+            const margin = 10;
+            const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - gap - margin);
+            const spaceAbove = Math.max(0, rect.top - gap - margin);
+            const desiredMax = 260;
+
+            let placement = 'bottom';
+            if (spaceBelow < 180 && spaceAbove > spaceBelow) {
+                placement = 'top';
+            }
+
+            const avail = placement === 'bottom' ? spaceBelow : spaceAbove;
+            const statusH = statusBar.classList.contains('is-visible') ? statusBar.offsetHeight : 0;
+            const listMaxH = Math.max(110, Math.min(desiredMax, avail - statusH));
+            listEl.style.maxHeight = listMaxH + 'px';
+
+            const dropW = Math.min(Math.max(rect.width, 210), window.innerWidth - margin * 2);
+            const leftPos = Math.max(margin, Math.min(rect.left, window.innerWidth - dropW - margin));
+            dropdown.style.width = dropW + 'px';
+            dropdown.style.left = leftPos + 'px';
+
+            if (placement === 'bottom') {
+                dropdown.classList.remove('is-placement-top');
+                dropdown.classList.add('is-placement-bottom');
+                dropdown.style.top = (rect.bottom + gap) + 'px';
+                dropdown.style.bottom = 'auto';
+            } else {
+                dropdown.classList.remove('is-placement-bottom');
+                dropdown.classList.add('is-placement-top');
+                dropdown.style.top = 'auto';
+                dropdown.style.bottom = (window.innerHeight - rect.top + gap) + 'px';
+            }
+        }
+
+        function updateActiveHighlight() {
+            const optionEls = listEl.querySelectorAll('.ss-option');
+            optionEls.forEach((el, idx) => {
+                el.classList.toggle('is-active', idx === activeIdx);
+            });
+        }
+
+        function renderList(query) {
+            const allOptions = getAllOptions();
+            const qNorm = toSearchNorm(query);
+            const selectedVal = selectEl.value;
+
+            if (!qNorm) {
+                filteredItems = allOptions;
+                statusBar.classList.remove('is-visible');
+                statusBar.innerHTML = '';
+            } else {
+                filteredItems = allOptions.filter(item => {
+                    if (item.isPlaceholder) return false;
+                    return item.norm.includes(qNorm) || (item.extra && item.extra.includes(qNorm));
+                });
+                statusBar.classList.add('is-visible');
+                statusBar.innerHTML = filteredItems.length > 0
+                    ? `<span>Kết quả phù hợp</span><span>${filteredItems.length} lựa chọn</span>`
+                    : '<span>Không có kết quả</span><span>0 lựa chọn</span>';
+            }
+
+            listEl.innerHTML = '';
+            if (filteredItems.length === 0) {
+                activeIdx = -1;
+                const emptyDiv = document.createElement('li');
+                emptyDiv.className = 'ss-empty';
+                emptyDiv.textContent = emptyResultText;
+                listEl.appendChild(emptyDiv);
+                positionDropdown();
+                return;
+            }
+
+            let selectedMatchIdx = -1;
+            filteredItems.forEach((item, idx) => {
+                const li = document.createElement('li');
+                const isSelected = item.value === selectedVal;
+                if (isSelected) selectedMatchIdx = idx;
+
+                li.className = 'ss-option'
+                    + (item.isPlaceholder ? ' is-placeholder-opt' : '')
+                    + (isSelected ? ' is-selected' : '');
+                li.setAttribute('role', 'option');
+                li.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+                li.setAttribute('data-value', item.value);
+
+                const textSpan = document.createElement('span');
+                textSpan.innerHTML = highlightSearchMatch(item.label, query);
+                li.appendChild(textSpan);
+
+                if (isSelected) {
+                    const checkSpan = document.createElement('span');
+                    checkSpan.className = 'ss-check-icon';
+                    checkSpan.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                    li.appendChild(checkSpan);
+                }
+
+                li.addEventListener('mousedown', function(e) {
+                    e.preventDefault();
+                });
+                li.addEventListener('mouseenter', function() {
+                    activeIdx = idx;
+                    updateActiveHighlight();
+                });
+                li.addEventListener('click', function() {
+                    selectOption(item.value);
+                });
+
+                listEl.appendChild(li);
+            });
+
+            activeIdx = qNorm ? 0 : selectedMatchIdx;
+            updateActiveHighlight();
+            positionDropdown();
+
+            if (!qNorm) {
+                scrollToSelectedOrActive('.ss-option.is-selected');
+            } else {
+                listEl.scrollTop = 0;
+            }
+        }
+
+        function selectOption(val) {
+            const changed = selectEl.value !== val;
+            selectEl.value = val;
+            closeDropdown(true);
+            if (changed) {
+                selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+
+        function openDropdown() {
+            if (isOpen) return;
+            activeSearchSelects.forEach(inst => {
+                if (inst !== instance) inst.close(false);
+            });
+
+            isOpen = true;
+            wrapper.classList.add('is-open');
+            dropdown.classList.add('is-open');
+            input.setAttribute('aria-expanded', 'true');
+            if (parentCard) parentCard.classList.add('ss-has-open');
+
+            const sel = getSelectedOptionMeta();
+            input.readOnly = false;
+            input.value = '';
+            input.classList.remove('is-placeholder');
+            input.placeholder = !sel.isPlaceholder && sel.label
+                ? `Tìm kiếm... (Đang chọn: ${sel.label})`
+                : emptySearchPlaceholder;
+            clearBtn.classList.remove('is-visible');
+
+            renderList('');
+            if (document.activeElement !== input) {
+                input.focus();
+            }
+            requestAnimationFrame(() => {
+                if (isOpen) {
+                    positionDropdown();
+                    scrollToSelectedOrActive('.ss-option.is-selected');
+                }
+            });
+        }
+
+        function closeDropdown(shouldBlur) {
+            if (!isOpen) return;
+            isOpen = false;
+            wrapper.classList.remove('is-open');
+            dropdown.classList.remove('is-open');
+            input.setAttribute('aria-expanded', 'false');
+            input.readOnly = true;
+            if (parentCard) parentCard.classList.remove('ss-has-open');
+
+            syncClosedDisplay();
+            if (shouldBlur && document.activeElement === input) {
+                input.blur();
+            }
+        }
+
+        input.addEventListener('focus', function() {
+            if (!isOpen) {
+                openDropdown();
+            }
+        });
+
+        input.addEventListener('click', function() {
+            if (!isOpen) {
+                openDropdown();
+            }
+        });
+
+        input.addEventListener('input', function() {
+            if (!isOpen) openDropdown();
+            const q = input.value;
+            clearBtn.classList.toggle('is-visible', q.length > 0);
+            renderList(q);
+        });
+
+        input.addEventListener('keydown', function(e) {
+            if (!isOpen) {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openDropdown();
+                }
+                return;
+            }
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (filteredItems.length > 0) {
+                    activeIdx = (activeIdx + 1) % filteredItems.length;
+                    updateActiveHighlight();
+                    keepActiveVisible();
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (filteredItems.length > 0) {
+                    activeIdx = activeIdx <= 0 ? filteredItems.length - 1 : activeIdx - 1;
+                    updateActiveHighlight();
+                    keepActiveVisible();
+                }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (activeIdx >= 0 && filteredItems[activeIdx]) {
+                    selectOption(filteredItems[activeIdx].value);
+                } else if (filteredItems.length === 1) {
+                    selectOption(filteredItems[0].value);
+                }
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                closeDropdown(true);
+            } else if (e.key === 'Tab') {
+                closeDropdown(false);
+            }
+        });
+
+        clearBtn.addEventListener('mousedown', function(e) {
+            e.preventDefault();
+        });
+        clearBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            input.value = '';
+            clearBtn.classList.remove('is-visible');
+            renderList('');
+            input.focus();
+        });
+
+        chevronBtn.addEventListener('mousedown', function(e) {
+            e.preventDefault();
+        });
+        chevronBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isOpen) {
+                closeDropdown(true);
+            } else {
+                openDropdown();
+            }
+        });
+
+        if (selectEl.id) {
+            const linkedLabel = document.querySelector('label[for="' + selectEl.id + '"]');
+            if (linkedLabel) {
+                linkedLabel.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    openDropdown();
+                });
+            }
+        }
+
+        document.addEventListener('mousedown', function(e) {
+            if (!isOpen) return;
+            if (!wrapper.contains(e.target) && !dropdown.contains(e.target)) {
+                closeDropdown(true);
+            }
+        });
+
+        window.addEventListener('scroll', function(e) {
+            if (!isOpen) return;
+            if (e && (e.target === listEl || dropdown.contains(e.target))) return;
+            positionDropdown();
+        }, true);
+
+        window.addEventListener('resize', function() {
+            if (isOpen) positionDropdown();
+        });
+
+        const instance = {
+            refresh() {
+                if (isOpen) {
+                    renderList(input.value);
+                } else {
+                    syncClosedDisplay();
+                }
+            },
+            close: closeDropdown
+        };
+        selectEl._ssInstance = instance;
+        activeSearchSelects.push(instance);
+        syncClosedDisplay();
+        return instance;
+    }
+
+    function syncAddress() {
+        if (!addrHidden) return;
+        const prov = findProvinceByCode(addrProv.value);
+        const parts = [];
+        const street = addrStreet ? addrStreet.value.trim() : '';
+        if (street) parts.push(street);
+        if (addrWard.value) parts.push(addrWard.value);
+        if (prov) parts.push(prov.n);
+        addrHidden.value = parts.join(', ');
+    }
+
+    function hydrateAllFromHidden() {
+        const prefParsed = parseAddressComponents(prefHidden ? prefHidden.value : '');
+        prefProv.value = prefParsed.province ? String(prefParsed.province.c) : '';
+        populateWards(prefProv.value, prefWard, 'Toàn bộ khu vực trong tỉnh');
+        prefWard.value = prefParsed.ward ? prefParsed.ward.n : '';
+        updatePrefHint();
+
+        const addrParsed = parseAddressComponents(addrHidden ? addrHidden.value : '');
+        addrProv.value = addrParsed.province ? String(addrParsed.province.c) : '';
+        populateWards(addrProv.value, addrWard, '-- Chọn Phường / Xã --');
+        addrWard.value = addrParsed.ward ? addrParsed.ward.n : '';
+        if (addrStreet) {
+            addrStreet.value = addrParsed.street;
+        }
+
+        if (prefProv._ssInstance) prefProv._ssInstance.refresh();
+        if (prefWard._ssInstance) prefWard._ssInstance.refresh();
+        if (addrProv._ssInstance) addrProv._ssInstance.refresh();
+        if (addrWard._ssInstance) addrWard._ssInstance.refresh();
+    }
+
+    populateProvinces(prefProv);
+    populateProvinces(addrProv);
+    enhanceSearchableSelect(prefProv, {
+        searchPlaceholder: 'Nhập tên Tỉnh / Thành phố...',
+        emptyText: 'Không tìm thấy Tỉnh / Thành phố phù hợp.',
+        useProvinceKeywords: true
+    });
+    enhanceSearchableSelect(prefWard, {
+        searchPlaceholder: 'Nhập tên Phường / Xã...',
+        emptyText: 'Không tìm thấy Phường / Xã phù hợp.'
+    });
+    enhanceSearchableSelect(addrProv, {
+        searchPlaceholder: 'Nhập tên Tỉnh / Thành phố...',
+        emptyText: 'Không tìm thấy Tỉnh / Thành phố phù hợp.',
+        useProvinceKeywords: true
+    });
+    enhanceSearchableSelect(addrWard, {
+        searchPlaceholder: 'Nhập tên Phường / Xã...',
+        emptyText: 'Không tìm thấy Phường / Xã phù hợp.'
+    });
+    hydrateAllFromHidden();
+
+    prefProv.addEventListener('change', function() {
+        populateWards(this.value, prefWard, 'Toàn bộ khu vực trong tỉnh');
+        if (prefWard._ssInstance) prefWard._ssInstance.refresh();
+        syncPreferredLocation();
+    });
+    prefWard.addEventListener('change', syncPreferredLocation);
+
+    addrProv.addEventListener('change', function() {
+        populateWards(this.value, addrWard, '-- Chọn Phường / Xã --');
+        if (addrWard._ssInstance) addrWard._ssInstance.refresh();
+        syncAddress();
+    });
+    addrWard.addEventListener('change', syncAddress);
+    if (addrStreet) {
+        addrStreet.addEventListener('input', syncAddress);
+    }
+
+    const form = document.getElementById('seekerProfileForm');
+    if (form) {
+        form.addEventListener('unsaved:reset', hydrateAllFromHidden);
+    }
+})();
 </script>
 
 <?php

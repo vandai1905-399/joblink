@@ -48,19 +48,6 @@ class ProfileHistoryService {
         'digital_signature_status' => 'Trạng thái chữ ký số'
     ];
 
-    // Nhãn tiếng Việt cho các trường của Người trung gian
-    const INTERMEDIARY_FIELD_LABELS = [
-        'full_name' => 'Họ và tên người đại diện',
-        'company_agency_name' => 'Tên đại lý / Văn phòng',
-        'id_card_number' => 'Số CCCD / CMND',
-        'phone_number' => 'Số điện thoại',
-        'email' => 'Email liên hệ',
-        'address' => 'Địa chỉ văn phòng',
-        'license_number' => 'Mã số giấy phép hoạt động',
-        'avatar_url' => 'Ảnh đại diện',
-        'verification_status' => 'Trạng thái xác minh'
-    ];
-
     // Nhãn tiếng Việt cho các trường của Nhân viên / Quản trị viên
     const STAFF_FIELD_LABELS = [
         'full_name' => 'Họ và tên',
@@ -81,8 +68,8 @@ class ProfileHistoryService {
     /**
      * Ghi nhận các trường thông tin bị thay đổi giữa dữ liệu cũ và dữ liệu mới
      *
-     * @param string $targetType 'SEEKER' | 'EMPLOYER' | 'INTERMEDIARY' | 'STAFF' | 'ACCOUNT'
-     * @param int $targetId seeker_id, employer_id, intermediary_id, staff_id hoặc account_id
+     * @param string $targetType 'SEEKER' | 'EMPLOYER' | 'STAFF' | 'ACCOUNT'
+     * @param int $targetId seeker_id, employer_id, staff_id hoặc account_id
      * @param int $targetAccountId account_id của chủ hồ sơ
      * @param array $oldData Dữ liệu trước khi sửa
      * @param array $newData Dữ liệu mới gửi lên
@@ -118,14 +105,12 @@ class ProfileHistoryService {
             $labels = self::SEEKER_FIELD_LABELS;
         } elseif ($targetType === 'EMPLOYER') {
             $labels = self::EMPLOYER_FIELD_LABELS;
-        } elseif ($targetType === 'INTERMEDIARY') {
-            $labels = self::INTERMEDIARY_FIELD_LABELS;
         } elseif ($targetType === 'STAFF') {
             $labels = self::STAFF_FIELD_LABELS;
         } elseif ($targetType === 'ACCOUNT') {
             $labels = self::ACCOUNT_FIELD_LABELS;
         } else {
-            $labels = array_merge(self::SEEKER_FIELD_LABELS, self::EMPLOYER_FIELD_LABELS, self::INTERMEDIARY_FIELD_LABELS, self::STAFF_FIELD_LABELS, self::ACCOUNT_FIELD_LABELS);
+            $labels = array_merge(self::SEEKER_FIELD_LABELS, self::EMPLOYER_FIELD_LABELS, self::STAFF_FIELD_LABELS, self::ACCOUNT_FIELD_LABELS);
         }
         $ip = $_SERVER['REMOTE_ADDR'] ?? null;
         $changesCount = 0;
@@ -241,13 +226,7 @@ class ProfileHistoryService {
         }
 
         if ($field === 'preferred_employment_type') {
-            $map = [
-                'full_time' => 'Toàn thời gian (Full-time)',
-                'part_time' => 'Bán thời gian (Part-time)',
-                'contract' => 'Hợp đồng ngắn hạn',
-                'seasonal' => 'Thời vụ / Theo ca'
-            ];
-            return $map[$val] ?? $val;
+            return formatPreferredEmploymentTypes($val);
         }
 
         if ($field === 'verification_status') {
@@ -419,7 +398,6 @@ class ProfileHistoryService {
                        CASE
                            WHEN l.target_type = 'SEEKER' THEN (SELECT full_name FROM user_seekers WHERE seeker_id = l.target_id)
                            WHEN l.target_type = 'EMPLOYER' THEN (SELECT employer_name FROM user_employers WHERE employer_id = l.target_id)
-                           WHEN l.target_type = 'INTERMEDIARY' THEN (SELECT full_name FROM user_intermediaries WHERE intermediary_id = l.target_id)
                            WHEN l.target_type = 'STAFF' THEN (SELECT full_name FROM user_staffs WHERE staff_id = l.target_id)
                            ELSE COALESCE(a.username, '')
                        END as target_display_name

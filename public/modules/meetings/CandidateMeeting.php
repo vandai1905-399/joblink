@@ -11,9 +11,9 @@ class CandidateMeeting {
 
         try {
             $stmt = $db->prepare("
-                SELECT m.*, p.job_post_id, p.job_title, p.workplace_address, p.workplace_map_url,
+                SELECT m.*, p.job_post_id, p.job_title, p.employment_type, p.workplace_address, p.workplace_map_url,
                        e.employer_id, e.employer_name, e.avatar_url, e.phone_number as employer_phone, e.account_id as employer_account_id,
-                       r.seeker_id, r.request_status, r.onboarding_details, r.response_deadline
+                       r.seeker_id, r.request_status, r.seeker_decision, r.seeker_decision_at, r.onboarding_details, r.response_deadline
                 FROM candidate_meetings m
                 JOIN job_requests r ON m.request_id = r.request_id
                 JOIN job_posts p ON r.job_post_id = p.job_post_id
@@ -35,7 +35,7 @@ class CandidateMeeting {
 
         try {
             $stmt = $db->prepare("
-                SELECT m.*, r.seeker_id, r.request_status, r.onboarding_details, r.response_deadline, p.job_post_id, p.job_title, p.workplace_address,
+                SELECT m.*, r.seeker_id, r.request_status, r.seeker_decision, r.seeker_decision_at, r.onboarding_details, r.response_deadline, p.job_post_id, p.job_title, p.employment_type, p.workplace_address,
                        s.full_name as seeker_name, s.phone_number, s.avatar_url as seeker_avatar, s.account_id as seeker_account_id
                 FROM candidate_meetings m
                 JOIN job_requests r ON m.request_id = r.request_id

@@ -164,7 +164,7 @@ $activeTab = $_GET['tab'] ?? 'mail';
                 </p>
             </div>
             <a href="<?= url('/admin/ai-studio') ?>" class="btn btn-primary" style="font-weight: 700;">
-                <?= icon('chart', '', 15) ?> Mở AI Studio &amp; Usage
+                <?= icon('chart', '', 15) ?> Mở Quản lý API
             </a>
         </div>
 

@@ -153,17 +153,9 @@ ob_start();
 <!-- KHU 1 CỦA KHU 3: HEADER CỐ ĐỊNH CHỈ CHỨA MỖI TIÊU ĐỀ và NÚT HÀNH ĐỘNG -->
 <div class="workspace-zone-header">
     <div class="workspace-header-title-box">
-        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-            <span class="badge" style="background: #f0fdfa; color: #0d9488; border: 1px solid #ccfbf1; font-weight: 700; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px; padding: 0.2rem 0.5rem; border-radius: 6px;">
-                <?= icon('sparkle', '', 12) ?> AI Talent sourcing
-            </span>
-        </div>
         <h1 class="workspace-page-title" style="font-size: 1.4rem;">
-            Quản lý người lao động đề xuất và kho hồ sơ tiềm năng
+            Quản lý người lao động đề xuất
         </h1>
-        <p class="workspace-page-subtitle">
-            Chủ động khai thác nguồn nhân lực phù hợp do AI gợi ý và tái kết nối nhân tài đã hẹn dịp sau
-        </p>
     </div>
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
         <a href="<?= url('/employer/jobs/create') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Đăng tin mới" style="font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
@@ -219,18 +211,15 @@ ob_start();
         <a href="?tab=ai_recommendations<?= $selectedJobId > 0 ? '&job_id=' . $selectedJobId : '' ?>"
            class="sourcing-pill <?= $activeTab === 'ai_recommendations' ? 'active' : '' ?>">
             <?= icon('sparkle', '', 15) ?>
-            <span class="pill-text">Người lao động AI Đề xuất</span>
+            <span class="pill-text">Người lao động AI đề xuất</span>
             <span class="pill-counter"><?= count($aiCandidates) ?></span>
         </a>
         <a href="?tab=talent_pool<?= $selectedJobId > 0 ? '&job_id=' . $selectedJobId : '' ?>"
            class="sourcing-pill <?= $activeTab === 'talent_pool' ? 'active' : '' ?>">
             <?= icon('bookmark', '', 15) ?>
-            <span class="pill-text">Kho hồ sơ Hẹn dịp sau</span>
+            <span class="pill-text">Kho hồ sơ hẹn dịp sau</span>
             <span class="pill-counter"><?= count($talentPoolCandidates) ?></span>
         </a>
-    </div>
-    <div style="font-size: 0.82rem; color: #64748b;">
-        <?= $activeTab === 'ai_recommendations' ? 'Tự động quét và đề xuất dựa trên mô tả công việc' : 'Lưu trữ tự động từ các buổi phỏng vấn trước' ?>
     </div>
 </div>
 
@@ -245,7 +234,7 @@ ob_start();
             <input type="hidden" name="threshold" id="formThresholdInput" value="<?= $threshold ?>">
 
             <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid #f1f5f9;">
-                <div style="flex: 1; min-width: 320px;">
+                <div style="flex: 1; min-width: 280px;">
                     <label style="font-size: 0.82rem; font-weight: 800; color: #334155; display: block; margin-bottom: 0.5rem;">
                         Chọn vị trí tuyển dụng để đối chiếu người lao động
                     </label>
@@ -261,27 +250,21 @@ ob_start();
                         </select>
                     </div>
                 </div>
-
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <span class="badge" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; font-weight: 600; font-size: 0.8rem; padding: 0.45rem 0.8rem; display: inline-flex; align-items: center; border-radius: 8px;">
-                        Tự động xếp hạng theo độ tương thích
-                    </span>
-                </div>
             </div>
 
             <!-- THANH ĐIỀU CHỈNH HẠN MỨC % (MATCH THRESHOLD) DO NTD TỰ ĐẶT -->
             <div class="threshold-header">
                 <div class="threshold-title">
                     <span style="color: #0d9488;"><?= icon('sparkle', '', 17) ?></span>
-                    <span>Hạn mức % Tương thích hiển thị (NTD Tự điều chỉnh):</span>
+                    <span>% tương thích:</span>
                     <span class="threshold-badge" id="thresholdValueBadge"><?= $threshold ?>%</span>
                 </div>
                 <div class="threshold-summary-pills">
                     <span class="pill-qualified">
-                        <?= icon('check', '', 12) ?> Đạt chuẩn: <strong id="countQualifiedBadge" style="margin-left: 2px;"><?= count($qualifiedCandidates) ?></strong> người lao động
+                        <?= icon('check', '', 12) ?> Đạt chuẩn: <strong id="countQualifiedBadge" style="margin-left: 2px;"><?= count($qualifiedCandidates) ?></strong>
                     </span>
                     <span class="pill-unqualified">
-                        <?= icon('alert_circle', '', 12) ?> Chưa đạt: <strong id="countUnqualifiedBadge" style="margin-left: 2px;"><?= count($unqualifiedCandidates) ?></strong> người lao động
+                        <?= icon('alert_circle', '', 12) ?> Chưa đạt: <strong id="countUnqualifiedBadge" style="margin-left: 2px;"><?= count($unqualifiedCandidates) ?></strong>
                     </span>
                 </div>
             </div>

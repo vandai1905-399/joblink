@@ -13,10 +13,14 @@ $currentLat = $_GET['lat'] ?? '';
 $currentLng = $_GET['lng'] ?? '';
 $currentRadius = $_GET['radius'] ?? '0';
 $currentType = $_GET['employment_type'] ?? '';
+$isEmbedded = (isset($_GET['embedded']) && $_GET['embedded'] == '1')
+    || (isset($_SERVER['HTTP_SEC_FETCH_DEST']) && $_SERVER['HTTP_SEC_FETCH_DEST'] === 'iframe');
 ?>
 
+<?php if (!$isEmbedded): ?>
 <div class="container">
-    <div style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+<?php endif; ?>
+    <div<?= $isEmbedded ? ' class="workspace-page-sticky-header"' : '' ?> style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h1 class="section-title" style="margin-bottom: 0.25rem;">
                 <?= $isSeeker ? 'Khám phá việc làm và Gợi Ý AI' : 'danh sách Bài đăng tuyển dụng' ?>
@@ -273,7 +277,9 @@ $currentType = $_GET['employment_type'] ?? '';
             <?php endforeach; ?>
         <?php endif; ?>
     </div>
+<?php if (!$isEmbedded): ?>
 </div>
+<?php endif; ?>
 
 <script>
 function switchJobMode(sortMode) {
@@ -350,7 +356,6 @@ function toggleSeekerSaveJob(btn, jobId) {
     });
 }
 </script>
-</div>
 
 <?php
 $content = ob_get_clean();

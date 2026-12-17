@@ -9,7 +9,7 @@
                 </span>
                 <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin: 0; letter-spacing: -0.02em;">Trung tâm thông báo và hoạt động</h1>
                 <span class="badge badge-primary" style="font-size: 0.8rem; padding: 4px 10px; border-radius: 9999px;">
-                    <?= (count($pendingJobs) + count($pendingEmployers) + count($pendingAuthorizations) + count($systemMessages)) ?> mục mới
+                    <?= (count($pendingJobs) + count($pendingEmployers) + count($systemMessages)) ?> mục mới
                 </span>
             </div>
             <p style="color: var(--slate-500); font-size: 0.92rem; margin: 0;">Toàn bộ thông báo hệ thống, việc làm chờ duyệt, doanh nghiệp xác minh và nhật ký hoạt động trên sàn</p>
@@ -66,15 +66,6 @@
         <div style="font-size: 0.8rem; color: var(--slate-400); margin-top: 0.2rem;">Đang chờ cấp tích xanh xác thực</div>
     </div>
 
-    <div class="stat-card" style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 12px; padding: 1.15rem; border-left: 4px solid #f59e0b;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-            <div class="stat-title" style="font-size: 0.84rem; font-weight: 700; color: var(--slate-500);">Ủy Quyền người trung gian</div>
-            <span style="color: #f59e0b;"><?= icon('nav_authorization', '', 20) ?></span>
-        </div>
-        <div class="stat-value" style="font-size: 1.7rem; font-weight: 800; color: #b45309;"><?= count($pendingAuthorizations) ?></div>
-        <div style="font-size: 0.8rem; color: var(--slate-400); margin-top: 0.2rem;">Hồ sơ thẩm định đại diện sàn</div>
-    </div>
-
     <div class="stat-card" style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 12px; padding: 1.15rem; border-left: 4px solid #0d9488;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
             <div class="stat-title" style="font-size: 0.84rem; font-weight: 700; color: var(--slate-500);">Thông báo hệ thống và AI</div>
@@ -90,16 +81,13 @@
     <!-- Filter tabs -->
     <div style="display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--slate-200); padding-bottom: 0.85rem; margin-bottom: 1.25rem; overflow-x: auto;">
         <button type="button" class="btn btn-sm noti-filter-btn active" data-filter="all" style="font-weight: 700; border-radius: 8px;">
-            Tất cả hoạt động (<?= (count($pendingJobs) + count($pendingEmployers) + count($pendingAuthorizations) + count($systemMessages)) ?>)
+            Tất cả hoạt động (<?= (count($pendingJobs) + count($pendingEmployers) + count($systemMessages)) ?>)
         </button>
         <button type="button" class="btn btn-outline btn-sm noti-filter-btn" data-filter="jobs" style="font-weight: 600; border-radius: 8px;">
             tin tuyển dụng (<?= count($pendingJobs) ?>)
         </button>
         <button type="button" class="btn btn-outline btn-sm noti-filter-btn" data-filter="employers" style="font-weight: 600; border-radius: 8px;">
             doanh nghiệp GPKD (<?= count($pendingEmployers) ?>)
-        </button>
-        <button type="button" class="btn btn-outline btn-sm noti-filter-btn" data-filter="auth" style="font-weight: 600; border-radius: 8px;">
-            Ủy Quyền (<?= count($pendingAuthorizations) ?>)
         </button>
         <button type="button" class="btn btn-outline btn-sm noti-filter-btn" data-filter="messages" style="font-weight: 600; border-radius: 8px;">
             Thông báo hệ thống (<?= count($systemMessages) ?>)
@@ -169,35 +157,7 @@
             </div>
         <?php endforeach; ?>
 
-        <!-- 3. CÁC HỒ sơ ỦY QUYỀN TRUNG GIAN -->
-        <?php foreach ($pendingAuthorizations as $auth): ?>
-            <div class="noti-card-row noti-type-auth" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; transition: all 0.18s ease;">
-                <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
-                    <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(245, 158, 11, 0.2); color: #d97706; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                        <?= icon('nav_authorization', '', 20) ?>
-                    </div>
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-                            <span class="badge" style="background: #fef3c7; color: #b45309; font-weight: 700; font-size: 0.72rem; padding: 2px 7px;">ỦY QUYỀN TRUNG GIAN</span>
-                            <span style="font-size: 0.8rem; color: var(--slate-400);"><?= date('H:i - d/m/Y', strtotime($auth['created_at'] ?? 'now')) ?></span>
-                        </div>
-                        <h4 style="margin: 0 0 0.3rem; font-size: 1rem; font-weight: 700; color: #78350f;">
-                            Ủy quyền từ <?= htmlspecialchars($auth['employer_name'] ?? 'Doanh nghiệp') ?> cho <?= htmlspecialchars($auth['intermediary_name'] ?? 'Đại lý') ?>
-                        </h4>
-                        <div style="font-size: 0.85rem; color: #4b5563;">
-                            Mã hồ sơ: <strong>#AUTH-<?= htmlspecialchars($auth['authorization_id'] ?? '') ?></strong> &bull; Đang chờ thẩm định tính pháp lý
-                        </div>
-                    </div>
-                </div>
-                <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
-                    <a href="<?= url('/admin/authorizations') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Thẩm định Ủy Quyền (TG)" style="white-space: nowrap; background:#d97706; border-color:#d97706;">
-                        Thẩm định hồ sơ
-                    </a>
-                </div>
-            </div>
-        <?php endforeach; ?>
-
-        <!-- 4. TIN NHẮN Thông báo hệ thống -->
+        <!-- 3. TIN NHẮN Thông báo hệ thống -->
         <?php foreach ($systemMessages as $msg): ?>
             <div class="noti-card-row noti-type-messages" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem; background: #f8fafc; border: 1px solid var(--slate-200); border-radius: 12px; transition: all 0.18s ease;">
                 <div style="display: flex; align-items: flex-start; gap: 0.85rem;">
@@ -225,7 +185,7 @@
             </div>
         <?php endforeach; ?>
 
-        <?php if (empty($pendingJobs) && empty($pendingEmployers) && empty($pendingAuthorizations) && empty($systemMessages)): ?>
+        <?php if (empty($pendingJobs) && empty($pendingEmployers) && empty($systemMessages)): ?>
             <div style="text-align: center; padding: 3.5rem 1rem; color: var(--slate-400);">
                 <div style="margin-bottom: 0.75rem; color: #10b981;"><?= icon('check_circle', '', 48) ?></div>
                 <h3 style="color: var(--dark); font-size: 1.2rem; font-weight: 700; margin-bottom: 0.3rem;">hệ thống Đang vận hành trơn tru!</h3>

@@ -128,10 +128,20 @@ if ($isEmbedded):
                     try {
                         var targetUrl = new URL(link.href, window.location.origin);
                         if (targetUrl.origin === window.location.origin) {
+                            // Nếu là tab con nội bộ / cùng đường dẫn trang hiện tại -> chuyển ngay trong iframe, không mở tab mới ở thanh trên
+                            if ((targetUrl.pathname === window.location.pathname || link.hasAttribute('data-in-tab')) && !link.hasAttribute('data-open-tab')) {
+                                if (!targetUrl.searchParams.has('embedded')) {
+                                    e.preventDefault();
+                                    targetUrl.searchParams.set('embedded', '1');
+                                    window.location.href = targetUrl.toString();
+                                }
+                                return;
+                            }
+
                             e.preventDefault();
                             link.removeAttribute('target');
                             var title = link.getAttribute('data-title') || link.innerText.trim() || 'chi tiết';
-                            title = title.replace(/[→←&rarr;&larr;]/g, '').trim();
+                            title = title.replace(/(?:[→←]|&rarr;|&larr;)/g, '').trim();
                             if (title.length > 25) title = title.substring(0, 22) + '...';
 
                             if (window.parent.MasterWorkspace && typeof window.parent.MasterWorkspace.openTab === 'function') {
@@ -346,12 +356,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         </span>
                         <span class="nav-link-text">Hợp đồng điện tử sàn</span>
                     </a></li>
-                    <li><a href="<?= url('/admin/authorizations') ?>" class="sidebar-link workspace-nav-link" data-title="Thẩm định ủy quyền (TG)">
-                        <span class="nav-avatar-box nav-avatar-authorizations">
-                            <?= icon('nav_authorization', '', 18) ?>
-                        </span>
-                        <span class="nav-link-text">Thẩm định ủy quyền (TG)</span>
-                    </a></li>
                     <li><a href="<?= url('/admin/employers') ?>" class="sidebar-link workspace-nav-link" data-title="Xác minh doanh nghiệp">
                         <span class="nav-avatar-box nav-avatar-employers">
                             <?= icon('nav_employer', '', 18) ?>
@@ -404,7 +408,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     </a></li>
                 </ul>
 
-                <div class="sidebar-heading" title="CSKH và thông báo"><span>CSKH và thông báo</span></div>
+                <div class="sidebar-heading" title="Thông báo hệ thống"><span>Thông báo hệ thống</span></div>
                 <ul class="sidebar-menu">
                     <li><a href="<?= url('/admin/messages') ?>" class="sidebar-link workspace-nav-link" data-title="Gửi thông báo hệ thống">
                         <span class="nav-avatar-box nav-avatar-messages">
@@ -412,27 +416,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         </span>
                         <span class="nav-link-text">Gửi thông báo hệ thống</span>
                     </a></li>
-                    <li><a href="<?= url('/admin/support') ?>" class="sidebar-link workspace-nav-link" data-title="CSKH và khiếu nại">
-                        <span class="nav-avatar-box nav-avatar-support">
-                            <?= icon('nav_support_headset', '', 18) ?>
-                        </span>
-                        <span class="nav-link-text">CSKH và khiếu nại</span>
-                    </a></li>
                 </ul>
 
                 <div class="sidebar-heading" title="Trí tuệ nhân tạo (AI)"><span>Trí tuệ nhân tạo (AI)</span></div>
                 <ul class="sidebar-menu">
-                    <li><a href="<?= url('/admin/ai-analytics') ?>" class="sidebar-link workspace-nav-link" data-title="Báo cáo và huấn luyện AI">
+                    <li><a href="<?= url('/admin/ai-analytics') ?>" class="sidebar-link workspace-nav-link" data-title="Báo cáo dữ liệu huấn luyện">
                         <span class="nav-avatar-box nav-avatar-ai-analytics">
                             <?= icon('nav_ai_brain', '', 18) ?>
                         </span>
-                        <span class="nav-link-text">Báo cáo và huấn luyện AI</span>
+                        <span class="nav-link-text">Báo cáo dữ liệu huấn luyện</span>
                     </a></li>
-                    <li><a href="<?= url('/admin/ai-studio') ?>" class="sidebar-link workspace-nav-link" data-title="AI Studio & API Usage">
+                    <li><a href="<?= url('/admin/ai-studio') ?>" class="sidebar-link workspace-nav-link" data-title="Quản lý API">
                         <span class="nav-avatar-box nav-avatar-ai-settings">
                             <?= icon('nav_gemini_star', '', 18) ?>
                         </span>
-                        <span class="nav-link-text">AI Studio &amp; API Usage</span>
+                        <span class="nav-link-text">Quản lý API</span>
                     </a></li>
                 </ul>
 
@@ -480,7 +478,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         <!-- CÁC TAB CON (CHILD TABS) SẼ ĐƯỢC TẠO ĐỘNG TẠI ĐÂY -->
                     </div>
                     <div class="chrome-tab-actions">
-                        <button type="button" class="chrome-action-btn danger" id="masterCloseAllBtn" onclick="MasterWorkspace.closeAllChildTabs()" style="display:none;" title="Đóng tất cả các tab con đang mở">
+                        <button type="button" class="chrome-action-btn danger" id="masterCloseAllBtn" onclick="MasterWorkspace.closeAllChildTabs()" style="display:none;" title="Đóng hết các tab con khác (giữ lại tab đang mở)">
                             <svg class="icon-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                             <span>Đóng hết tab con</span>
                         </button>
@@ -586,12 +584,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                             sessionStorage.removeItem('admin_workspace_persistent_tabs');
                             sessionStorage.removeItem('master_restore_tabs');
                         } else if (parsed && Array.isArray(parsed.tabs)) {
-                            parsed.tabs.forEach(t => {
-                                this.openTab(t.url, t.title, t.icon);
-                            });
-                            if (parsed.activeTab && (parsed.activeTab === 'root' || this.openedTabs.has(parsed.activeTab))) {
-                                this.switchTab(parsed.activeTab);
+                            // Khi reload trang bằng nút trình duyệt: chỉ giữ lại duy nhất tab đang mở, xóa hết các tab còn lại
+                            let targetActive = parsed.activeTab || 'root';
+                            if (targetActive !== 'root') {
+                                const activeEntry = parsed.tabs.find(t =>
+                                    t && (t.key === targetActive || (t.url && this.getTabKeyFromUrl(t.url) === targetActive))
+                                );
+                                if (activeEntry && activeEntry.url) {
+                                    let tabUrl = activeEntry.url;
+                                    let tabTitle = activeEntry.title || '';
+                                    const key = this.getTabKeyFromUrl(tabUrl);
+                                    if (key === 'admin_ai-studio') {
+                                        tabUrl = <?= json_encode(url('/admin/ai-studio')) ?>;
+                                        tabTitle = 'Quản lý API';
+                                    }
+                                    this.openTab(tabUrl, tabTitle, activeEntry.icon);
+                                }
                             }
+                            this.saveTabsState();
                         }
                     }
                 } catch(e) {}
@@ -696,7 +706,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                                         || link.innerText?.trim()
                                         || 'Chức năng';
 
-                            rawTitle = rawTitle.replace(/[→←&rarr;&larr;]/g, '').trim();
+                            rawTitle = rawTitle.replace(/(?:[→←]|&rarr;|&larr;)/g, '').trim();
 
                             let iconSvg = link.querySelector('.icon-svg')?.outerHTML || '';
                             MasterWorkspace.openTab(link.href, rawTitle, iconSvg, link);
@@ -780,24 +790,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     'tin nhắn và phỏng vấn': 'Tin nhắn',
                     'duyệt tin tuyển dụng': 'Duyệt tin',
                     'xác minh doanh nghiệp': 'Xác minh DN',
-                    'thẩm định doanh nghiệp ủy quyền': 'Ủy quyền TG',
-                    'thẩm định ủy quyền (tg)': 'Ủy quyền TG',
-                    'thẩm định ủy quyền': 'Ủy quyền TG',
                     'hợp đồng điện tử sàn': 'Hợp đồng',
                     'hợp đồng điện tử': 'Hợp đồng',
                     'tiêu chí đánh giá 2 chiều': 'Tiêu chí ĐG',
                     'kiểm duyệt đánh giá': 'Duyệt ĐG',
-                    'đánh giá và khiếu nại': 'Đánh giá',
                     'tài khoản hệ thống': 'Tài khoản',
                     'quản trị tài khoản': 'Tài khoản',
                     'tổng tài khoản': 'Tài khoản',
                     'nhân viên nội bộ': 'Nhân viên',
                     'quản lý nhân viên': 'Nhân viên',
                     'gửi thông báo hệ thống': 'Gửi TB',
-                    'cskh và khiếu nại': 'CSKH',
-                    'trung tâm cskh': 'CSKH',
-                    'báo cáo và huấn luyện ai': 'Huấn luyện AI',
-                    'ai studio & api usage': 'AI Studio',
+                    'báo cáo dữ liệu huấn luyện': 'Dữ liệu HL AI',
+                    'báo cáo dữ liệu huấn luyện ai': 'Dữ liệu HL AI',
+                    'báo cáo và huấn luyện ai': 'Dữ liệu HL AI',
+                    'ai studio & api usage': 'Quản lý API',
+                    'quản lý api': 'Quản lý API',
                     'đổi mật khẩu admin': 'Đổi mật khẩu',
                     'đổi mật khẩu': 'Đổi mật khẩu',
                     'hồ sơ ứng tuyển': 'Ứng tuyển',
@@ -809,15 +816,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                 if (lower.includes('duyệt tin')) return 'Duyệt tin';
                 if (lower.includes('xác minh')) return 'Xác minh DN';
                 if (lower.includes('hợp đồng')) return 'Hợp đồng';
-                if (lower.includes('ủy quyền')) return 'Ủy quyền TG';
                 if (lower.includes('thông báo')) return 'Thông báo';
                 if (lower.includes('tin nhắn')) return 'Tin nhắn';
                 if (lower.includes('đánh giá')) return 'Đánh giá';
                 if (lower.includes('tài khoản')) return 'Tài khoản';
                 if (lower.includes('nhân viên')) return 'Nhân viên';
-                if (lower.includes('cskh') || lower.includes('khiếu nại')) return 'CSKH';
-                if (lower.includes('gemini') || lower.includes('ai studio')) return 'AI Studio';
-                if (lower.includes('huấn luyện')) return 'Huấn luyện AI';
+                if (lower.includes('quản lý api') || lower.includes('gemini') || lower.includes('ai studio')) return 'Quản lý API';
+                if (lower.includes('dữ liệu huấn luyện') || lower.includes('huấn luyện')) return 'Dữ liệu HL AI';
                 if (lower.includes('ứng tuyển')) return 'Ứng tuyển';
                 if (lower.includes('hồ sơ')) return 'Hồ sơ';
 
@@ -837,6 +842,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         if (p === prev) break;
                     }
                     p = p.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/^_+|_+$/g, '').toLowerCase();
+                    // Các trang quản trị dùng tab con / bộ lọc nội bộ luôn giữ 1 tab duy nhất trên thanh trên
+                    const singleTabPages = ['admin_ai-studio', 'admin_settings', 'admin_accounts', 'admin_profile-history'];
+                    if (singleTabPages.includes(p)) {
+                        return p;
+                    }
                     if (u.search && u.search.length > 1) {
                         let q = u.search.replace(/[\?&]embedded=1/g, '').replace(/[^a-zA-Z0-9_-]/g, '_').replace(/^_+|_+$/g, '');
                         if (q) p += '_' + q;
@@ -1031,7 +1041,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                 } catch(e) {}
 
                 if (typeof this.closeAllChildTabs === 'function') {
-                    this.closeAllChildTabs();
+                    this.closeAllChildTabs(false);
                 }
             },
 
@@ -1071,19 +1081,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         tabData.tabEl.classList.add('active');
                         tabData.panelEl.classList.add('active');
 
-                        // Đồng bộ highlight menu tương ứng trên sidebar
+                        // Đồng bộ highlight đúng 1 mục menu khớp nhất trên sidebar (ưu tiên khớp chính xác / đường dẫn dài nhất)
+                        const normalizeNavPath = (rawUrl) => {
+                            try {
+                                return new URL(rawUrl, window.location.origin).pathname.replace(/\/+$/, '').toLowerCase();
+                            } catch (e) {
+                                return String(rawUrl || '').split('?')[0].split('#')[0].replace(/\/+$/, '').toLowerCase();
+                            }
+                        };
+                        const activePath = normalizeNavPath(tabData.url);
+                        let bestMatchLink = null;
+                        let bestMatchLen = -1;
+
                         document.querySelectorAll('.sidebar .sidebar-link').forEach(l => {
+                            l.classList.remove('active');
                             const h = l.getAttribute('href');
-                            if (h && tabData.url.includes(h.replace(/[\?&]embedded=1/g, ''))) {
-                                l.classList.add('active');
-                            } else {
-                                l.classList.remove('active');
+                            if (!h) return;
+                            const linkPath = normalizeNavPath(h);
+                            if (!linkPath) return;
+                            if ((activePath === linkPath || activePath.startsWith(linkPath + '/')) && linkPath.length > bestMatchLen) {
+                                bestMatchLink = l;
+                                bestMatchLen = linkPath.length;
                             }
                         });
+                        if (bestMatchLink) {
+                            bestMatchLink.classList.add('active');
+                        }
                         currentUrl = tabData.url;
                     }
                 }
 
+                this.updateCloseAllBtn();
                 // Ẩn nút Joby lơ lửng nếu tab hiện tại là trang Tin nhắn (nơi đã có sẵn khung chat Joby AI trực tiếp)
                 // và tự động hiện lại khi chuyển sang các tab khác hoặc về Dashboard
                 this.updateJobyLauncher(currentUrl);
@@ -1194,22 +1222,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                 }
             },
 
-            closeAllChildTabs() {
-                this.openedTabs.forEach((tabData) => {
+            closeAllChildTabs(keepActive = true) {
+                const activeKey = (keepActive && this.currentActiveTab && this.currentActiveTab !== 'root' && this.openedTabs.has(this.currentActiveTab))
+                    ? this.currentActiveTab
+                    : null;
+
+                Array.from(this.openedTabs.entries()).forEach(([key, tabData]) => {
+                    if (activeKey && key === activeKey) return;
                     tabData.tabEl.remove();
                     tabData.panelEl.remove();
+                    this.openedTabs.delete(key);
                 });
-                this.openedTabs.clear();
+
                 this.updateCloseAllBtn();
                 this.saveTabsState();
-                this.switchTab('root');
+                this.switchTab(activeKey || 'root');
             },
 
             updateCloseAllBtn() {
                 const btn = document.getElementById('masterCloseAllBtn');
-                if (btn) {
-                    btn.style.display = (this.openedTabs.size >= 2) ? 'inline-flex' : 'none';
-                }
+                if (!btn) return;
+                const hasOtherChildTabs = (this.currentActiveTab === 'root')
+                    ? (this.openedTabs.size >= 1)
+                    : (this.openedTabs.size >= 2);
+                btn.style.display = hasOtherChildTabs ? 'inline-flex' : 'none';
             },
 
             startLoading() {

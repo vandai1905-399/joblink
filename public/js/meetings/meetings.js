@@ -67,6 +67,7 @@ function openMeetingDetail(button) {
         person: button.dataset.person || '',
         date: button.dataset.date || '',
         time: button.dataset.time || '',
+        range: button.dataset.range || '',
         format: button.dataset.format || '',
         location: button.dataset.location || '',
         status: {
@@ -75,6 +76,7 @@ function openMeetingDetail(button) {
             cancelled: 'Đã hủy',
             rescheduled: 'Đang chờ đổi lịch'
         }[button.dataset.status] || button.dataset.status || '',
+        prep: button.dataset.prep || '',
         note: button.dataset.note || ''
     };
 

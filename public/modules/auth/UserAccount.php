@@ -367,9 +367,8 @@ class UserAccount {
                 $db->exec("DELETE FROM user_employers WHERE account_id = $id");
             }
 
-            // 3. Xoá hồ sơ Nhân viên / Trung gian
+            // 3. Xoá hồ sơ Nhân viên
             $db->exec("DELETE FROM user_staffs WHERE account_id = $id");
-            $db->exec("DELETE FROM user_intermediaries WHERE account_id = $id");
 
             // 4. Xoá các dữ liệu liên kết tài khoản (lịch hẹn, tin nhắn, đánh giá)
             $db->exec("DELETE FROM candidate_meetings WHERE created_by_account_id = $id");

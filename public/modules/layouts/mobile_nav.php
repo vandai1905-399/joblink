@@ -39,11 +39,6 @@ if ($isAuth) {
             $_SESSION['user']['profile'] = $mProfile;
         }
         $mAvatar = getAvatarUrl($mProfile['avatar_url'] ?? ($mUser['avatar_url'] ?? ''), 'EMPLOYER_ADMIN');
-    } elseif ($mRole === 'INTERMEDIARY') {
-        $mDashUrl = url('/intermediary/dashboard');
-        $mRoleBadge = 'Trung gian';
-        $mRoleFullName = 'Người trung gian';
-        $mAvatar = getAvatarUrl($mUser['avatar_url'] ?? '', 'INTERMEDIARY');
     } elseif (in_array($mRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
         $mDashUrl = url('/admin/dashboard');
         $mRoleBadge = 'Admin';
@@ -193,31 +188,6 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
             <span class="jbn-label">Công ty</span>
         </a>
 
-    <?php elseif ($mRole === 'INTERMEDIARY'): ?>
-        <a href="<?= url('/intermediary/dashboard') ?>" class="jbn-item workspace-nav-link active" data-tab="dashboard" data-title="Bảng điều khiển">
-            <div class="jbn-icon"><?= icon('dashboard', '', 20) ?></div>
-            <span class="jbn-label">Tổng quan</span>
-        </a>
-        <a href="<?= url('/jobs') ?>" class="jbn-item workspace-nav-link" data-tab="jobs" data-title="Tra cứu việc làm sàn">
-            <div class="jbn-icon"><?= icon('search', '', 20) ?></div>
-            <span class="jbn-label">Tìm việc</span>
-        </a>
-        <a href="<?= url('/seeker/messages') ?>" class="jbn-item workspace-nav-link" data-tab="messages" data-title="Tin nhắn trao đổi">
-            <div class="jbn-icon">
-                <?= icon('chat', '', 20) ?>
-                <?php if ($mUnreadMsgs > 0): ?><span class="jbn-dot-badge"></span><?php endif; ?>
-            </div>
-            <span class="jbn-label">Tin nhắn</span>
-        </a>
-        <a href="<?= url('/intermediary/settings?tab=contracts') ?>" class="jbn-item workspace-nav-link" data-tab="contracts" data-title="Hợp đồng ủy quyền">
-            <div class="jbn-icon"><?= icon('handshake', '', 20) ?></div>
-            <span class="jbn-label">Hợp đồng</span>
-        </a>
-        <a href="<?= url('/auth/change-password') ?>" class="jbn-item workspace-nav-link" data-tab="profile" data-title="Đổi mật khẩu">
-            <div class="jbn-icon"><?= icon('lock', '', 20) ?></div>
-            <span class="jbn-label">Bảo mật</span>
-        </a>
-
     <?php elseif (in_array($mRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])): ?>
         <a href="<?= url('/admin/dashboard') ?>" class="jbn-item workspace-nav-link active" data-tab="dashboard" data-title="Bảng điều khiển quản trị">
             <div class="jbn-icon"><?= icon('dashboard', '', 20) ?></div>
@@ -235,9 +205,9 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
             <div class="jbn-icon"><?= icon('list', '', 20) ?></div>
             <span class="jbn-label">Duyệt tin</span>
         </a>
-        <a href="<?= url('/admin/ai-studio') ?>" class="jbn-item workspace-nav-link" data-tab="ai" data-title="AI Studio & API">
+        <a href="<?= url('/admin/ai-studio') ?>" class="jbn-item workspace-nav-link" data-tab="ai" data-title="Quản lý API">
             <div class="jbn-icon"><?= icon('ai', '', 20) ?></div>
-            <span class="jbn-label">AI Studio</span>
+            <span class="jbn-label">Quản lý API</span>
         </a>
     <?php endif; ?>
 </nav>
@@ -406,29 +376,8 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                 <a href="<?= url('/employer/settings?tab=cert') ?>" class="jmd-link workspace-nav-link" data-title="Chữ ký số và hợp đồng">
                     <?= icon('certificate', '', 18) ?> <span>Chữ ký số và hợp đồng</span>
                 </a>
-                <a href="<?= url('/employer/settings?tab=auth') ?>" class="jmd-link workspace-nav-link" data-title="Ủy quyền tuyển dụng">
-                    <?= icon('handshake', '', 18) ?> <span>Giấy ủy quyền tuyển dụng</span>
-                </a>
                 <a href="<?= url('/employer/settings?tab=mail') ?>" class="jmd-link workspace-nav-link" data-title="Cài đặt Gmail">
                     <?= icon('mail', '', 18) ?> <span>Thông báo Gmail</span>
-                </a>
-                <a href="<?= url('/auth/change-password') ?>" class="jmd-link workspace-nav-link" data-title="Đổi mật khẩu">
-                    <?= icon('lock', '', 18) ?> <span>Đổi mật khẩu</span>
-                </a>
-
-            <?php elseif ($mRole === 'INTERMEDIARY'): ?>
-                <div class="jmd-group-title">Tổng quan</div>
-                <a href="<?= url('/intermediary/dashboard') ?>" class="jmd-link workspace-nav-link active" data-title="Bảng điều khiển">
-                    <?= icon('dashboard', '', 18) ?> <span>Bảng điều khiển</span>
-                </a>
-                <a href="<?= url('/jobs') ?>" class="jmd-link workspace-nav-link" data-title="Tra cứu việc làm sàn">
-                    <?= icon('search', '', 18) ?> <span>Tra cứu việc làm sàn</span>
-                </a>
-                <a href="<?= url('/seeker/messages') ?>" class="jmd-link workspace-nav-link" data-title="Tin nhắn trao đổi">
-                    <?= icon('chat', '', 18) ?> <span>Tin nhắn trao đổi</span>
-                </a>
-                <a href="<?= url('/intermediary/settings?tab=contracts') ?>" class="jmd-link workspace-nav-link" data-title="Hợp đồng ủy quyền">
-                    <?= icon('handshake', '', 18) ?> <span>Hợp đồng và giấy ủy quyền</span>
                 </a>
                 <a href="<?= url('/auth/change-password') ?>" class="jmd-link workspace-nav-link" data-title="Đổi mật khẩu">
                     <?= icon('lock', '', 18) ?> <span>Đổi mật khẩu</span>
@@ -439,8 +388,8 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                 <a href="<?= url('/admin/dashboard') ?>" class="jmd-link workspace-nav-link active" data-title="Bảng điều khiển">
                     <?= icon('dashboard', '', 18) ?> <span>Bảng điều khiển</span>
                 </a>
-                <a href="<?= url('/admin/ai-analytics') ?>" class="jmd-link workspace-nav-link" data-title="Phân tích AI">
-                    <?= icon('reports', '', 18) ?> <span>Phân tích và thống kê AI</span>
+                <a href="<?= url('/admin/ai-analytics') ?>" class="jmd-link workspace-nav-link" data-title="Báo cáo dữ liệu huấn luyện">
+                    <?= icon('reports', '', 18) ?> <span>Báo cáo dữ liệu huấn luyện</span>
                 </a>
                 <a href="<?= url('/admin/profile-history') ?>" class="jmd-link workspace-nav-link" data-title="Lịch sử hồ sơ">
                     <?= icon('history', '', 18) ?> <span>Lịch sử thay đổi hồ sơ</span>
@@ -461,8 +410,8 @@ $mUnreadNotis = (int)($mHeaderData['unread_notifications_count'] ?? 0);
                 </a>
 
                 <div class="jmd-group-title">Giám sát và kỹ thuật</div>
-                <a href="<?= url('/admin/ai-studio') ?>" class="jmd-link workspace-nav-link" data-title="AI Studio & API Usage">
-                    <?= icon('ai', '', 18) ?> <span>AI Studio &amp; API Usage</span>
+                <a href="<?= url('/admin/ai-studio') ?>" class="jmd-link workspace-nav-link" data-title="Quản lý API">
+                    <?= icon('ai', '', 18) ?> <span>Quản lý API</span>
                 </a>
                 <a href="<?= url('/admin/settings') ?>" class="jmd-link workspace-nav-link" data-title="Cài đặt hệ thống">
                     <?= icon('settings', '', 18) ?> <span>Cài đặt máy chủ và root CA</span>

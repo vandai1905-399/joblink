@@ -56,6 +56,7 @@
 
         getTrackableElements() {
             return Array.from(this.form.querySelectorAll('input, select, textarea')).filter(el => {
+                if (el.hasAttribute('data-ignore-unsaved')) return false;
                 if (el.type === 'hidden') {
                     // Bỏ qua các hidden field bảo mật hệ thống
                     if (['embedded', 'csrf_token', '_token'].includes(el.name)) return false;
@@ -125,8 +126,9 @@
 
         bindEvents() {
             // Lắng nghe input, change, keyup, paste
-            const checkFn = () => {
+            const checkFn = (e) => {
                 if (this.isResetting) return;
+                if (e && e.target && e.target.hasAttribute && e.target.hasAttribute('data-ignore-unsaved')) return;
                 setTimeout(() => this.checkDirtyState(), 20);
             };
 
@@ -268,6 +270,7 @@
             });
 
             this.isDirty = false;
+            this.form.dispatchEvent(new CustomEvent('unsaved:reset'));
             this.hideBar();
 
             setTimeout(() => {
@@ -314,7 +317,7 @@
     // Tự động khởi tạo cho các trang hồ sơ và thiết lập
     function initUnsavedNotices() {
         const candidateForms = document.querySelectorAll(
-            '#employerProfileForm, #seekerProfileForm, form[data-unsaved-bar="true"], form[action*="profile/update"], form[action*="company-profile/update"], form[action*="intermediary/settings"]'
+            '#employerProfileForm, #seekerProfileForm, form[data-unsaved-bar="true"], form[action*="profile/update"], form[action*="company-profile/update"]'
         );
 
         candidateForms.forEach(form => {

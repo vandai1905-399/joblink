@@ -141,18 +141,61 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
             </div>
         </div>
 
+        <?php
+        $formatCritShort = static function ($key, $crit) {
+            $decode = static fn($v) => html_entity_decode((string)($v ?? ''), ENT_QUOTES, 'UTF-8');
+            $label = $decode($crit['label'] ?? $key);
+            $actual = trim($decode($crit['actual'] ?? ''));
+            $required = trim($decode($crit['required'] ?? ''));
+            $fullActual = $actual;
+            $fullRequired = $required;
+
+            if ($key === 'employment') {
+                $label = 'Hình thức & Lương';
+            } elseif ($key === 'gender') {
+                $required = str_ireplace(['Nam và Nữ (Tất cả)', 'Nam và Nữ'], 'Nam & Nữ', $required);
+            } elseif ($key === 'experience') {
+                $actual = preg_replace('/\s*năm kinh nghiệm/ui', ' năm', $actual);
+                $required = preg_replace('/\s*năm kinh nghiệm/ui', ' năm', $required);
+            } elseif ($key === 'traits') {
+                $actual = preg_replace('/^Đáp ứng\s+(\d+\/\d+)\s+tiêu chí$/ui', 'Đạt $1', $actual);
+            } elseif ($key === 'location') {
+                $shortenAddr = static function ($addr) {
+                    $parts = array_values(array_filter(array_map('trim', explode(',', $addr)), fn($p) => $p !== ''));
+                    if (count($parts) >= 4) {
+                        return implode(', ', array_slice($parts, 1, 2));
+                    }
+                    if (count($parts) === 3) {
+                        return implode(', ', array_slice($parts, -2));
+                    }
+                    return $addr;
+                };
+                $actual = $shortenAddr($actual);
+                $required = $shortenAddr($required);
+            }
+
+            return [
+                'label' => $label,
+                'actual' => $actual,
+                'required' => $required,
+                'full_actual' => $fullActual,
+                'full_required' => $fullRequired,
+            ];
+        };
+        ?>
+
         <!-- THỂ HIỆN 3 PHẦN RÕ RÀNG: ĐẠT ĐƯỢC - KHÔNG ĐẠT ĐƯỢC -> KẾT QUẢ -->
         <div style="margin-bottom: 1.5rem;">
             <h3 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin: 0 0 0.85rem 0; display: flex; align-items: center; gap: 0.45rem;">
                 <span><?= icon('target', '', 16) ?></span>
-                <span>đánh giá Tiêu chuẩn tuyển dụng: Đạt được, Không đạt được ➔ Kết quả</span>
+                <span>Đánh giá tiêu chuẩn tuyển dụng: Đạt được, Không đạt được ➔ Kết quả</span>
             </h3>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
 
                 <!-- 1. ĐẠT ĐƯỢC -->
-                <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 1.15rem; display: flex; flex-direction: column;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; border-bottom: 1px solid #bbf7d0; padding-bottom: 0.5rem;">
+                <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 1.05rem; display: flex; flex-direction: column;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem; border-bottom: 1px solid #bbf7d0; padding-bottom: 0.5rem;">
                         <span style="font-size: 0.92rem; font-weight: 800; color: #166534; display: flex; align-items: center; gap: 6px;">
                             <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: #22c55e; color: #ffffff; border-radius: 50%; font-size: 0.75rem; font-weight: 900;">✓</span>
                             <span>1. Tiêu chí đạt được</span>
@@ -162,13 +205,13 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                         </span>
                     </div>
 
-                    <div style="font-size: 0.82rem; color: #14532d; display: flex; flex-direction: column; gap: 0.5rem; flex: 1;">
+                    <div style="font-size: 0.8rem; color: #14532d; display: flex; flex-direction: column; gap: 0.42rem; flex: 1;">
                         <?php if (!empty($matchedSkills)): ?>
-                            <div>
-                                <strong style="display: block; margin-bottom: 0.25rem;">• Kỹ năng trùng khớp:</strong>
+                            <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.45rem 0.65rem;">
+                                <strong style="display: block; margin-bottom: 0.28rem; color: #0f172a; font-size: 0.78rem;">Kỹ năng trùng khớp (<?= count($matchedSkills) ?>)</strong>
                                 <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
                                     <?php foreach ($matchedSkills as $sk): ?>
-                                        <span style="background: #ffffff; border: 1px solid #86efac; color: #166534; font-size: 0.74rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px;">
+                                        <span style="background: #f0fdf4; border: 1px solid #86efac; color: #166534; font-size: 0.72rem; font-weight: 700; padding: 0.12rem 0.45rem; border-radius: 5px;">
                                             ✓ <?= htmlspecialchars($sk) ?>
                                         </span>
                                     <?php endforeach; ?>
@@ -177,22 +220,27 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                         <?php endif; ?>
 
                         <?php foreach ($empCriteria as $cKey => $crit):
-                            if (($crit['status'] ?? '') === 'pass'): ?>
-                                <div style="display: flex; align-items: flex-start; gap: 0.35rem;">
-                                    <span style="color: #16a34a; font-weight: 800;">✓</span>
-                                    <div>
-                                        <strong><?= htmlspecialchars($crit['label'] ?? $cKey) ?>:</strong>
-                                        <span><?= htmlspecialchars($crit['actual'] ?? '') ?></span>
-                                        <span style="color: #15803d; font-size: 0.74rem;">(Đúng yêu cầu: <?= htmlspecialchars($crit['required'] ?? '') ?>)</span>
+                            if (($crit['status'] ?? '') === 'pass'):
+                                $fc = $formatCritShort($cKey, $crit);
+                        ?>
+                                <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.45rem 0.65rem;" title="Ứng viên: <?= htmlspecialchars($fc['full_actual']) ?> | Yêu cầu: <?= htmlspecialchars($fc['full_required']) ?>">
+                                    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+                                        <span style="font-weight: 700; color: #0f172a; font-size: 0.78rem; white-space: nowrap;"><?= htmlspecialchars($fc['label']) ?></span>
+                                        <strong style="color: #15803d; font-size: 0.79rem; text-align: right; line-height: 1.3;"><?= htmlspecialchars($fc['actual']) ?></strong>
                                     </div>
+                                    <?php if ($fc['required'] !== ''): ?>
+                                        <div style="font-size: 0.71rem; color: #64748b; margin-top: 0.15rem; line-height: 1.35;">
+                                            Yêu cầu: <?= htmlspecialchars($fc['required']) ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                         <?php endif; endforeach; ?>
                     </div>
                 </div>
 
                 <!-- 2. KHÔNG ĐẠT ĐƯỢC / CẦN CẢI THIỆN -->
-                <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: 1.15rem; display: flex; flex-direction: column;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; border-bottom: 1px solid #fef08a; padding-bottom: 0.5rem;">
+                <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: 1.05rem; display: flex; flex-direction: column;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem; border-bottom: 1px solid #fef08a; padding-bottom: 0.5rem;">
                         <span style="font-size: 0.92rem; font-weight: 800; color: #92400e; display: flex; align-items: center; gap: 6px;">
                             <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: #f59e0b; color: #ffffff; border-radius: 50%; font-size: 0.75rem; font-weight: 900;">✕</span>
                             <span>2. Tiêu chí cần lưu ý</span>
@@ -202,13 +250,13 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                         </span>
                     </div>
 
-                    <div style="font-size: 0.82rem; color: #78350f; display: flex; flex-direction: column; gap: 0.5rem; flex: 1;">
+                    <div style="font-size: 0.8rem; color: #78350f; display: flex; flex-direction: column; gap: 0.42rem; flex: 1;">
                         <?php if (!empty($missingSkills)): ?>
-                            <div>
-                                <strong style="display: block; margin-bottom: 0.25rem;">• Kỹ năng còn thiếu:</strong>
+                            <div style="background: #ffffff; border: 1px solid #fde68a; border-radius: 8px; padding: 0.45rem 0.65rem;">
+                                <strong style="display: block; margin-bottom: 0.28rem; color: #0f172a; font-size: 0.78rem;">Kỹ năng còn thiếu (<?= count($missingSkills) ?>)</strong>
                                 <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
                                     <?php foreach ($missingSkills as $sk): ?>
-                                        <span style="background: #ffffff; border: 1px solid #fde68a; color: #b45309; font-size: 0.74rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px;">
+                                        <span style="background: #fffbeb; border: 1px solid #fde68a; color: #b45309; font-size: 0.72rem; font-weight: 700; padding: 0.12rem 0.45rem; border-radius: 5px;">
                                             ✕ <?= htmlspecialchars($sk) ?>
                                         </span>
                                     <?php endforeach; ?>
@@ -221,14 +269,18 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                         foreach ($empCriteria as $cKey => $crit):
                             if (in_array($crit['status'] ?? '', ['fail', 'warning'])):
                                 $unmetCount++;
+                                $fc = $formatCritShort($cKey, $crit);
                         ?>
-                                <div style="display: flex; align-items: flex-start; gap: 0.35rem;">
-                                    <span style="color: #d97706; font-weight: 800;">!</span>
-                                    <div>
-                                        <strong><?= htmlspecialchars($crit['label'] ?? $cKey) ?>:</strong>
-                                        <span>Thực tế [<?= htmlspecialchars($crit['actual'] ?? '') ?>]</span>
-                                        <span style="color: #92400e; font-size: 0.74rem;">· Yêu cầu [<?= htmlspecialchars($crit['required'] ?? '') ?>]</span>
+                                <div style="background: #ffffff; border: 1px solid #fde68a; border-radius: 8px; padding: 0.45rem 0.65rem;" title="Ứng viên: <?= htmlspecialchars($fc['full_actual']) ?> | Yêu cầu: <?= htmlspecialchars($fc['full_required']) ?>">
+                                    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+                                        <span style="font-weight: 700; color: #0f172a; font-size: 0.78rem; white-space: nowrap;"><?= htmlspecialchars($fc['label']) ?></span>
+                                        <strong style="color: #b45309; font-size: 0.79rem; text-align: right; line-height: 1.3;"><?= htmlspecialchars($fc['actual']) ?></strong>
                                     </div>
+                                    <?php if ($fc['required'] !== ''): ?>
+                                        <div style="font-size: 0.71rem; color: #64748b; margin-top: 0.15rem; line-height: 1.35;">
+                                            Yêu cầu: <?= htmlspecialchars($fc['required']) ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                         <?php endif; endforeach; ?>
 
@@ -399,7 +451,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                         <tr>
                             <td><strong>6. Hình thức làm việc</strong></td>
                             <td><?= ($selectedJob['employment_type'] ?? '') === 'part_time' ? 'Bán thời gian (Part-time)' : (($selectedJob['employment_type'] ?? '') === 'temporary' ? 'Thời vụ / Ca' : 'Toàn thời gian (Full-time)') ?></td>
-                            <td><?= ($candidate['preferred_employment_type'] ?? '') === 'part_time' ? 'Bán thời gian (Part-time)' : (($candidate['preferred_employment_type'] ?? '') === 'temporary' ? 'Thời vụ / Ca' : 'Toàn thời gian (Full-time)') ?></td>
+                            <td><?= htmlspecialchars(formatPreferredEmploymentTypes($candidate['preferred_employment_type'] ?? 'full_time')) ?></td>
                             <td style="text-align: center;">
                                 <span class="badge badge-success" style="font-size: 0.72rem;">✓ Khớp hình thức</span>
                             </td>
@@ -710,7 +762,7 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                         <div>
                             <span style="color: #64748b;"><?= icon('clock', '', 14) ?> Hình thức ưu tiên:</span>
                             <strong style="color: #334155; margin-left: 0.25rem;">
-                                <?= $candidate['preferred_employment_type'] === 'part_time' ? 'Bán thời gian (Part-time)' : ($candidate['preferred_employment_type'] === 'temporary' ? 'Thời vụ / Xoay ca' : 'Toàn thời gian (Full-time)') ?>
+                                <?= htmlspecialchars(formatPreferredEmploymentTypes($candidate['preferred_employment_type'] ?? 'full_time')) ?>
                             </strong>
                         </div>
                     <?php endif; ?>
@@ -784,9 +836,9 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                                 </span>
                             </div>
                             <?php if (!empty($proof['link'])): ?>
-                                <a href="<?= htmlspecialchars($proof['link']) ?>" target="_blank" class="btn btn-sm" style="font-size: 0.78rem; padding: 0.3rem 0.6rem; color: #ffffff; background: #0284c7; border-color: #0284c7; white-space: nowrap;">
+                                <button type="button" class="btn btn-sm js-proof-developing" onclick="notifyProofInDevelopment()" style="font-size: 0.78rem; padding: 0.3rem 0.6rem; color: #ffffff; background: #0284c7; border-color: #0284c7; white-space: nowrap; cursor: pointer;">
                                     Xem minh chứng
-                                </a>
+                                </button>
                             <?php else: ?>
                                 <span class="badge badge-success" style="font-size: 0.72rem;">Đã xác thực</span>
                             <?php endif; ?>
@@ -976,9 +1028,20 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
                                 <?php endif; ?>
 
                                 <?php if ($isAccepted): ?>
-                                    <span class="badge badge-success" style="font-size: 0.85rem; padding: 0.35rem 0.75rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.25rem;">
-                                        <?= icon('award', '', 14) ?> phỏng vấn thành công - 100% Đã nhận việc
-                                    </span>
+                                    <?php $candDec = $app['seeker_decision'] ?? 'pending_confirm'; ?>
+                                    <?php if ($candDec === 'declined'): ?>
+                                        <span class="badge badge-danger" style="font-size: 0.85rem; padding: 0.35rem 0.75rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                            <?= icon('x', '', 14) ?> Đã duyệt PV · Ứng viên từ chối nhận việc
+                                        </span>
+                                    <?php elseif ($candDec === 'pending_confirm'): ?>
+                                        <span class="badge badge-primary" style="font-size: 0.85rem; padding: 0.35rem 0.75rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                            <?= icon('clock', '', 14) ?> Đậu PV · Chờ ứng viên xác nhận đi làm
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="badge badge-success" style="font-size: 0.85rem; padding: 0.35rem 0.75rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                            <?= icon('award', '', 14) ?> Ứng viên đã chốt đi làm (100%)
+                                        </span>
+                                    <?php endif; ?>
                                 <?php elseif ($isRejected): ?>
                                     <span class="badge badge-danger">Đã từ chối (Hẹn dịp sau)</span>
                                 <?php elseif ($isPastMeeting): ?>
@@ -1186,6 +1249,19 @@ $isAdminUser = in_array($currentUserRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STA
 <?php endif; ?>
 
 <script>
+function notifyProofInDevelopment() {
+    const msg = 'Tính năng đang phát triển';
+    if (window.Toast && typeof window.Toast.info === 'function') {
+        window.Toast.info(msg);
+    } else if (window.Toast && typeof window.Toast.show === 'function') {
+        window.Toast.show(msg, 'info');
+    } else if (window.Dialog && typeof window.Dialog.alert === 'function') {
+        window.Dialog.alert({ title: 'Thông báo', content: msg, type: 'info' });
+    } else {
+        alert(msg);
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const acceptModal = document.getElementById('acceptOnboardingModal');
     const acceptForm = document.getElementById('acceptOnboardingForm');

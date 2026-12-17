@@ -11,6 +11,19 @@ foreach ($appliedJobs as $jobApp) {
     }
 }
 
+$pendingInvitationsCount = count(array_filter($invitations, function($inv) {
+    return ($inv['request_status'] ?? '') === 'invited';
+}));
+
+$requestedTab = trim($_GET['tab'] ?? '');
+if (in_array($requestedTab, ['applied', 'invitations'], true)) {
+    $activeTab = $requestedTab;
+} elseif (empty($selfApplied) && !empty($invitations)) {
+    $activeTab = 'invitations';
+} else {
+    $activeTab = 'applied';
+}
+
 /**
  * Hàm phân tích tiến độ hồ sơ tuyển dụng
  */
@@ -21,12 +34,33 @@ function evaluateAppProgress($app) {
     $deadline = !empty($app['response_deadline']) ? strtotime($app['response_deadline']) : null;
     $today = strtotime(date('Y-m-d'));
 
-    // 1. Nếu đã Accept
+    // 1. Nếu đã qua phỏng vấn / được duyệt trúng tuyển -> xét quyết định của Người lao động
     if (in_array($status, ['accepted', 'invitation_accepted'])) {
+        $decision = $app['seeker_decision'] ?? 'pending_confirm';
+        if ($decision === 'declined') {
+            return [
+                'percent' => 100,
+                'step' => 4,
+                'label' => 'Đã từ chối nhận việc',
+                'badge_class' => 'badge-danger',
+                'color' => '#ef4444',
+                'state_type' => 'offer_declined'
+            ];
+        }
+        if ($decision === 'pending_confirm') {
+            return [
+                'percent' => 90,
+                'step' => 3,
+                'label' => 'Đậu PV - Chờ bạn xác nhận đi làm',
+                'badge_class' => 'badge-primary',
+                'color' => '#0284c7',
+                'state_type' => 'offer_pending'
+            ];
+        }
         return [
             'percent' => 100,
             'step' => 4,
-            'label' => 'Tuyển dụng thành công (100%)',
+            'label' => 'Đã chốt đi làm chính thức (100%)',
             'badge_class' => 'badge-success',
             'color' => '#10b981',
             'state_type' => 'accepted'
@@ -105,22 +139,315 @@ function evaluateAppProgress($app) {
 ob_start();
 ?>
 
-<div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Tiến độ ứng tuyển và lời mời việc làm</h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem;">Theo dõi trạng thái các vị trí đã nộp đơn và phản hồi lời mời từ nhà tuyển dụng</p>
+<style>
+.applied-section-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 1.35rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.applied-section-tabs::-webkit-scrollbar {
+    display: none;
+}
+.applied-section-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.7rem 1.1rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: -2px;
+    background: transparent;
+    color: #64748b;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.applied-section-tab:hover {
+    color: #0f172a;
+    background: #f8fafc;
+}
+.applied-section-tab.active {
+    color: #0d9488;
+    background: #f0fdfa;
+    border-bottom-color: #0d9488;
+}
+.applied-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 0.45rem;
+    border-radius: 9999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    background: #e2e8f0;
+    color: #475569;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+.applied-section-tab.active .applied-tab-count {
+    background: #0d9488;
+    color: #ffffff;
+}
+.applied-tab-alert {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.45rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+.applied-section-panel[hidden] {
+    display: none !important;
+}
+.applied-table-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+}
+.applied-table-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1.15rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: linear-gradient(135deg, #f8fafc 0%, #f0fdfa 100%);
+    flex-wrap: wrap;
+}
+.applied-table-bar-title {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.applied-table-bar-hint {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+.applied-table-wrap {
+    overflow-x: auto;
+}
+.applied-list-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+.applied-list-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 0.72rem 0.85rem;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+}
+.applied-list-table tbody td {
+    padding: 0.78rem 0.85rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: middle;
+}
+.applied-list-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.applied-list-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.applied-list-row:hover {
+    background: #f0fdfa;
+}
+.applied-list-row:focus-visible {
+    outline: 2px solid #0d9488;
+    outline-offset: -2px;
+}
+.app-col-center {
+    text-align: center !important;
+}
+.app-col-nowrap {
+    white-space: nowrap;
+}
+.app-progress-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+.app-btn-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.3rem 0.68rem;
+    border-radius: 6px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    color: #0f766e;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.applied-list-row:hover .app-btn-view,
+.app-btn-view:hover {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #ffffff;
+}
+/* Dialog chi tiết tiến độ hồ sơ */
+.applied-detail-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+.applied-detail-modal.is-open {
+    display: flex;
+}
+.applied-detail-dialog {
+    width: 100%;
+    max-width: 780px;
+    max-height: 90vh;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: appliedModalIn 0.16s ease-out;
+}
+@keyframes appliedModalIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.applied-detail-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.applied-detail-modal-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.applied-detail-modal-close {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #64748b;
+    border-radius: 8px;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.applied-detail-modal-close:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+.applied-detail-modal-body {
+    padding: 1.25rem;
+    overflow-y: auto;
+    flex: 1 1 auto;
+}
+.applied-detail-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.8rem 1.25rem;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+@media (max-width: 640px) {
+    .applied-section-tab {
+        padding: 0.6rem 0.85rem;
+        font-size: 0.84rem;
+    }
+    .applied-detail-modal-body {
+        padding: 1rem;
+    }
+}
+</style>
+
+<div style="margin-bottom: 1rem;">
+    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--dark); margin: 0 0 0.25rem 0;">Tiến độ ứng tuyển và lời mời việc làm</h1>
+    <p style="color: var(--slate-500); font-size: 0.92rem; margin: 0;">Theo dõi trạng thái các vị trí đã nộp đơn và phản hồi lời mời từ nhà tuyển dụng</p>
+</div>
+
+<!-- THANH NGANG CHUYỂN ĐỔI PHÂN MỤC -->
+<div class="applied-section-tabs" role="tablist" aria-label="Phân mục tiến độ ứng tuyển">
+    <button type="button"
+            class="applied-section-tab <?= $activeTab === 'applied' ? 'active' : '' ?>"
+            id="tab-btn-applied"
+            role="tab"
+            aria-selected="<?= $activeTab === 'applied' ? 'true' : 'false' ?>"
+            aria-controls="tab-panel-applied"
+            data-tab="applied"
+            onclick="switchAppliedSection('applied')">
+        <?= icon('chart', '', 16) ?>
+        <span>Hồ sơ đã nộp</span>
+        <span class="applied-tab-count"><?= count($selfApplied) ?></span>
+    </button>
+
+    <button type="button"
+            class="applied-section-tab <?= $activeTab === 'invitations' ? 'active' : '' ?>"
+            id="tab-btn-invitations"
+            role="tab"
+            aria-selected="<?= $activeTab === 'invitations' ? 'true' : 'false' ?>"
+            aria-controls="tab-panel-invitations"
+            data-tab="invitations"
+            onclick="switchAppliedSection('invitations')">
+        <?= icon('target', '', 16) ?>
+        <span>Lời mời việc làm từ doanh nghiệp</span>
+        <span class="applied-tab-count"><?= count($invitations) ?></span>
+        <?php if ($pendingInvitationsCount > 0): ?>
+            <span class="applied-tab-alert"><?= $pendingInvitationsCount ?> chờ phản hồi</span>
+        <?php endif; ?>
+    </button>
 </div>
 
 <!-- ========================================================================= -->
 <!-- 1. KHU VỰC LỜI MỜI NHẬN VIỆC TRỰC TIẾP TỪ NHÀ TUYỂN DỤNG (2 CHIỀU)         -->
 <!-- ========================================================================= -->
+<div id="tab-panel-invitations" class="applied-section-panel" role="tabpanel" aria-labelledby="tab-btn-invitations" <?= $activeTab !== 'invitations' ? 'hidden' : '' ?>>
 <div class="card" style="margin-bottom: 2rem; border: 1px solid #99f6e4; background: #fafdfc;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #ccfbf1; padding-bottom: 0.75rem;">
-        <div>
-            <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a; display: flex; align-items: center; gap: 0.4rem;">
-                <?= icon('target', '', 18) ?> Lời mời việc làm từ doanh nghiệp (<?= count($invitations) ?>)
-            </h3>
-        </div>
-    </div>
 
     <?php if (empty($invitations)): ?>
         <div style="text-align: center; padding: 2rem; color: #64748b; font-size: 0.88rem;">
@@ -203,18 +530,12 @@ ob_start();
         </div>
     <?php endif; ?>
 </div>
+</div>
 
 <!-- ========================================================================= -->
-<!-- 2. DANH SÁCH TIẾN ĐỘ hồ sơ BẠN ĐÃ ỨNG TUYỂN (4 GIAI ĐOẠN - PROGRESS BAR)   -->
+<!-- 2. DANH SÁCH TIẾN ĐỘ HỒ SƠ BẠN ĐÃ ỨNG TUYỂN (DẠNG BẢNG + DIALOG CHI TIẾT) -->
 <!-- ========================================================================= -->
-<div style="margin-bottom: 1.5rem;">
-    <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.5rem 0; display: flex; align-items: center; gap: 0.5rem;">
-        <?= icon('chart', '', 18) ?> Hồ sơ đã nộp (<?= count($selfApplied) ?>)
-    </h2>
-    <p style="color: #64748b; font-size: 0.88rem; margin: 0;">
-        Tiến độ ứng tuyển và kết quả xét duyệt hồ sơ
-    </p>
-</div>
+<div id="tab-panel-applied" class="applied-section-panel" role="tabpanel" aria-labelledby="tab-btn-applied" <?= $activeTab !== 'applied' ? 'hidden' : '' ?>>
 
 <?php if (empty($selfApplied)): ?>
     <div class="card" style="text-align: center; color: var(--slate-400); padding: 3rem 1rem;">
@@ -223,13 +544,107 @@ ob_start();
         <p style="font-size: 0.88rem; color: #94a3b8; margin-bottom: 1rem;">Hãy khám phá hàng trăm việc làm lương tốt tại Bình Dương ngay hôm nay!</p>
         <a href="<?= url('/jobs') ?>" class="btn btn-primary btn-sm">Tìm việc làm ngay</a>
     </div>
-<?php else: ?>
-    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-        <?php foreach ($selfApplied as $app):
-            $prog = evaluateAppProgress($app);
-            $onboarding = !empty($app['onboarding_details']) ? json_decode($app['onboarding_details'], true) : null;
-        ?>
-            <div class="card" style="border: 1px solid <?= ($prog['percent'] === 100 && $prog['state_type'] === 'accepted') ? '#6ee7b7' : '#e2e8f0' ?>; box-shadow: 0 4px 12px rgba(0,0,0,0.04); border-radius: 12px; padding: 1.5rem; background: #ffffff;">
+<?php else:
+    $openAppliedOfferIds = [];
+    foreach ($selfApplied as $saItem) {
+        if (!in_array($saItem['request_status'] ?? '', ['accepted', 'invitation_accepted'], true)) continue;
+        $saDec = $saItem['seeker_decision'] ?? 'pending_confirm';
+        $saOnb = !empty($saItem['onboarding_details']) ? json_decode($saItem['onboarding_details'], true) : null;
+        $saPast = (($saItem['employment_type'] ?? 'full_time') !== 'full_time')
+            && !empty($saOnb['end_date'])
+            && strtotime($saOnb['end_date']) < strtotime(date('Y-m-d'));
+        if ($saDec === 'pending_confirm' || ($saDec === 'confirmed' && !$saPast)) {
+            $openAppliedOfferIds[] = intval($saItem['request_id']);
+        }
+    }
+?>
+    <div class="applied-table-card">
+        <div class="applied-table-bar">
+            <h2 class="applied-table-bar-title">
+                <?= icon('file_text', '', 16) ?>
+                <span>Danh sách hồ sơ đã nộp (<?= count($selfApplied) ?>)</span>
+            </h2>
+            <span class="applied-table-bar-hint">Bấm vào một dòng để xem đầy đủ tiến trình và chi tiết hồ sơ</span>
+        </div>
+
+        <div class="applied-table-wrap">
+            <table class="applied-list-table">
+                <thead>
+                    <tr>
+                        <th class="app-col-center">STT</th>
+                        <th class="app-col-nowrap">Mã đơn</th>
+                        <th>Vị trí ứng tuyển</th>
+                        <th>Nhà tuyển dụng</th>
+                        <th class="app-col-nowrap">Mức lương</th>
+                        <th class="app-col-nowrap">Ngày nộp</th>
+                        <th class="app-col-nowrap">Tiến độ &amp; Trạng thái</th>
+                        <th class="app-col-center">Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($selfApplied as $idx => $app):
+                        $prog = evaluateAppProgress($app);
+                        $reqId = intval($app['request_id']);
+                        $shortStatusMap = [
+                            'accepted' => 'Đã chốt đi làm',
+                            'offer_pending' => 'Đậu PV · Chờ xác nhận',
+                            'offer_declined' => 'Từ chối nhận việc',
+                            'rejected' => 'Chưa phù hợp',
+                            'interview_completed' => 'Chờ kết quả PV',
+                            'interview_scheduled' => 'Đã lên lịch PV',
+                            'pending' => 'Chờ xét duyệt',
+                        ];
+                        $shortStatus = $shortStatusMap[$prog['state_type']] ?? 'Đang xử lý';
+                    ?>
+                        <tr
+                            class="applied-list-row"
+                            tabindex="0"
+                            role="button"
+                            data-request-id="<?= $reqId ?>"
+                        >
+                            <td class="app-col-center" style="font-weight: 700; color: #64748b;"><?= $idx + 1 ?></td>
+                            <td class="app-col-nowrap">
+                                <span class="badge badge-slate" style="font-size: 0.74rem;">#<?= $reqId ?></span>
+                            </td>
+                            <td style="font-weight: 700; color: #0f172a; min-width: 210px;">
+                                <?= htmlspecialchars(formatJobTitle($app['job_title'])) ?>
+                            </td>
+                            <td style="font-weight: 600; color: #0f766e; min-width: 155px;">
+                                <?= htmlspecialchars($app['employer_name'] ?? '—') ?>
+                            </td>
+                            <td class="app-col-nowrap" style="font-weight: 700; color: #047857;">
+                                <?= htmlspecialchars(formatSalary($app['salary_amount'], $app['employment_type'] ?? 'full_time')) ?>
+                            </td>
+                            <td class="app-col-nowrap" style="color: #475569; font-weight: 600;">
+                                <?= !empty($app['applied_at']) ? date('d/m/Y', strtotime($app['applied_at'])) : '—' ?>
+                            </td>
+                            <td class="app-col-nowrap">
+                                <div class="app-progress-cell">
+                                    <span class="badge <?= $prog['badge_class'] ?>" style="font-size: 0.74rem; padding: 0.22rem 0.55rem;">
+                                        <?= $prog['percent'] ?>% · <?= htmlspecialchars($shortStatus) ?>
+                                    </span>
+                                    <?php if (!empty($prog['is_overdue'])): ?>
+                                        <span style="font-size: 0.72rem; font-weight: 700; color: #c2410c;">(Quá hạn PH)</span>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                            <td class="app-col-center">
+                                <button type="button" class="app-btn-view" data-request-id="<?= $reqId ?>">Xem</button>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <?php foreach ($selfApplied as $app):
+        $prog = evaluateAppProgress($app);
+        $onboarding = !empty($app['onboarding_details']) ? json_decode($app['onboarding_details'], true) : null;
+        $reqId = intval($app['request_id']);
+    ?>
+        <template id="applied-detail-tpl-<?= $reqId ?>">
+            <div style="border: 1px solid <?= ($prog['percent'] === 100 && $prog['state_type'] === 'accepted') ? '#6ee7b7' : '#e2e8f0' ?>; border-radius: 12px; padding: 1.25rem; background: #ffffff;">
 
                 <!-- HEADER THẺ NGƯỜI LAO ĐỘNG: TÊN VIỆC LÀM, NTD, MỨC LƯƠNG và TIẾN ĐỘ -->
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
@@ -317,13 +732,40 @@ ob_start();
                                 <span style="font-size: 0.7rem; color: #64748b;">(75% Chờ kết quả)</span>
                             </div>
 
-                            <!-- Bước 4: Nhận việc / Phê duyệt -->
-                            <div style="display: flex; flex-direction: column; align-items: center; text-align: center; width: 120px;">
-                                <div style="width: 30px; height: 30px; border-radius: 50%; background: <?= ($prog['step'] >= 4) ? ($prog['state_type'] === 'accepted' ? '#10b981' : '#ef4444') : '#cbd5e1' ?>; color: #fff; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                                    <?= ($prog['step'] >= 4) ? ($prog['state_type'] === 'accepted' ? icon('check', '', 14) : icon('x', '', 14)) : '4' ?>
+                            <!-- Bước 4: Xác nhận / Bắt đầu đi làm -->
+                            <div style="display: flex; flex-direction: column; align-items: center; text-align: center; width: 130px;">
+                                <?php
+                                    $step4Bg = '#cbd5e1';
+                                    $step4Icon = '4';
+                                    $step4Title = '4. Kết quả PV';
+                                    $step4Sub = '(Chờ kết quả)';
+                                    if ($prog['state_type'] === 'accepted') {
+                                        $step4Bg = '#10b981';
+                                        $step4Icon = icon('check', '', 14);
+                                        $step4Title = '4. Bắt đầu đi làm';
+                                        $step4Sub = '(Đã chốt đi làm)';
+                                    } elseif ($prog['state_type'] === 'offer_pending') {
+                                        $step4Bg = '#0284c7';
+                                        $step4Icon = icon('clock', '', 14);
+                                        $step4Title = '4. Xác nhận đi làm';
+                                        $step4Sub = '(Chờ bạn quyết định)';
+                                    } elseif ($prog['state_type'] === 'offer_declined') {
+                                        $step4Bg = '#ef4444';
+                                        $step4Icon = icon('x', '', 14);
+                                        $step4Title = '4. Từ chối offer';
+                                        $step4Sub = '(Không nhận việc)';
+                                    } elseif ($prog['step'] >= 4) {
+                                        $step4Bg = '#ef4444';
+                                        $step4Icon = icon('x', '', 14);
+                                        $step4Title = '4. Kết quả PV';
+                                        $step4Sub = '(Chưa phù hợp)';
+                                    }
+                                ?>
+                                <div style="width: 30px; height: 30px; border-radius: 50%; background: <?= $step4Bg ?>; color: #fff; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                    <?= $step4Icon ?>
                                 </div>
-                                <span style="font-size: 0.78rem; font-weight: 700; color: #0f172a; margin-top: 0.35rem;">4. Kết quả PV</span>
-                                <span style="font-size: 0.7rem; color: #64748b;">(100% Nhận việc)</span>
+                                <span style="font-size: 0.78rem; font-weight: 700; color: #0f172a; margin-top: 0.35rem;"><?= $step4Title ?></span>
+                                <span style="font-size: 0.7rem; color: #64748b;"><?= $step4Sub ?></span>
                             </div>
                         </div>
                     </div>
@@ -332,23 +774,55 @@ ob_start();
                 <!-- NỘI DUNG CHI TIẾT TỪNG TRẠNG THÁI -->
 
                 <!-- ========================================================= -->
-                <!-- TRƯỜNG HỢP 1: ACCEPT (100% - CHÚC MỪNG và CHECKLIST NGÀY ĐẦU) -->
+                <!-- TRƯỜNG HỢP 1: ĐẬU PHỎNG VẤN (CHỜ XÁC NHẬN HOẶC ĐÃ CHỐT ĐI LÀM) -->
                 <!-- ========================================================= -->
-                <?php if ($prog['state_type'] === 'accepted'): ?>
-                    <div style="background: linear-gradient(135deg, #f0fdf4 0%, #f0f9ff 48%, #faf5ff 100%); border: 1.5px solid #a5f3fc; border-radius: 14px; padding: 1.35rem; margin-bottom: 1rem; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.08);">
+                <?php if (in_array($prog['state_type'], ['accepted', 'offer_pending'], true)):
+                    $isOfferConfirmed = ($prog['state_type'] === 'accepted');
+                    $otherAppliedCount = count(array_filter($openAppliedOfferIds, fn($oid) => $oid !== intval($app['request_id'])));
+                    $appConfirmDateTxt = !empty($onboarding['start_date']) ? date('d/m/Y', strtotime($onboarding['start_date'])) : 'theo lịch hẹn';
+                ?>
+                    <div style="background: <?= $isOfferConfirmed ? 'linear-gradient(135deg, #f0fdf4 0%, #f0f9ff 48%, #faf5ff 100%)' : 'linear-gradient(135deg, #f0f9ff 0%, #fffbeb 100%)' ?>; border: 1.5px solid <?= $isOfferConfirmed ? '#a5f3fc' : '#bae6fd' ?>; border-radius: 14px; padding: 1.35rem; margin-bottom: 1rem; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.08);">
                         <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
-                            <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.28); flex-shrink: 0;">
+                            <div style="width: 44px; height: 44px; border-radius: 12px; background: <?= $isOfferConfirmed ? 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)' : 'linear-gradient(135deg, #0284c7 0%, #0d9488 100%)' ?>; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.28); flex-shrink: 0;">
                                 <?= icon('award', '', 24) ?>
                             </div>
                             <div>
                                 <h4 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">
-                                    Chúc mừng bạn đã trúng tuyển chính thức!
+                                    <?= $isOfferConfirmed ? 'Đã xác nhận chốt đi làm chính thức!' : 'Chúc mừng bạn đã phỏng vấn thành công!' ?>
                                 </h4>
                                 <p style="margin: 0.2rem 0 0 0; font-size: 0.85rem; color: #475569;">
-                                    Doanh nghiệp đã đồng ý tiếp nhận hồ sơ. Hãy chuẩn bị các giấy tờ cần thiết cho ngày đầu tiên đi làm.
+                                    <?php if ($isOfferConfirmed): ?>
+                                        Bạn đã xác nhận nhận việc. Hãy chuẩn bị đầy đủ các giấy tờ cần thiết theo thông báo bên dưới.
+                                    <?php else: ?>
+                                        Doanh nghiệp đã duyệt bạn trúng tuyển. Bạn có thể tiếp tục phỏng vấn các nơi khác trước khi bấm <strong>Xác nhận đi làm</strong> hoặc <strong>Từ chối nhận việc</strong>.
+                                    <?php endif; ?>
                                 </p>
                             </div>
                         </div>
+
+                        <?php if (!$isOfferConfirmed): ?>
+                            <div style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                                <div style="font-size: 0.84rem; color: #0f172a; flex: 1; min-width: 220px;">
+                                    <strong>Quyết định của bạn:</strong> Bấm <strong>Xác nhận đi làm</strong> để gửi thông báo ngày đi làm tới công ty<?= $otherAppliedCount > 0 ? ' (các lời mời nhận việc khác sẽ tự động từ chối)' : '' ?>, hoặc bấm <strong>Từ chối nhận việc</strong>.
+                                </div>
+                                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                    <form action="<?= url('/seeker/applications/confirm-offer/' . intval($app['request_id'])) ?>" method="POST" style="margin: 0;">
+                                        <input type="hidden" name="action" value="confirm">
+                                        <input type="hidden" name="redirect_to" value="/seeker/applied-jobs?tab=applied">
+                                        <button type="submit" class="btn btn-success btn-sm" style="font-weight: 700; background: #059669; border-color: #059669;"<?= $otherAppliedCount > 0 ? ' onclick="return confirm(\'Xác nhận đi làm tại ' . htmlspecialchars($app['employer_name'], ENT_QUOTES) . ' vào ngày ' . $appConfirmDateTxt . '? Các lời mời nhận việc khác sẽ tự động từ chối và thông báo cho doanh nghiệp.\')"' : '' ?>>
+                                            <?= icon('check', '', 13) ?> Xác nhận đi làm
+                                        </button>
+                                    </form>
+                                    <form action="<?= url('/seeker/applications/confirm-offer/' . intval($app['request_id'])) ?>" method="POST" style="margin: 0;">
+                                        <input type="hidden" name="action" value="decline">
+                                        <input type="hidden" name="redirect_to" value="/seeker/applied-jobs?tab=applied">
+                                        <button type="submit" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #fca5a5; font-weight: 700;" onclick="return confirm('Xác nhận từ chối nhận việc tại <?= htmlspecialchars($app['employer_name'], ENT_QUOTES) ?>? Hệ thống sẽ gửi tin nhắn thông báo tới công ty.')">
+                                            Từ chối nhận việc
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        <?php endif; ?>
 
                         <!-- HÀNH TRANG và YÊU CẦU BUỔI ĐẦU ĐI LÀM -->
                         <div style="background: #ffffff; border-radius: 12px; padding: 1.15rem; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); margin-top: 0.75rem;">
@@ -453,6 +927,22 @@ ob_start();
                                 </button>
                             </div>
                         </div>
+                    </div>
+
+                <!-- ========================================================= -->
+                <!-- TRƯỜNG HỢP 1B: OFFER DECLINED (NGƯỜI LAO ĐỘNG ĐÃ TỪ CHỐI NHẬN VIỆC) -->
+                <!-- ========================================================= -->
+                <?php elseif ($prog['state_type'] === 'offer_declined'): ?>
+                    <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 1.15rem; margin-bottom: 1rem;">
+                        <h4 style="margin: 0 0 0.35rem 0; font-size: 1rem; font-weight: 800; color: #991b1b; display: flex; align-items: center; gap: 0.4rem;">
+                            <?= icon('x', '', 16) ?> Bạn đã từ chối nhận việc ở vị trí này
+                        </h4>
+                        <p style="margin: 0 0 0.75rem 0; font-size: 0.86rem; color: #7f1d1d; line-height: 1.5;">
+                            Bạn đã gửi phản hồi không nhận việc tới <strong><?= htmlspecialchars($app['employer_name']) ?></strong> để ưu tiên công việc phù hợp hơn. Bạn vẫn có thể tiếp tục tìm kiếm hoặc ứng tuyển vị trí khác trên JobLink.
+                        </p>
+                        <a href="<?= url('/jobs') ?>" class="btn btn-primary btn-sm" style="font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
+                            <?= icon('search', '', 14) ?> Tìm việc làm khác
+                        </a>
                     </div>
 
                 <!-- ========================================================= -->
@@ -648,12 +1138,30 @@ ob_start();
                 <?php endif; ?>
 
             </div>
-        <?php endforeach; ?>
-    </div>
+        </template>
+    <?php endforeach; ?>
 <?php endif; ?>
+</div>
+
+<!-- DIALOG HIỂN THỊ ĐẦY ĐỦ THÔNG TIN HỒ SƠ ĐÃ NỘP -->
+<div id="appliedDetailModal" class="applied-detail-modal" role="dialog" aria-modal="true" aria-labelledby="appliedDetailModalTitle">
+    <div class="applied-detail-dialog">
+        <div class="applied-detail-modal-header">
+            <h3 class="applied-detail-modal-title" id="appliedDetailModalTitle">
+                <?= icon('file_text', '', 17) ?>
+                <span>Chi tiết tiến độ hồ sơ ứng tuyển</span>
+            </h3>
+            <button type="button" class="applied-detail-modal-close" id="closeAppliedDetailBtn" aria-label="Đóng">&times;</button>
+        </div>
+        <div class="applied-detail-modal-body" id="appliedDetailModalBody"></div>
+        <div class="applied-detail-modal-footer">
+            <button type="button" class="btn btn-primary btn-sm" id="doneAppliedDetailBtn" style="font-weight: 700;">Đóng</button>
+        </div>
+    </div>
+</div>
 
 <!-- MODAL ĐỀ XUẤT ĐỔI LỊCH PHỎNG VẤN (SEEKER RESCHEDULE MODAL) -->
-<div id="rescheduleModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">
+<div id="rescheduleModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10010; align-items: center; justify-content: center; padding: 1rem;">
     <div style="background: #fff; border-radius: 12px; max-width: 480px; width: 100%; padding: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
             <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a; display: flex; align-items: center; gap: 0.4rem;">
@@ -696,6 +1204,31 @@ ob_start();
 </div>
 
 <script>
+function switchAppliedSection(tabKey) {
+    if (tabKey !== 'applied' && tabKey !== 'invitations') return;
+
+    document.querySelectorAll('.applied-section-tab').forEach(btn => {
+        const isActive = btn.getAttribute('data-tab') === tabKey;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('.applied-section-panel').forEach(panel => {
+        const targetId = 'tab-panel-' + tabKey;
+        if (panel.id === targetId) {
+            panel.removeAttribute('hidden');
+        } else {
+            panel.setAttribute('hidden', '');
+        }
+    });
+
+    try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('tab', tabKey);
+        window.history.replaceState(null, '', nextUrl.toString());
+    } catch (err) {}
+}
+
 function toggleOnboardingChecklist(id) {
     const panel = document.getElementById('checklist-panel-' + id);
     const btn = document.getElementById('btn-toggle-chk-' + id);
@@ -730,35 +1263,106 @@ function handleChecklistKey(e, id) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    const appliedModal = document.getElementById('appliedDetailModal');
+    const appliedModalBody = document.getElementById('appliedDetailModalBody');
+    const closeAppliedBtn = document.getElementById('closeAppliedDetailBtn');
+    const doneAppliedBtn = document.getElementById('doneAppliedDetailBtn');
+
+    function closeAppliedDetailModal() {
+        if (appliedModal) {
+            appliedModal.classList.remove('is-open');
+        }
+    }
+
+    function openAppliedDetailModal(reqId) {
+        if (!appliedModal || !appliedModalBody) return;
+        const tpl = document.getElementById('applied-detail-tpl-' + reqId);
+        if (!tpl) return;
+
+        appliedModalBody.innerHTML = '';
+        appliedModalBody.appendChild(tpl.content.cloneNode(true));
+        appliedModalBody.scrollTop = 0;
+        appliedModal.classList.add('is-open');
+    }
+
+    document.querySelectorAll('.applied-list-row').forEach(function(row) {
+        row.addEventListener('click', function() {
+            const reqId = this.getAttribute('data-request-id');
+            if (reqId) openAppliedDetailModal(reqId);
+        });
+        row.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                const reqId = this.getAttribute('data-request-id');
+                if (reqId) openAppliedDetailModal(reqId);
+            }
+        });
+    });
+
+    if (closeAppliedBtn) closeAppliedBtn.addEventListener('click', closeAppliedDetailModal);
+    if (doneAppliedBtn) doneAppliedBtn.addEventListener('click', closeAppliedDetailModal);
+    if (appliedModal) {
+        appliedModal.addEventListener('click', function(e) {
+            if (e.target === appliedModal) closeAppliedDetailModal();
+        });
+    }
+
     const modal = document.getElementById('rescheduleModal');
     const closeBtn = document.getElementById('closeRescheduleBtn');
     const cancelBtn = document.getElementById('cancelRescheduleBtn');
     const form = document.getElementById('rescheduleForm');
-    const btns = document.querySelectorAll('.btn-open-reschedule');
 
-    btns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const meetingId = this.getAttribute('data-meeting-id');
-            const jobTitle = this.getAttribute('data-job-title');
-            const range = this.getAttribute('data-range');
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.btn-open-reschedule');
+        if (!btn || !modal || !form) return;
 
-            form.action = '<?= url('/seeker/meetings/reschedule/') ?>' + meetingId;
-            document.getElementById('reschedJobTitle').textContent = jobTitle;
+        const meetingId = btn.getAttribute('data-meeting-id');
+        const jobTitle = btn.getAttribute('data-job-title');
+        const range = btn.getAttribute('data-range');
 
-            const rangeBox = document.getElementById('reschedRangeAlert');
-            if (range && range.trim() !== '') {
-                document.getElementById('reschedRangeText').textContent = range;
-                rangeBox.style.display = 'block';
-            } else {
-                rangeBox.style.display = 'none';
-            }
+        form.action = '<?= url('/seeker/meetings/reschedule/') ?>' + meetingId;
+        document.getElementById('reschedJobTitle').textContent = jobTitle;
 
-            modal.style.display = 'flex';
-        });
+        const rangeBox = document.getElementById('reschedRangeAlert');
+        if (range && range.trim() !== '') {
+            document.getElementById('reschedRangeText').textContent = range;
+            rangeBox.style.display = 'block';
+        } else {
+            rangeBox.style.display = 'none';
+        }
+
+        modal.style.display = 'flex';
     });
 
     if (closeBtn) closeBtn.addEventListener('click', () => modal.style.display = 'none');
     if (cancelBtn) cancelBtn.addEventListener('click', () => modal.style.display = 'none');
+    if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape') return;
+        if (modal && modal.style.display === 'flex') {
+            modal.style.display = 'none';
+        } else if (appliedModal && appliedModal.classList.contains('is-open')) {
+            closeAppliedDetailModal();
+        }
+    });
+
+    const tabButtons = Array.from(document.querySelectorAll('.applied-section-tab'));
+    tabButtons.forEach((btn, idx) => {
+        btn.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const nextIdx = e.key === 'ArrowRight'
+                    ? (idx + 1) % tabButtons.length
+                    : (idx - 1 + tabButtons.length) % tabButtons.length;
+                const nextBtn = tabButtons[nextIdx];
+                if (nextBtn) {
+                    switchAppliedSection(nextBtn.getAttribute('data-tab'));
+                    nextBtn.focus();
+                }
+            }
+        });
+    });
 });
 </script>
 

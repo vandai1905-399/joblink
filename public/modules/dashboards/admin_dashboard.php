@@ -123,11 +123,11 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         </div>
     </a>
 
-    <!-- Card 4: đánh giá và CSKH -->
+    <!-- Card 4: Kiểm duyệt đánh giá -->
     <a href="<?= url('/admin/reviews') ?>" class="kpi-card">
         <div>
             <div class="kpi-header">
-                <span class="kpi-title">đánh giá và Khiếu nại</span>
+                <span class="kpi-title">Đánh giá hai chiều</span>
                 <div class="kpi-icon-wrap kpi-icon-indigo">
                     <?= icon('reviews', '', 17) ?>
                 </div>
@@ -137,12 +137,13 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
                 <?php if ($pendingReviewsCount > 0): ?>
                     <span class="kpi-badge kpi-badge-warning"><?= $pendingReviewsCount ?> chờ duyệt</span>
                 <?php else: ?>
-                    <span class="kpi-badge kpi-badge-info"><?= count($supportMessages) ?> thư CSKH</span>
+                    <span class="kpi-badge kpi-badge-success">Đã duyệt hết</span>
                 <?php endif; ?>
             </div>
         </div>
         <div class="kpi-meta">
-            <span><strong><?= count($supportMessages) ?></strong> liên hệ / khiếu nại</span>
+            <span><strong style="color: #16a34a;"><?= $approvedReviewsCount ?></strong> đã duyệt</span> &bull;
+            <span><strong style="color: #dc2626;"><?= $rejectedReviewsCount ?></strong> ẩn/từ chối</span>
         </div>
     </a>
 </div>
@@ -173,11 +174,11 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
             <?php endif; ?>
         </a>
 
-        <a href="<?= url('/admin/support') ?>" class="action-btn-card">
-            <div class="action-icon" style="color: #0d9488;"><?= icon('support', '', 17) ?></div>
-            <span>Trung tâm CSKH</span>
-            <?php if (count($supportMessages) > 0): ?>
-                <span class="action-badge-count" style="background: #0d9488;"><?= count($supportMessages) ?></span>
+        <a href="<?= url('/admin/reviews') ?>" class="action-btn-card">
+            <div class="action-icon" style="color: #0d9488;"><?= icon('reviews', '', 17) ?></div>
+            <span>Kiểm duyệt đánh giá</span>
+            <?php if ($pendingReviewsCount > 0): ?>
+                <span class="action-badge-count"><?= $pendingReviewsCount ?></span>
             <?php endif; ?>
         </a>
 
@@ -205,7 +206,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         <div class="admin-card-header">
             <h3 class="admin-card-title">
                 <?= icon('posts', '', 18) ?>
-                <span>tin tuyển dụng Cần duyệt (<?= count($pendingJobs) ?>)</span>
+                <span>Tin tuyển dụng cần duyệt (<?= count($pendingJobs) ?>)</span>
             </h3>
             <a href="<?= url('/admin/job-posts') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Duyệt tin tuyển dụng">Xem tất cả</a>
         </div>
@@ -281,7 +282,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         <div class="admin-card-header">
             <h3 class="admin-card-title">
                 <?= icon('employers', '', 18) ?>
-                <span>doanh nghiệp Chờ GPKD (<?= count($pendingEmployers) ?>)</span>
+                <span>Doanh nghiệp chờ GPKD (<?= count($pendingEmployers) ?>)</span>
             </h3>
             <a href="<?= url('/admin/employers') ?>" class="btn btn-outline btn-sm workspace-nav-link" data-title="Xác minh doanh nghiệp">Xem tất cả</a>
         </div>
@@ -441,24 +442,24 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         </div>
     </div>
 
-    <!-- Widget 2: Tin nhắn và hỗ trợ CSKH mới nhất -->
+    <!-- Widget 2: Tin nhắn mới nhất -->
     <div class="card">
         <div class="admin-card-header" style="padding: 0 0 1rem 0; margin-bottom: 1rem;">
             <h3 class="admin-card-title">
-                <?= icon('support', '', 18) ?>
-                <span>Yêu cầu hỗ trợ và CSKH mới nhất</span>
+                <?= icon('messages', '', 18) ?>
+                <span>Tin nhắn mới nhất</span>
             </h3>
-            <a href="<?= url('/admin/support') ?>" class="btn btn-outline btn-sm">Vào CSKH</a>
+            <a href="<?= url('/admin/messages') ?>" class="btn btn-outline btn-sm">Mở tin nhắn</a>
         </div>
 
         <div>
-            <?php if (empty($supportMessages)): ?>
+            <?php if (empty($inboxMessages)): ?>
                 <div class="empty-queue-box">
                     <span class="empty-queue-icon"><?= icon('chat', '', 36) ?></span>
-                    <p style="margin: 0;">Hiện không có yêu cầu khiếu nại hoặc tin nhắn CSKH nào.</p>
+                    <p style="margin: 0;">Hiện chưa có tin nhắn nào.</p>
                 </div>
             <?php else: ?>
-                <?php foreach (array_slice($supportMessages, 0, 4) as $msg): ?>
+                <?php foreach (array_slice($inboxMessages, 0, 4) as $msg): ?>
                     <div style="padding: 0.85rem 0; border-bottom: 1px solid #f1f5f9; display: flex; align-items: flex-start; gap: 0.75rem;">
                         <div style="width: 36px; height: 36px; border-radius: 50%; background: #f0fdfa; color: #0d9488; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;">
                             <?= strtoupper(substr($msg['sender_name'] ?? 'U', 0, 1)) ?>
@@ -475,8 +476,8 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
                     </div>
                 <?php endforeach; ?>
                 <div style="margin-top: 1rem; text-align: center;">
-                    <a href="<?= url('/admin/support') ?>" style="font-size: 0.85rem; color: #0d9488; font-weight: 600; text-decoration: none;">
-                        Xử lý toàn bộ hộp thư hỗ trợ
+                    <a href="<?= url('/admin/messages') ?>" style="font-size: 0.85rem; color: #0d9488; font-weight: 600; text-decoration: none;">
+                        Xem toàn bộ hộp thư tin nhắn
                     </a>
                 </div>
             <?php endif; ?>
