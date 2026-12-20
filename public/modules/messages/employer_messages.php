@@ -1,8 +1,7 @@
 <?php ob_start(); ?>
 
 <div style="margin-bottom: 1.5rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Tin nhắn trực tiếp và Chốt lịch phỏng vấn</h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem;">Trao đổi 1-1 với người lao động và sử dụng AI để đối chiếu khung giờ rảnh chống trùng lịch</p>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin: 0;">Tin nhắn trực tiếp và Chốt lịch phỏng vấn</h1>
 </div>
 
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start;">

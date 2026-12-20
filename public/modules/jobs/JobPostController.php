@@ -396,7 +396,7 @@ class JobPostController {
                         (SELECT COUNT(*) FROM user_employers) AS employers,
                         (SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved') AS jobs,
                         (SELECT COUNT(*) FROM job_requests) AS connections,
-                        (SELECT COUNT(*) FROM reviews WHERE approval_status = 'approved') AS reviews
+                        (SELECT COUNT(*) FROM reviews) AS reviews
                 ")->fetch(PDO::FETCH_ASSOC);
                 if ($stats) {
                     foreach ($aboutStats as $key => $value) {
@@ -447,8 +447,12 @@ class JobPostController {
             exit();
         }
 
-        // 1. Danh sách người lao động đã nộp hồ sơ vào riêng tin này
+        // 1. Danh sách người lao động đã nộp hồ sơ vào riêng tin này (nạp batch cache tránh N+1 query)
         $applications = JobRequest::getByJobPost(intval($jobPostId));
+        AIService::seedJobsCache([$job], $employer);
+        if (!empty($applications)) {
+            AIService::primeAnalysisCache(array_column($applications, 'seeker_id'), [intval($jobPostId)]);
+        }
         foreach ($applications as &$app) {
             $analysis = AIService::analyzeJobFit($app['seeker_id'], $jobPostId);
             if ($analysis) {

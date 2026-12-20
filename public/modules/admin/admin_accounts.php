@@ -7,11 +7,24 @@ $sortVal = $sort ?? 'newest';
 ?>
 
 <style>
+#accountsTable th,
+#accountsTable td {
+    padding: 0.68rem 0.52rem;
+}
+#accountsTable th:first-child,
+#accountsTable td:first-child {
+    padding-left: 0.75rem;
+    white-space: nowrap;
+}
+#accountsTable th:last-child,
+#accountsTable td:last-child {
+    padding-right: 0.75rem;
+}
 .account-actions-group {
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.35rem;
+    gap: 0.25rem;
     white-space: nowrap;
 }
 
@@ -19,9 +32,9 @@ $sortVal = $sort ?? 'newest';
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
-    padding: 0.32rem 0.65rem;
-    font-size: 0.8rem;
+    gap: 0.28rem;
+    padding: 0.34rem 0.52rem !important;
+    font-size: 0.76rem !important;
     font-weight: 600;
     border-radius: 6px;
     white-space: nowrap;
@@ -56,6 +69,11 @@ $sortVal = $sort ?? 'newest';
     background: #f0f9ff;
     color: #0369a1;
     border-color: #7dd3fc;
+}
+
+.btn-acc-lock,
+.btn-acc-unlock {
+    min-width: 66px;
 }
 
 .btn-acc-lock {
@@ -116,13 +134,16 @@ $sortVal = $sort ?? 'newest';
 <!-- ========================================================================= -->
 <div class="card" style="margin-bottom: 1.25rem; padding: 1rem 1.25rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;">
     <form id="filterForm" action="<?= url('/admin/accounts') ?>" method="GET">
+        <?php if (!empty($_GET['embedded'])): ?>
+            <input type="hidden" name="embedded" value="1">
+        <?php endif; ?>
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
 
             <!-- TÌM KIẾM TỪ KHÓA -->
             <div style="flex: 2; min-width: 220px; position: relative;">
                 <input type="text" name="q" id="accountSearchInput" value="<?= $searchVal ?>"
                        placeholder="Tìm theo tên, email, SĐT hoặc ID..."
-                       class="form-control" style="padding-left: 2rem; border-radius: 6px; font-size: 0.9rem; height: 38px;">
+                       class="form-control" style="padding: 0 0.75rem 0 2rem; border-radius: 6px; font-size: 0.88rem; line-height: 1.4; height: 38px;">
                 <span style="position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none;">
                     <?= icon('search', '', 14) ?>
                 </span>
@@ -134,19 +155,19 @@ $sortVal = $sort ?? 'newest';
 
             <!-- LỌC THEO VAI TRÒ -->
             <div style="flex: 1; min-width: 160px;">
-                <select name="role" class="form-control" style="border-radius: 6px; font-size: 0.9rem; height: 38px;" onchange="this.form.submit()">
+                <select name="role" class="form-control" style="border-radius: 6px; font-size: 0.88rem; padding: 0 0.75rem; line-height: 1.4; height: 38px;" onchange="this.form.submit()">
                     <option value="">-- Vai trò --</option>
                     <option value="JOB_SEEKER" <?= $roleVal === 'JOB_SEEKER' ? 'selected' : '' ?>>Người lao động</option>
                     <option value="EMPLOYER_ADMIN" <?= $roleVal === 'EMPLOYER_ADMIN' ? 'selected' : '' ?>>Nhà tuyển dụng</option>
                     <option value="SUPER_ADMIN" <?= $roleVal === 'SUPER_ADMIN' ? 'selected' : '' ?>>Quản trị cấp cao</option>
                     <option value="SUB_ADMIN" <?= $roleVal === 'SUB_ADMIN' ? 'selected' : '' ?>>Quản trị phụ</option>
-                    <option value="CSKH_STAFF" <?= $roleVal === 'CSKH_STAFF' ? 'selected' : '' ?>>nhân viên CSKH</option>
+                    <option value="CSKH_STAFF" <?= $roleVal === 'CSKH_STAFF' ? 'selected' : '' ?>>Nhân viên CSKH</option>
                 </select>
             </div>
 
             <!-- LỌC THEO TRẠNG THÁI -->
             <div style="flex: 1; min-width: 140px;">
-                <select name="status" class="form-control" style="border-radius: 6px; font-size: 0.9rem; height: 38px;" onchange="this.form.submit()">
+                <select name="status" class="form-control" style="border-radius: 6px; font-size: 0.88rem; padding: 0 0.75rem; line-height: 1.4; height: 38px;" onchange="this.form.submit()">
                     <option value="">-- Trạng thái --</option>
                     <option value="active" <?= $statusVal === 'active' ? 'selected' : '' ?>>Hoạt động</option>
                     <option value="banned" <?= $statusVal === 'banned' ? 'selected' : '' ?>>Bị khóa</option>
@@ -155,7 +176,7 @@ $sortVal = $sort ?? 'newest';
 
             <!-- SẮP XẾP -->
             <div style="flex: 1; min-width: 150px;">
-                <select name="sort" class="form-control" style="border-radius: 6px; font-size: 0.9rem; height: 38px;" onchange="this.form.submit()">
+                <select name="sort" class="form-control" style="border-radius: 6px; font-size: 0.88rem; padding: 0 0.75rem; line-height: 1.4; height: 38px;" onchange="this.form.submit()">
                     <option value="newest" <?= $sortVal === 'newest' ? 'selected' : '' ?>>Mới nhất</option>
                     <option value="oldest" <?= $sortVal === 'oldest' ? 'selected' : '' ?>>Cũ nhất</option>
                     <option value="username_asc" <?= $sortVal === 'username_asc' ? 'selected' : '' ?>>Tên (A - Z)</option>
@@ -190,15 +211,14 @@ $sortVal = $sort ?? 'newest';
 <!-- ========================================================================= -->
 <!-- 3. BẢNG DANH SÁCH TÀI KHOẢN HỆ THỐNG                                      -->
 <!-- ========================================================================= -->
-<div class="card" style="box-shadow: 0 2px 8px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
-    <div class="table-responsive">
-        <table class="table" id="accountsTable" style="margin: 0;">
+<div class="table-responsive adm-fullheight-table">
+    <table class="table" id="accountsTable" style="margin: 0;">
             <thead>
                 <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                    <th style="width: 80px;">Mã TK</th>
+                    <th style="width: 68px; white-space: nowrap;">Mã TK</th>
                     <th>Người dùng</th>
                     <th>Email và SĐT</th>
-                    <th>vai trò</th>
+                    <th>Vai trò</th>
                     <th>Trạng thái</th>
                     <th style="text-align: right; min-width: 120px;">Thao tác</th>
                 </tr>
@@ -373,8 +393,7 @@ $sortVal = $sort ?? 'newest';
                     <?php endforeach; ?>
                 <?php endif; ?>
             </tbody>
-        </table>
-    </div>
+    </table>
 </div>
 
 <!-- ========================================================================= -->
@@ -384,7 +403,7 @@ $sortVal = $sort ?? 'newest';
     <div class="card" style="max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); padding: 0;">
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; background: #f8fafc;">
             <h3 style="font-size: 1.2rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-                <?= icon('file_text', '', 18) ?> <span id="detailModalTitle">thông tin chi tiết Tài khoản</span>
+                <?= icon('file_text', '', 18) ?> <span id="detailModalTitle">Thông tin chi tiết tài khoản</span>
             </h3>
             <button type="button" onclick="closeAccountModal()" style="background: none; border: none; font-size: 1.5rem; color: #64748b; cursor: pointer; line-height: 1;">&times;</button>
         </div>
@@ -392,10 +411,10 @@ $sortVal = $sort ?? 'newest';
         <!-- TAB NAVIGATION -->
         <div style="display: flex; border-bottom: 1px solid #e2e8f0; background: #ffffff; padding: 0 1.5rem; gap: 0.5rem;">
             <button type="button" id="tabDetailBtn" onclick="switchDetailTab('info')" style="padding: 0.85rem 1rem; border: none; background: none; font-weight: 700; font-size: 0.88rem; color: #0d9488; border-bottom: 3px solid #0d9488; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <?= icon('user', '', 15) ?> <span>1. thông tin chi tiết</span>
+                <?= icon('user', '', 15) ?> <span>1. Thông tin chi tiết</span>
             </button>
             <button type="button" id="tabHistoryBtn" onclick="switchDetailTab('history')" style="padding: 0.85rem 1rem; border: none; background: none; font-weight: 600; font-size: 0.88rem; color: #64748b; border-bottom: 3px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-                <?= icon('clock', '', 15) ?> <span>2. lịch sử Thay đổi (Audit trail)</span>
+                <?= icon('clock', '', 15) ?> <span>2. Lịch sử thay đổi (Audit trail)</span>
                 <span id="detailHistoryBadge" style="display: none; background: #0d9488; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px;">0</span>
             </button>
         </div>
@@ -1344,9 +1363,15 @@ async function executeDeleteAccount() {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = null;
+        try {
+            data = JSON.parse(rawText);
+        } catch (parseErr) {
+            data = null;
+        }
 
-        if (res.ok && data.success) {
+        if (res.ok && data && data.success) {
             closeDeleteModal();
             if (typeof Toast !== 'undefined') {
                 Toast.show(data.message || 'Đã xoá tài khoản thành công!', 'success');
@@ -1358,7 +1383,9 @@ async function executeDeleteAccount() {
                 window.location.reload();
             }, 600);
         } else {
-            errMsg.innerText = data.message || 'Mật khẩu quản trị viên không chính xác!';
+            errMsg.innerText = (data && data.message)
+                ? data.message
+                : ('Không thể xoá tài khoản (mã lỗi ' + res.status + '), vui lòng thử lại!');
             errMsg.style.display = 'block';
             deleteBtn.disabled = false;
             deleteBtn.innerHTML = 'Xác nhận Xoá vĩnh viễn';

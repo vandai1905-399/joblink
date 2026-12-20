@@ -291,8 +291,7 @@ if (!function_exists('parseJobShiftHours')) {
 <div class="employer-profile-page">
     <div class="employer-profile-title">
         <div>
-            <h1>Hồ sơ doanh nghiệp</h1>
-            <p>Cập nhật thông tin công ty, trụ sở chính, các chi nhánh và ca làm việc mẫu</p>
+            <h1 style="margin: 0;">Hồ sơ doanh nghiệp</h1>
         </div>
     </div>
 
@@ -933,6 +932,17 @@ document.addEventListener('DOMContentLoaded', function() {
             syncBranchBadge();
             syncShiftBadge();
         });
+    }
+
+    // Đồng bộ tức thì logo và tên doanh nghiệp lên thanh sidebar của Dashboard mẹ (khi chạy trong iframe)
+    if (window.parent && window.parent !== window) {
+        try {
+            window.parent.postMessage({
+                action: 'syncUserHeader',
+                avatarUrl: <?= json_encode($empAvatar) ?>,
+                displayName: <?= json_encode($employer['employer_name'] ?? '') ?>
+            }, '*');
+        } catch (err) {}
     }
 });
 

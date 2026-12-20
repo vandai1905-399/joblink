@@ -152,6 +152,15 @@ class JobRequestController {
             }
         }
 
+        // Nạp sẵn cache phân tích AI để tránh N+1 SQL query
+        AIService::seedSeekersCache([$candidate]);
+        AIService::seedJobsCache($allEmployerJobs, $employer);
+        $primeJobIds = array_column($applications, 'job_post_id');
+        if ($selectedJobId > 0) {
+            $primeJobIds[] = $selectedJobId;
+        }
+        AIService::primeAnalysisCache([$seekerId], $primeJobIds);
+
         $selectedJob = null;
         $matchAnalysis = null;
         if ($selectedJobId > 0) {
@@ -163,6 +172,9 @@ class JobRequestController {
             }
             if (!$selectedJob) {
                 $selectedJob = JobPost::findById($selectedJobId);
+                if ($selectedJob) {
+                    AIService::seedJobsCache([$selectedJob]);
+                }
             }
             if ($selectedJob) {
                 $matchAnalysis = AIService::analyzeJobFit($seekerId, $selectedJobId);
@@ -327,7 +339,18 @@ class JobRequestController {
     public function getEmployerApplications() {
         $user = AuthController::checkRole(['EMPLOYER_ADMIN']);
         $employer = UserEmployer::findByAccountId($user['account_id']);
-        $applications = JobRequest::getByEmployer($employer['employer_id'] ?? 0);
+        $employerId = intval($employer['employer_id'] ?? 0);
+        $applications = JobRequest::getByEmployer($employerId);
+        $employerJobsList = $employerId > 0 ? JobPost::getByEmployer($employerId) : [];
+
+        // Nạp hàng loạt cache để tránh N+1 SQL query trong vòng lặp analyzeJobFit
+        if (!empty($applications)) {
+            AIService::seedJobsCache($employerJobsList, $employer);
+            AIService::primeAnalysisCache(
+                array_column($applications, 'seeker_id'),
+                array_column($applications, 'job_post_id')
+            );
+        }
 
         // Tính điểm tương thích AI cho từng đơn ứng tuyển
         foreach ($applications as &$app) {

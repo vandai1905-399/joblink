@@ -93,37 +93,53 @@ ob_start();
 }
 
 .sm-table-wrap {
+    overflow-y: auto;
     overflow-x: auto;
-    max-height: 320px;
+    max-height: 340px;
+    position: relative;
 }
 
 .sm-list-table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 0.86rem;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.82rem;
 }
 
+.sm-list-table .sm-w-stt { width: 42px; }
+.sm-list-table .sm-w-job { width: auto; }
+.sm-list-table .sm-w-emp { width: 19%; }
+.sm-list-table .sm-w-date { width: 88px; }
+.sm-list-table .sm-w-time { width: 66px; }
+.sm-list-table .sm-w-format { width: 86px; }
+.sm-list-table .sm-w-status { width: 150px; }
+.sm-list-table .sm-w-action { width: 90px; }
+
 .sm-list-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: #f8fafc;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+    background: #f8fafc !important;
     color: #475569;
-    font-size: 0.75rem;
+    font-size: 0.71rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
-    padding: 0.7rem 0.85rem;
+    letter-spacing: 0.015em;
+    padding: 0.62rem 0.5rem;
     border-bottom: 1px solid #e2e8f0;
     text-align: left;
     white-space: nowrap;
 }
 
 .sm-list-table tbody td {
-    padding: 0.78rem 0.85rem;
+    padding: 0.68rem 0.5rem;
     border-bottom: 1px solid #f1f5f9;
     color: #334155;
     vertical-align: middle;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    line-height: 1.38;
 }
 
 .sm-list-table tbody tr:last-child td {
@@ -294,7 +310,6 @@ ob_start();
 <div class="sm-page-header">
     <div>
         <h1 class="sm-page-title">Lịch phỏng vấn và cuộc hẹn</h1>
-        <p class="sm-page-sub">Chọn một cuộc phỏng vấn ở bảng bên dưới để xem đầy đủ chi tiết địa điểm, hướng dẫn chuẩn bị và kết quả.</p>
     </div>
     <span class="sm-total-badge">
         <?= icon('calendar', '', 14) ?> <?= count($meetingsList) ?> cuộc phỏng vấn
@@ -312,16 +327,27 @@ ob_start();
     </div>
 
     <div class="sm-table-wrap">
-        <table class="sm-list-table">
+        <table class="sm-list-table" data-no-sticky="1">
+            <colgroup>
+                <col class="sm-w-stt">
+                <col class="sm-w-job">
+                <col class="sm-w-emp">
+                <col class="sm-w-date">
+                <col class="sm-w-time">
+                <col class="sm-w-time">
+                <col class="sm-w-format">
+                <col class="sm-w-status">
+                <col class="sm-w-action">
+            </colgroup>
             <thead>
                 <tr>
                     <th class="sm-col-center">STT</th>
                     <th>Vị trí phỏng vấn</th>
                     <th>Nhà tuyển dụng</th>
                     <th class="sm-col-nowrap">Ngày hẹn</th>
-                    <th class="sm-col-nowrap">Thời gian bắt đầu</th>
-                    <th class="sm-col-nowrap">Thời gian kết thúc</th>
-                    <th class="sm-col-nowrap">Hình thức</th>
+                    <th class="sm-col-center sm-col-nowrap">Bắt đầu</th>
+                    <th class="sm-col-center sm-col-nowrap">Kết thúc</th>
+                    <th class="sm-col-center sm-col-nowrap">Hình thức</th>
                     <th class="sm-col-nowrap">Trạng thái</th>
                     <th class="sm-col-center">Chi tiết</th>
                 </tr>
@@ -380,33 +406,33 @@ ob_start();
                             data-meeting-id="<?= $meetingId ?>"
                         >
                             <td class="sm-col-center" style="font-weight: 700; color: #64748b;"><?= $idx + 1 ?></td>
-                            <td style="font-weight: 700; color: #0f172a; min-width: 190px;">
+                            <td style="font-weight: 700; color: #0f172a;">
                                 <?= htmlspecialchars(formatJobTitle($m['job_title'] ?? 'Cuộc hẹn phỏng vấn')) ?>
                             </td>
-                            <td style="min-width: 155px; color: #0f766e; font-weight: 600;">
+                            <td style="color: #0f766e; font-weight: 600;">
                                 <?= htmlspecialchars($m['employer_name'] ?? '—') ?>
                             </td>
                             <td class="sm-col-nowrap" style="font-weight: 600;">
                                 <?= htmlspecialchars($meetingDateText) ?>
                             </td>
-                            <td class="sm-col-nowrap" style="font-weight: 800; color: #0d9488;">
+                            <td class="sm-col-center sm-col-nowrap" style="font-weight: 800; color: #0d9488;">
                                 <?= htmlspecialchars($startTimeText) ?>
                             </td>
-                            <td class="sm-col-nowrap" style="color: #475569; font-weight: 600;">
+                            <td class="sm-col-center sm-col-nowrap" style="color: #475569; font-weight: 600;">
                                 <?= htmlspecialchars($endTimeText) ?>
                             </td>
-                            <td class="sm-col-nowrap">
-                                <span class="badge <?= $isOnline ? 'badge-primary' : 'badge-slate' ?>" style="font-size: 0.74rem; padding: 0.2rem 0.5rem;">
+                            <td class="sm-col-center sm-col-nowrap">
+                                <span class="badge <?= $isOnline ? 'badge-primary' : 'badge-slate' ?>" style="font-size: 0.72rem; padding: 0.18rem 0.45rem;">
                                     <?= $isOnline ? 'Trực tuyến' : 'Trực tiếp' ?>
                                 </span>
                             </td>
-                            <td class="sm-col-nowrap">
-                                <span class="badge <?= $statusClass ?>" style="font-size: 0.74rem; padding: 0.22rem 0.55rem;">
+                            <td>
+                                <span class="badge <?= $statusClass ?>" style="font-size: 0.72rem; padding: 0.2rem 0.48rem; white-space: normal; line-height: 1.25;">
                                     <?= htmlspecialchars($statusLabel) ?>
                                 </span>
                             </td>
                             <td class="sm-col-center">
-                                <span class="sm-row-action-chip">Xem nội dung</span>
+                                <span class="sm-row-action-chip">Xem</span>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -590,7 +616,7 @@ ob_start();
                     </button>
                 <?php endif; ?>
 
-                <a href="<?= url('/seeker/applied-jobs') ?>" class="btn btn-outline btn-sm" style="font-size: 0.78rem; padding: 0.35rem 0.68rem;">
+                <a href="<?= url('/seeker/applied-jobs') ?>" style="display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; font-weight: 700; padding: 0.38rem 0.75rem; border-radius: 8px; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; text-decoration: none; white-space: nowrap;">
                     Xem tiến độ
                 </a>
             </div>
@@ -899,7 +925,7 @@ document.addEventListener('DOMContentLoaded', function() {
             row.setAttribute('aria-selected', match ? 'true' : 'false');
             const chip = row.querySelector('.sm-row-action-chip');
             if (chip) {
-                chip.textContent = match ? 'Đang xem' : 'Xem nội dung';
+                chip.textContent = match ? 'Đang xem' : 'Xem';
             }
         });
 

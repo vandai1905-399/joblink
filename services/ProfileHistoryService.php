@@ -373,38 +373,69 @@ class ProfileHistoryService {
 
         if (!empty($filters['search'])) {
             $search = '%' . trim($filters['search']) . '%';
-            $where[] = "(l.changed_by_name LIKE :s1 OR l.field_label LIKE :s2 OR l.change_summary LIKE :s3 OR a.username LIKE :s4)";
+            $where[] = "(l.changed_by_name LIKE :s1 OR l.field_label LIKE :s2 OR l.change_summary LIKE :s3 OR a.username LIKE :s4 OR actor.username LIKE :s5 OR us.full_name LIKE :s6 OR ue.employer_name LIKE :s7 OR ust.full_name LIKE :s8)";
             $params[':s1'] = $search;
             $params[':s2'] = $search;
             $params[':s3'] = $search;
             $params[':s4'] = $search;
+            $params[':s5'] = $search;
+            $params[':s6'] = $search;
+            $params[':s7'] = $search;
+            $params[':s8'] = $search;
         }
 
         $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
         try {
-            // Đếm tổng số bản ghi
-            $countStmt = $db->prepare("
-                SELECT COUNT(*) FROM profile_change_logs l
-                LEFT JOIN user_accounts a ON l.target_account_id = a.account_id
-                {$whereSql}
-            ");
+            // Đếm tổng số bản ghi (bỏ 5 LEFT JOIN không cần thiết khi không có từ khóa tìm kiếm)
+            if (empty($filters['search'])) {
+                $countStmt = $db->prepare("SELECT COUNT(*) FROM profile_change_logs l {$whereSql}");
+            } else {
+                $countStmt = $db->prepare("
+                    SELECT COUNT(*) FROM profile_change_logs l
+                    LEFT JOIN user_accounts a ON l.target_account_id = a.account_id
+                    LEFT JOIN user_accounts actor ON l.changed_by_account_id = actor.account_id
+                    LEFT JOIN user_seekers us ON l.target_type = 'SEEKER' AND us.seeker_id = l.target_id
+                    LEFT JOIN user_employers ue ON l.target_type = 'EMPLOYER' AND ue.employer_id = l.target_id
+                    LEFT JOIN user_staffs ust ON l.target_type = 'STAFF' AND ust.staff_id = l.target_id
+                    {$whereSql}
+                ");
+            }
             $countStmt->execute($params);
             $total = (int)$countStmt->fetchColumn();
 
-            // Lấy dữ liệu phân trang kèm thông tin chủ tài khoản
+            $sort = $filters['sort'] ?? 'newest';
+            switch ($sort) {
+                case 'oldest':
+                    $orderBySql = "ORDER BY l.created_at ASC, l.log_id ASC";
+                    break;
+                case 'target_asc':
+                    $orderBySql = "ORDER BY target_display_name ASC, l.log_id DESC";
+                    break;
+                case 'field_asc':
+                    $orderBySql = "ORDER BY l.field_label ASC, l.log_id DESC";
+                    break;
+                case 'newest':
+                default:
+                    $orderBySql = "ORDER BY l.created_at DESC, l.log_id DESC";
+                    break;
+            }
+
+            // Lấy dữ liệu phân trang kèm thông tin chủ tài khoản & tài khoản người thực hiện
             $sql = "
                 SELECT l.*, a.username as target_username, a.email as target_email,
-                       CASE
-                           WHEN l.target_type = 'SEEKER' THEN (SELECT full_name FROM user_seekers WHERE seeker_id = l.target_id)
-                           WHEN l.target_type = 'EMPLOYER' THEN (SELECT employer_name FROM user_employers WHERE employer_id = l.target_id)
-                           WHEN l.target_type = 'STAFF' THEN (SELECT full_name FROM user_staffs WHERE staff_id = l.target_id)
-                           ELSE COALESCE(a.username, '')
-                       END as target_display_name
+                       actor.username as actor_username, actor.email as actor_email,
+                       actor_role.role_name as actor_role_name,
+                       COALESCE(us.full_name, ue.employer_name, ust.full_name, a.username, '') as target_display_name
                 FROM profile_change_logs l
                 LEFT JOIN user_accounts a ON l.target_account_id = a.account_id
+                LEFT JOIN user_accounts actor ON l.changed_by_account_id = actor.account_id
+                LEFT JOIN user_roles actor_role ON actor.user_role_id = actor_role.user_role_id
+                LEFT JOIN user_seekers us ON l.target_type = 'SEEKER' AND us.seeker_id = l.target_id
+                LEFT JOIN user_employers ue ON l.target_type = 'EMPLOYER' AND ue.employer_id = l.target_id
+                LEFT JOIN user_staffs ust ON l.target_type = 'STAFF' AND ust.staff_id = l.target_id
                 {$whereSql}
-                ORDER BY l.created_at DESC, l.log_id DESC
+                {$orderBySql}
                 LIMIT :limit OFFSET :offset
             ";
 
@@ -445,22 +476,31 @@ class ProfileHistoryService {
         }
 
         $html = "
-        <div class='table-responsive' style='overflow-x: auto;'>
-            <table class='table' style='width: 100%; border-collapse: collapse; font-size: 0.88rem;'>
+        <div class='table-responsive' style='overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;'>
+            <table class='table' data-no-sticky='1' style='width: 100%; margin: 0; border-collapse: collapse; font-size: 0.84rem; table-layout: fixed;'>
+                <colgroup>
+                    <col style='width: 106px;'>
+                    <col style='width: 132px;'>
+                    <col style='width: 26%;'>
+                    <col style='width: 26%;'>
+                    <col style='width: 148px;'>
+                </colgroup>
                 <thead>
-                    <tr style='background: #f1f5f9; border-bottom: 2px solid #cbd5e1; color: #334155; text-align: left;'>
-                        <th style='padding: 0.75rem 1rem; width: 140px;'>Thời gian</th>
-                        <th style='padding: 0.75rem 1rem; width: 160px;'>Trường thay đổi</th>
-                        <th style='padding: 0.75rem 1rem;'>Nội dung cũ</th>
-                        <th style='padding: 0.75rem 1rem;'>Nội dung mới</th>
-                        <th style='padding: 0.75rem 1rem; width: 190px;'>Người thực hiện</th>
+                    <tr style='background: #f8fafc; border-bottom: 1.5px solid #e2e8f0; color: #334155; text-align: left;'>
+                        <th style='padding: 0.65rem 0.7rem; font-size: 0.76rem; font-weight: 700;'>Thời gian</th>
+                        <th style='padding: 0.65rem 0.7rem; font-size: 0.76rem; font-weight: 700;'>Trường thay đổi</th>
+                        <th style='padding: 0.65rem 0.7rem; font-size: 0.76rem; font-weight: 700;'>Nội dung cũ</th>
+                        <th style='padding: 0.65rem 0.7rem; font-size: 0.76rem; font-weight: 700;'>Nội dung mới</th>
+                        <th style='padding: 0.65rem 0.7rem; font-size: 0.76rem; font-weight: 700;'>Người thực hiện</th>
                     </tr>
                 </thead>
                 <tbody>
         ";
 
         foreach ($logs as $log) {
-            $dateFormatted = date('d/m/Y H:i:s', strtotime($log['created_at']));
+            $ts = strtotime($log['created_at']);
+            $datePart = $ts ? date('d/m/Y', $ts) : '';
+            $timePart = $ts ? date('H:i:s', $ts) : '';
             $fieldLabel = htmlspecialchars($log['field_label'] ?? $log['field_name']);
             $oldVal = htmlspecialchars($log['old_value'] ?? '');
             $newVal = htmlspecialchars($log['new_value'] ?? '');
@@ -468,24 +508,33 @@ class ProfileHistoryService {
             $isSelf = ($log['change_type'] === 'SELF_UPDATE');
 
             $badgeActor = $isSelf
-                ? "<span style='display: inline-flex; align-items: center; gap: 4px; padding: 0.2rem 0.5rem; background: #e0f2fe; color: #0369a1; border-radius: 6px; font-weight: 700; font-size: 0.78rem;'>👤 {$actor}</span>"
-                : "<span style='display: inline-flex; align-items: center; gap: 4px; padding: 0.2rem 0.5rem; background: #fef3c7; color: #92400e; border-radius: 6px; font-weight: 700; font-size: 0.78rem;'>🛡️ {$actor}</span>";
+                ? "<span style='display: inline-block; padding: 0.22rem 0.5rem; background: #e0f2fe; color: #0369a1; border-radius: 6px; font-weight: 700; font-size: 0.75rem; line-height: 1.35; overflow-wrap: break-word;'>{$actor}</span>"
+                : "<span style='display: inline-block; padding: 0.22rem 0.5rem; background: #fef3c7; color: #92400e; border-radius: 6px; font-weight: 700; font-size: 0.75rem; line-height: 1.35; overflow-wrap: break-word;'>{$actor}</span>";
+
+            $oldBadge = $oldVal !== ''
+                ? "<span style='display: inline-block; max-width: 100%; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 0.22rem 0.48rem; border-radius: 6px; font-size: 0.79rem; line-height: 1.4; overflow-wrap: anywhere; box-sizing: border-box;'>{$oldVal}</span>"
+                : "<span style='color: #94a3b8; font-size: 0.78rem;'>Trống</span>";
+
+            $newBadge = $newVal !== ''
+                ? "<span style='display: inline-block; max-width: 100%; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; padding: 0.22rem 0.48rem; border-radius: 6px; font-size: 0.79rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; box-sizing: border-box;'>{$newVal}</span>"
+                : "<span style='color: #94a3b8; font-size: 0.78rem;'>Trống</span>";
 
             $html .= "
-                <tr style='border-bottom: 1px solid #e2e8f0; transition: background 0.15s;' onmouseover=\"this.style.background='#f8fafc'\" onmouseout=\"this.style.background='transparent'\">
-                    <td style='padding: 0.75rem 1rem; white-space: nowrap; font-weight: 600; color: #475569;'>
-                        {$dateFormatted}
+                <tr style='border-bottom: 1px solid #f1f5f9; transition: background 0.15s;' onmouseover=\"this.style.background='#f8fafc'\" onmouseout=\"this.style.background='transparent'\">
+                    <td style='padding: 0.65rem 0.7rem; vertical-align: top; color: #475569;'>
+                        <div style='font-weight: 700; font-size: 0.8rem; color: #0f172a;'>{$datePart}</div>
+                        <div style='font-size: 0.74rem; color: #64748b; margin-top: 2px;'>{$timePart}</div>
                     </td>
-                    <td style='padding: 0.75rem 1rem;'>
-                        <span style='font-weight: 700; color: #0f172a;'>{$fieldLabel}</span>
+                    <td style='padding: 0.65rem 0.7rem; vertical-align: top; overflow-wrap: break-word;'>
+                        <span style='font-weight: 700; color: #0f172a; font-size: 0.82rem; line-height: 1.35;'>{$fieldLabel}</span>
                     </td>
-                    <td style='padding: 0.75rem 1rem; color: #dc2626; word-break: break-word;'>
-                        <span style='background: #fee2e2; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.82rem;'>{$oldVal}</span>
+                    <td style='padding: 0.65rem 0.7rem; vertical-align: top;'>
+                        {$oldBadge}
                     </td>
-                    <td style='padding: 0.75rem 1rem; color: #16a34a; word-break: break-word;'>
-                        <span style='background: #dcfce7; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.82rem; font-weight: 600;'>{$newVal}</span>
+                    <td style='padding: 0.65rem 0.7rem; vertical-align: top;'>
+                        {$newBadge}
                     </td>
-                    <td style='padding: 0.75rem 1rem;'>
+                    <td style='padding: 0.65rem 0.7rem; vertical-align: top;'>
                         {$badgeActor}
                     </td>
                 </tr>

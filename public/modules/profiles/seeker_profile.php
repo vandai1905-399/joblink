@@ -413,8 +413,7 @@ $workTypeOptions = [
     <!-- TIÊU ĐỀ TRANG và NÚT AI TỐI ƯU -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
         <div>
-            <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin: 0 0 0.25rem 0;">Hồ sơ năng lực và tối ưu AI đề xuất</h1>
-            <p style="color: var(--slate-500); font-size: 0.95rem; margin: 0;">Hoàn thiện thông tin kỹ năng để hệ thống AI đề xuất chính xác các công việc phù hợp với bạn nhất</p>
+            <h1 style="font-size: 1.65rem; font-weight: 800; color: var(--dark); margin: 0;">Hồ sơ năng lực và tối ưu AI đề xuất</h1>
         </div>
     </div>
 
@@ -654,7 +653,7 @@ $workTypeOptions = [
                             <label class="form-label" style="font-weight: 800; color: #0f172a; margin: 0; font-size: 0.92rem; display: flex; align-items: center; gap: 0.35rem;">
                                 <?= icon('file_text', '', 14) ?> Danh sách minh chứng kỹ năng và chứng chỉ nghề nghiệp (nếu có):
                             </label>
-                            <button type="button" class="btn btn-outline btn-sm" onclick="addProofRow()" style="font-size: 0.78rem; font-weight: 700; color: #ffffff; border-color: #0284c7; background: #0284c7;">
+                            <button type="button" onclick="addProofRow()" style="font-size: 0.78rem; font-weight: 700; color: #ffffff; border: 1px solid #0284c7; background: #0284c7; padding: 0.35rem 0.75rem; border-radius: 7px; cursor: pointer; font-family: inherit;">
                                 + Thêm minh chứng
                             </button>
                         </div>
@@ -680,7 +679,7 @@ $workTypeOptions = [
                                             <input type="text" name="proof_link[]" value="<?= htmlspecialchars($proof['link'] ?? '') ?>" class="form-control" style="font-size: 0.82rem; padding: 0.35rem 0.5rem;" placeholder="https://drive.google...">
                                         </div>
                                         <div style="align-self: flex-end;">
-                                            <button type="button" class="btn btn-outline btn-sm" onclick="this.closest('.proof-row').remove()" style="color: #dc2626; border-color: #fca5a5; font-size: 0.8rem; padding: 0.35rem 0.6rem;">&times;</button>
+                                            <button type="button" onclick="this.closest('.proof-row').remove()" title="Xóa minh chứng" style="width: 30px; height: 30px; border-radius: 7px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">&times;</button>
                                         </div>
                                     </div>
                                 <?php endforeach; ?>
@@ -700,7 +699,7 @@ $workTypeOptions = [
                             <span style="background: #ede9fe; color: #7c3aed; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800;">4</span>
                             <span>Lịch sử làm việc và kinh nghiệm thực tế</span>
                         </h4>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="addWorkRow()" style="font-size: 0.78rem; font-weight: 700; color: #ffffff; border-color: #7c3aed; background: #7c3aed;">
+                        <button type="button" onclick="addWorkRow()" style="font-size: 0.78rem; font-weight: 700; color: #ffffff; border: 1px solid #7c3aed; background: #7c3aed; padding: 0.35rem 0.75rem; border-radius: 7px; cursor: pointer; font-family: inherit;">
                             + Thêm lịch sử làm việc
                         </button>
                     </div>
@@ -711,10 +710,10 @@ $workTypeOptions = [
                     <div id="workHistoryContainer" style="display: flex; flex-direction: column; gap: 1rem;">
                         <?php if (!empty($workHistory)): ?>
                             <?php foreach ($workHistory as $wIdx => $work): ?>
-                                <div class="work-row" style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 1rem; position: relative;">
-                                    <button type="button" onclick="this.closest('.work-row').remove()" style="position: absolute; right: 8px; top: 8px; background: none; border: none; font-size: 1.2rem; color: #ef4444; cursor: pointer;">&times;</button>
+                                <div class="work-row" style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; padding: 1rem 1.05rem; position: relative;">
+                                    <button type="button" onclick="this.closest('.work-row').remove()" title="Xóa mục lịch sử" style="position: absolute; right: 10px; top: 10px; width: 26px; height: 26px; border-radius: 6px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">&times;</button>
 
-                                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem;">
+                                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; padding-right: 2rem;">
                                         <div>
                                             <label style="font-size: 0.78rem; font-weight: 700; color: #4c1d95;">Tên công ty / doanh nghiệp *</label>
                                             <input type="text" name="work_company[]" value="<?= htmlspecialchars($work['company_name'] ?? '') ?>" class="form-control" style="font-size: 0.85rem; padding: 0.4rem 0.6rem;" placeholder="VD: Công ty TNHH ABC..." required>
@@ -777,9 +776,9 @@ $workTypeOptions = [
                             </div>
                         </div>
 
-                        <div style="display: flex; align-items: center; gap: 0.65rem; flex-shrink: 0;">
-                            <span class="badge badge-outline" style="font-size: 0.75rem; font-weight: 600;">Lưu vết tự động</span>
-                            <span class="btn btn-sm btn-outline" style="pointer-events: none; font-size: 0.8rem; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 20px; color: #0d9488; border-color: #99f6e4; background: #f0fdfa; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        <div style="display: flex; align-items: center; gap: 0.6rem; flex-shrink: 0;">
+                            <span class="badge badge-outline" style="font-size: 0.74rem; font-weight: 600;">Lưu vết tự động</span>
+                            <span style="pointer-events: none; font-size: 0.8rem; font-weight: 700; padding: 0.35rem 0.78rem; border-radius: 999px; color: #0f766e; border: 1px solid #99f6e4; background: #f0fdfa; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
                                 <span id="toggleHistoryText">Mở rộng xem</span>
                                 <svg id="toggleHistoryChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.25s ease;">
                                     <polyline points="6 9 12 15 18 9"></polyline>
@@ -825,16 +824,16 @@ $workTypeOptions = [
                 <div id="ai-profile-optimizer-result" style="<?= !empty($profileAdvice) ? '' : 'display: none;' ?>">
                     <?php if (!empty($profileAdvice)): ?>
                         <div class="card" style="background: linear-gradient(135deg, #f0fdfa 0%, #f0f9ff 100%); border: 1px solid #99f6e4; border-radius: 14px; padding: 1.25rem; box-shadow: 0 4px 14px rgba(13,148,136,0.06);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; border-bottom: 1px solid #ccfbf1; padding-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
-                                <div>
-                                    <div style="display: flex; align-items: center; gap: 0.4rem;">
-                                        <span class="badge <?= $profileAdvice['badge_class'] ?? 'badge-primary' ?>" style="font-size: 0.75rem; font-weight: 700;"><?= $profileAdvice['completeness_level'] ?? 'Hoàn thiện cơ bản' ?></span>
-                                        <span style="font-size: 0.7rem; padding: 0.15rem 0.45rem; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('sparkle', '', 11) ?> <?= htmlspecialchars($profileAdvice['ai_provider'] ?? 'Google Gemini AI') ?></span>
-                                    </div>
-                                    <h4 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0.35rem 0 0 0;">Độ hoàn thiện hồ sơ</h4>
+                            <div style="margin-bottom: 0.85rem; border-bottom: 1px solid #ccfbf1; padding-bottom: 0.7rem;">
+                                <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.45rem;">
+                                    <span class="badge <?= $profileAdvice['badge_class'] ?? 'badge-primary' ?>" style="font-size: 0.74rem; font-weight: 700;"><?= $profileAdvice['completeness_level'] ?? 'Hoàn thiện cơ bản' ?></span>
+                                    <span style="font-size: 0.7rem; padding: 0.15rem 0.45rem; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('sparkle', '', 11) ?> <?= htmlspecialchars($profileAdvice['ai_provider'] ?? 'Google Gemini AI') ?></span>
                                 </div>
-                                <div style="font-size: 1.6rem; font-weight: 900; color: #0d9488;">
-                                    <span><?= $profileAdvice['score'] ?? 80 ?>%</span>
+                                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+                                    <h4 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0;">Độ hoàn thiện hồ sơ</h4>
+                                    <div style="font-size: 1.55rem; font-weight: 900; color: #0d9488; line-height: 1;">
+                                        <span><?= $profileAdvice['score'] ?? 80 ?>%</span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -992,7 +991,7 @@ function addProofRow() {
             <input type="text" name="proof_link[]" class="form-control" style="font-size: 0.82rem; padding: 0.35rem 0.5rem;" placeholder="https://drive.google...">
         </div>
         <div style="align-self: flex-end;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="this.closest('.proof-row').remove()" style="color: #dc2626; border-color: #fca5a5; font-size: 0.8rem; padding: 0.35rem 0.6rem;">&times;</button>
+            <button type="button" onclick="this.closest('.proof-row').remove()" title="Xóa minh chứng" style="width: 30px; height: 30px; border-radius: 7px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">&times;</button>
         </div>
     `;
     container.appendChild(row);
@@ -1005,10 +1004,10 @@ function addWorkRow() {
 
     const row = document.createElement('div');
     row.className = 'work-row';
-    row.style.cssText = 'background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 1rem; position: relative;';
+    row.style.cssText = 'background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; padding: 1rem 1.05rem; position: relative;';
     row.innerHTML = `
-        <button type="button" onclick="this.closest('.work-row').remove()" style="position: absolute; right: 8px; top: 8px; background: none; border: none; font-size: 1.2rem; color: #ef4444; cursor: pointer;">&times;</button>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem;">
+        <button type="button" onclick="this.closest('.work-row').remove()" title="Xóa mục lịch sử" style="position: absolute; right: 10px; top: 10px; width: 26px; height: 26px; border-radius: 6px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">&times;</button>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; padding-right: 2rem;">
             <div>
                 <label style="font-size: 0.78rem; font-weight: 700; color: #4c1d95;">Tên công ty / Doanh nghiệp *</label>
                 <input type="text" name="work_company[]" class="form-control" style="font-size: 0.85rem; padding: 0.4rem 0.6rem;" placeholder="VD: Công ty TNHH ABC..." required>
@@ -1816,6 +1815,18 @@ function formatExpectedSalary(input) {
     const form = document.getElementById('seekerProfileForm');
     if (form) {
         form.addEventListener('unsaved:reset', hydrateAllFromHidden);
+    }
+
+    // Đồng bộ tức thì ảnh đại diện và họ tên lên thanh sidebar của Dashboard mẹ (khi chạy trong iframe)
+    if (window.parent && window.parent !== window) {
+        try {
+            const avatarEl = document.getElementById('seeker_avatar_img');
+            window.parent.postMessage({
+                action: 'syncUserHeader',
+                avatarUrl: avatarEl ? avatarEl.src : '',
+                displayName: <?= json_encode($seeker['full_name'] ?? '') ?>
+            }, '*');
+        } catch (err) {}
     }
 })();
 </script>

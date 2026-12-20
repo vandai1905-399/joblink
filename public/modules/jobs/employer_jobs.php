@@ -144,7 +144,7 @@ ob_start();
     .ej-jobs-table .ej-col-title { width: auto; }
     .ej-jobs-table .ej-col-shift { width: 18.5%; }
     .ej-jobs-table .ej-col-salary { width: 14.5%; }
-    .ej-jobs-table .ej-col-qty { width: 86px; }
+    .ej-jobs-table .ej-col-qty { width: 108px; }
     .ej-jobs-table .ej-col-deadline { width: 92px; }
     .ej-jobs-table .ej-col-status { width: 136px; }
     .ej-jobs-table .ej-col-action { width: 124px; }
@@ -217,6 +217,54 @@ ob_start();
         font-weight: 600;
         font-size: 0.81rem;
         white-space: nowrap;
+        color: #475569;
+    }
+
+    .ej-qty-ratio {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 2px;
+        padding: 0.18rem 0.5rem;
+        border-radius: 999px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        color: #475569;
+        transition: all 0.15s ease;
+    }
+
+    .ej-qty-ratio.has-applicants {
+        background: #f0fdfa;
+        border-color: #99f6e4;
+        color: #0f766e;
+    }
+
+    .ej-qty-ratio.is-enough {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+        color: #15803d;
+    }
+
+    a.ej-qty-ratio:hover {
+        filter: brightness(0.96);
+        text-decoration: none;
+    }
+
+    .ej-qty-applied {
+        font-weight: 800;
+    }
+
+    .ej-qty-sep {
+        opacity: 0.65;
+        margin: 0 1px;
+    }
+
+    .ej-qty-unit {
+        font-size: 0.74rem;
+        font-weight: 600;
+        opacity: 0.85;
+        margin-left: 2px;
     }
 
     .ej-deadline-cell {
@@ -472,7 +520,7 @@ ob_start();
                     <th>Chức danh công việc</th>
                     <th>Hình thức / Ca làm</th>
                     <th>Mức lương</th>
-                    <th>Số lượng</th>
+                    <th title="Số người đã ứng tuyển / Số lượng cần tuyển">Ứng tuyển / Cần</th>
                     <th>Hạn nộp</th>
                     <th>Trạng thái</th>
                     <th>Xử lý</th>
@@ -532,7 +580,28 @@ ob_start();
                                 </div>
                             </td>
                             <td class="ej-salary-cell" data-label="Mức lương"><?= formatSalary($job['salary_amount'], $empType) ?></td>
-                            <td class="ej-qty-cell" data-label="Số lượng"><?= intval($job['number_of_positions']) ?> người</td>
+                            <?php
+                                $appliedCount = intval($job['applied_count'] ?? 0);
+                                $neededCount = max(1, intval($job['number_of_positions'] ?? 1));
+                                $qtyBadgeClass = $appliedCount >= $neededCount
+                                    ? 'is-enough'
+                                    : ($appliedCount > 0 ? 'has-applicants' : '');
+                                $qtyTooltip = "{$appliedCount} người đã ứng tuyển / Cần tuyển {$neededCount} người";
+                            ?>
+                            <td class="ej-qty-cell" data-label="Ứng tuyển / Cần">
+                                <?php if ($status === 'approved'): ?>
+                                    <a href="<?= url('/employer/jobs/' . $jobId . '/candidates') ?>"
+                                       class="ej-qty-ratio <?= $qtyBadgeClass ?> workspace-nav-link"
+                                       data-title="NLĐ: <?= htmlspecialchars($job['job_title']) ?>"
+                                       title="<?= htmlspecialchars($qtyTooltip) ?>">
+                                        <span class="ej-qty-applied"><?= $appliedCount ?></span><span class="ej-qty-sep">/</span><span><?= $neededCount ?></span><span class="ej-qty-unit">người</span>
+                                    </a>
+                                <?php else: ?>
+                                    <span class="ej-qty-ratio <?= $qtyBadgeClass ?>" title="<?= htmlspecialchars($qtyTooltip) ?>">
+                                        <span class="ej-qty-applied"><?= $appliedCount ?></span><span class="ej-qty-sep">/</span><span><?= $neededCount ?></span><span class="ej-qty-unit">người</span>
+                                    </span>
+                                <?php endif; ?>
+                            </td>
                             <td class="ej-deadline-cell" data-label="Hạn nộp"><?= date('d/m/Y', strtotime($job['application_deadline'])) ?></td>
                             <td class="ej-status-cell" data-label="Trạng thái">
                                 <?php if ($status === 'approved'): ?>

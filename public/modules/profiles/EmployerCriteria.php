@@ -5,6 +5,19 @@ require_once __DIR__ . '/../../../config/Database.php';
 
 class EmployerCriteria {
 
+    private static $employerCache = [];
+    private static $activeConfigCache = [];
+
+    public static function clearCache($employerId = null) {
+        if ($employerId === null) {
+            self::$employerCache = [];
+            self::$activeConfigCache = [];
+        } else {
+            $eid = intval($employerId);
+            unset(self::$employerCache[$eid], self::$activeConfigCache[$eid]);
+        }
+    }
+
     /**
      * Danh sách tiêu chí mặc định ban đầu của hệ thống
      */
@@ -126,8 +139,14 @@ class EmployerCriteria {
      * Lấy toàn bộ danh sách tiêu chí của 1 nhà tuyển dụng
      */
     public static function getByEmployer($employerId) {
+        $eid = intval($employerId);
+        if ($eid <= 0) return [];
+        if (isset(self::$employerCache[$eid])) {
+            return self::$employerCache[$eid];
+        }
+
         $db = Database::getConnection();
-        if (!$db || empty($employerId)) return [];
+        if (!$db) return [];
 
         try {
             $stmt = $db->prepare("
@@ -135,16 +154,17 @@ class EmployerCriteria {
                 WHERE employer_id = :eid
                 ORDER BY display_order ASC, criteria_id ASC
             ");
-            $stmt->execute([':eid' => $employerId]);
+            $stmt->execute([':eid' => $eid]);
             $list = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             // Nếu nhà tuyển dụng chưa có bộ tiêu chí riêng -> tự động khởi tạo bộ mặc định
             if (empty($list)) {
-                self::seedDefaults($employerId);
-                $stmt->execute([':eid' => $employerId]);
+                self::seedDefaults($eid);
+                $stmt->execute([':eid' => $eid]);
                 $list = $stmt->fetchAll(PDO::FETCH_ASSOC);
             }
 
+            self::$employerCache[$eid] = $list;
             return $list;
         } catch (Throwable $e) {
             error_log("[EmployerCriteria::getByEmployer Error] " . $e->getMessage());
@@ -156,6 +176,7 @@ class EmployerCriteria {
      * Bật / Tắt (chọn hoặc bỏ chọn lọc) 1 tiêu chí
      */
     public static function toggle($criteriaId, $employerId, $isActive) {
+        self::clearCache($employerId);
         $db = Database::getConnection();
         if (!$db) return false;
 
@@ -180,6 +201,7 @@ class EmployerCriteria {
      * Thêm tiêu chí mới riêng cho nhà tuyển dụng
      */
     public static function add($employerId, $name, $desc = '') {
+        self::clearCache($employerId);
         $db = Database::getConnection();
         if (!$db || empty($name)) return false;
 
@@ -213,6 +235,7 @@ class EmployerCriteria {
      * Xóa 1 tiêu chí của nhà tuyển dụng
      */
     public static function delete($criteriaId, $employerId) {
+        self::clearCache($employerId);
         $db = Database::getConnection();
         if (!$db) return false;
 
@@ -235,6 +258,7 @@ class EmployerCriteria {
      * Khôi phục toàn bộ tiêu chí về mặc định
      */
     public static function resetDefaults($employerId) {
+        self::clearCache($employerId);
         $db = Database::getConnection();
         if (!$db) return false;
 
@@ -252,7 +276,15 @@ class EmployerCriteria {
      * Lấy cấu hình các tiêu chí đang active và custom của nhà tuyển dụng để truyền vào AI Matching
      */
     public static function getActiveConfig($employerId) {
-        $all = self::getByEmployer($employerId);
+        $eid = intval($employerId);
+        if ($eid <= 0) {
+            return ['active_keys' => [], 'inactive_keys' => [], 'active_custom' => [], 'all' => []];
+        }
+        if (isset(self::$activeConfigCache[$eid])) {
+            return self::$activeConfigCache[$eid];
+        }
+
+        $all = self::getByEmployer($eid);
         $activeKeys = [];
         $inactiveKeys = [];
         $activeCustom = [];
@@ -277,11 +309,13 @@ class EmployerCriteria {
             }
         }
 
-        return [
+        $cfg = [
             'active_keys'   => $activeKeys,
             'inactive_keys' => $inactiveKeys,
             'active_custom' => $activeCustom,
             'all'           => $all
         ];
+        self::$activeConfigCache[$eid] = $cfg;
+        return $cfg;
     }
 }

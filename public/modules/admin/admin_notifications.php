@@ -3,7 +3,7 @@
 <div class="notifications-page-header" style="margin-bottom: 1.75rem;">
     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem;">
+            <div style="display: flex; align-items: center; gap: 0.6rem;">
                 <span style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(13, 148, 136, 0.15); color: #0d9488;">
                     <?= icon('bell', '', 20) ?>
                 </span>
@@ -12,7 +12,6 @@
                     <?= (count($pendingJobs) + count($pendingEmployers) + count($systemMessages)) ?> mục mới
                 </span>
             </div>
-            <p style="color: var(--slate-500); font-size: 0.92rem; margin: 0;">Toàn bộ thông báo hệ thống, việc làm chờ duyệt, doanh nghiệp xác minh và nhật ký hoạt động trên sàn</p>
         </div>
         <div style="display: flex; align-items: center; gap: 0.6rem;">
             <button type="button" class="btn btn-outline btn-sm btn-mark-all-read-page" onclick="window.markAllNotificationsRead && window.markAllNotificationsRead(event, true);" style="display: inline-flex; align-items: center; gap: 0.4rem; color: #0d9488; border-color: #99f6e4;">
@@ -188,7 +187,7 @@
         <?php if (empty($pendingJobs) && empty($pendingEmployers) && empty($systemMessages)): ?>
             <div style="text-align: center; padding: 3.5rem 1rem; color: var(--slate-400);">
                 <div style="margin-bottom: 0.75rem; color: #10b981;"><?= icon('check_circle', '', 48) ?></div>
-                <h3 style="color: var(--dark); font-size: 1.2rem; font-weight: 700; margin-bottom: 0.3rem;">hệ thống Đang vận hành trơn tru!</h3>
+                <h3 style="color: var(--dark); font-size: 1.2rem; font-weight: 700; margin-bottom: 0.3rem;">Hệ thống đang vận hành trơn tru!</h3>
                 <p style="font-size: 0.9rem;">Hiện tại không có thông báo khẩn cấp hoặc hoạt động chờ xử lý nào tồn đọng.</p>
             </div>
         <?php endif; ?>

@@ -5,6 +5,12 @@ require_once __DIR__ . '/../../../config/Database.php';
 
 class UserEmployer {
 
+    private static $accountCache = [];
+
+    public static function clearCache() {
+        self::$accountCache = [];
+    }
+
     public static function all() {
         $db = Database::getConnection();
         if (!$db) return [];
@@ -13,8 +19,8 @@ class UserEmployer {
             return $db->query("
                 SELECT e.*,
                     ds.serial_number as digital_cert_serial, ds.issuer_ca as digital_cert_ca, ds.cert_fingerprint as digital_cert_fp,
-                    COALESCE((SELECT ROUND(AVG(overall_rating),1) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review' AND r.approval_status='approved'), e.avg_rating, 5.0) as avg_rating,
-                    COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review' AND r.approval_status='approved'), e.total_reviews, 0) as total_reviews
+                    COALESCE((SELECT ROUND(AVG(overall_rating),1) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review'), e.avg_rating, 5.0) as avg_rating,
+                    COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review'), e.total_reviews, 0) as total_reviews
                 FROM user_employers e
                 JOIN user_accounts a ON e.account_id = a.account_id
                 JOIN user_roles r ON a.user_role_id = r.user_role_id
@@ -36,8 +42,8 @@ class UserEmployer {
             $stmt = $db->prepare("
                 SELECT e.*,
                     ds.serial_number as digital_cert_serial, ds.issuer_ca as digital_cert_ca, ds.cert_fingerprint as digital_cert_fp, ds.valid_from as cert_valid_from, ds.valid_to as cert_valid_to,
-                    COALESCE((SELECT ROUND(AVG(overall_rating),1) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review' AND r.approval_status='approved'), e.avg_rating, 5.0) as avg_rating,
-                    COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review' AND r.approval_status='approved'), e.total_reviews, 0) as total_reviews
+                    COALESCE((SELECT ROUND(AVG(overall_rating),1) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review'), e.avg_rating, 5.0) as avg_rating,
+                    COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review'), e.total_reviews, 0) as total_reviews
                 FROM user_employers e
                 LEFT JOIN digital_signatures ds ON e.employer_id = ds.employer_id AND ds.status = 'active'
                 WHERE e.employer_id = :id
@@ -51,6 +57,10 @@ class UserEmployer {
     }
 
     public static function findByAccountId($accountId) {
+        $aid = intval($accountId);
+        if ($aid > 0 && array_key_exists($aid, self::$accountCache)) {
+            return self::$accountCache[$aid];
+        }
         $db = Database::getConnection();
         if (!$db) return null;
 
@@ -61,9 +71,10 @@ class UserEmployer {
                 LEFT JOIN digital_signatures ds ON e.employer_id = ds.employer_id AND ds.status = 'active'
                 WHERE e.account_id = :account_id
             ");
-            $stmt->execute([':account_id' => $accountId]);
+            $stmt->execute([':account_id' => $aid]);
             $emp = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($emp) {
+                self::$accountCache[$aid] = $emp;
                 return $emp;
             }
 
@@ -74,7 +85,7 @@ class UserEmployer {
                 JOIN user_roles r ON a.user_role_id = r.user_role_id
                 WHERE a.account_id = :acc_id
             ");
-            $stmtAcc->execute([':acc_id' => $accountId]);
+            $stmtAcc->execute([':acc_id' => $aid]);
             $acc = $stmtAcc->fetch(PDO::FETCH_ASSOC);
             if ($acc && $acc['role_code'] === 'EMPLOYER_ADMIN') {
                 $db->prepare("
@@ -85,10 +96,13 @@ class UserEmployer {
                     ':name' => $acc['username'],
                     ':email' => $acc['email']
                 ]);
-                $stmt->execute([':account_id' => $accountId]);
-                return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                $stmt->execute([':account_id' => $aid]);
+                $created = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                self::$accountCache[$aid] = $created;
+                return $created;
             }
 
+            self::$accountCache[$aid] = null;
             return null;
         } catch (PDOException $e) {
             error_log("[UserEmployer::findByAccountId Error] " . $e->getMessage());
@@ -173,6 +187,8 @@ class UserEmployer {
         } catch (PDOException $e) {
             error_log("[UserEmployer::updateProfile Error] " . $e->getMessage());
             return false;
+        } finally {
+            self::$accountCache = [];
         }
     }
 
@@ -203,6 +219,8 @@ class UserEmployer {
         } catch (PDOException $e) {
             error_log("[UserEmployer::saveWorkShifts Error] " . $e->getMessage());
             return false;
+        } finally {
+            self::$accountCache = [];
         }
     }
 
@@ -220,6 +238,8 @@ class UserEmployer {
         } catch (PDOException $e) {
             error_log("[UserEmployer::updateVerification Error] " . $e->getMessage());
             return false;
+        } finally {
+            self::$accountCache = [];
         }
     }
 }

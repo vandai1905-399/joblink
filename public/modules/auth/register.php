@@ -1,31 +1,58 @@
 <?php
 $extraCss = ['css/auth/register.css'];
-$extraJs = ['js/auth/auth.js'];
+$extraJs = ['data/vietnam_locations_v2.js', 'js/auth/auth.js'];
 ob_start();
 
 $initialStep = isset($step) && in_array($step, [1, 2, 3]) ? $step : 1;
+$draftData = $draft ?? ($_SESSION['register_draft'] ?? null);
 $currentUser = $user ?? ($_SESSION['user'] ?? null);
-$currentRole = $currentUser['role_code'] ?? 'JOB_SEEKER';
-$initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
+$currentRole = $draftData['role_type'] ?? ($currentUser['role_code'] ?? 'JOB_SEEKER');
+
+$selectedWorkTypes = parsePreferredEmploymentTypes($profile['preferred_employment_type'] ?? 'full_time');
+if (empty($selectedWorkTypes)) {
+    $selectedWorkTypes = ['full_time'];
+}
+$workTypeOptions = [
+    'full_time' => 'Full-time',
+    'part_time' => 'Part-time',
+    'temporary' => 'Thời vụ / Xoay ca'
+];
 ?>
 
-<div class="register-wizard-wrapper">
-    <div class="register-card">
-        <!-- THANH TIẾN TRÌNH 3 BƯỚC (STEP INDICATOR TRACKER) -->
+<div class="register-wizard-wrapper <?= $initialStep === 2 ? 'is-step-2' : '' ?>"
+     id="register-wizard-wrapper"
+     data-initial-step="<?= $initialStep ?>"
+     data-cancel-url="<?= url('/auth/register-cancel') ?>">
+    <div class="register-card" id="register-card">
+        <!-- THANH TIẾN TRÌNH 3 BƯỚC -->
         <div class="wizard-progress-bar">
-            <div class="wizard-progress-fill" id="wizard-progress-fill" style="width: <?= $initialStep === 1 ? '0%' : ($initialStep === 2 ? '50%' : '100%') ?>;"></div>
+            <div class="wizard-progress-track">
+                <div class="wizard-progress-fill" id="wizard-progress-fill" style="width: <?= $initialStep === 1 ? '0%' : ($initialStep === 2 ? '50%' : '100%') ?>;"></div>
+            </div>
 
-            <div class="wizard-step-item <?= $initialStep >= 1 ? ($initialStep === 1 ? 'active' : 'completed') : '' ?>" id="wizard-indicator-1">
+            <div class="wizard-step-item <?= $initialStep >= 1 ? ($initialStep === 1 ? 'active' : 'completed') : '' ?> <?= $initialStep === 2 ? 'clickable' : '' ?>"
+                 id="wizard-indicator-1"
+                 data-step="1"
+                 role="button"
+                 tabindex="0"
+                 title="Quay lại kiểm tra hoặc chỉnh sửa bước 1"
+                 onclick="AuthController.handleWizardStepClick(1)">
                 <div class="wizard-step-circle">1</div>
                 <div class="wizard-step-label">Tài khoản và vai trò</div>
             </div>
 
-            <div class="wizard-step-item <?= $initialStep >= 2 ? ($initialStep === 2 ? 'active' : 'completed') : '' ?>" id="wizard-indicator-2">
+            <div class="wizard-step-item <?= $initialStep >= 2 ? ($initialStep === 2 ? 'active' : 'completed') : '' ?> <?= $initialStep === 1 ? 'clickable' : '' ?>"
+                 id="wizard-indicator-2"
+                 data-step="2"
+                 role="button"
+                 tabindex="0"
+                 title="Kiểm tra và chuyển sang bước 2"
+                 onclick="AuthController.handleWizardStepClick(2)">
                 <div class="wizard-step-circle">2</div>
                 <div class="wizard-step-label">Thông tin hồ sơ</div>
             </div>
 
-            <div class="wizard-step-item <?= $initialStep === 3 ? 'active' : '' ?>" id="wizard-indicator-3">
+            <div class="wizard-step-item <?= $initialStep === 3 ? 'active' : '' ?>" id="wizard-indicator-3" data-step="3">
                 <div class="wizard-step-circle">3</div>
                 <div class="wizard-step-label">Hoàn tất</div>
             </div>
@@ -33,53 +60,55 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
 
         <div class="wizard-card-body">
             <!-- ============================================================= -->
-            <!-- BƯỚC 1: TÀI KHOẢN ĐĂNG NHẬP và CHỌN VAI TRÒ                     -->
+            <!-- BƯỚC 1: TÀI KHOẢN ĐĂNG NHẬP VÀ CHỌN VAI TRÒ                     -->
             <!-- ============================================================= -->
             <div class="wizard-step-panel <?= $initialStep === 1 ? 'active' : '' ?>" id="wizard-panel-1">
-                <div style="text-align: center; margin-bottom: 1.75rem;">
-                    <h2 style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">Tạo tài khoản mới</h2>
-                    <p style="font-size: 0.9rem; color: #64748b; margin: 0;">Bước 1/3: Chọn vai trò và thiết lập thông tin đăng nhập</p>
+                <div class="register-step-header">
+                    <h2 class="register-step-title">Tạo tài khoản mới</h2>
                 </div>
 
-                <form id="form-register-step-1" action="<?= url('/auth/register') ?>" method="POST" onsubmit="event.preventDefault(); AuthController.registerStep1(event);">
+                <form id="form-register-step-1" action="<?= url('/auth/register') ?>" method="POST">
                     <!-- CHỌN VAI TRÒ -->
-
-                    <div class="form-group">
-                        <label class="form-label" style="font-weight: 700;">Bạn tham gia JobLink với vai trò nào? *</label>
-                        <input type="hidden" name="role_type" id="input_role_type" value="JOB_SEEKER">
+                    <div class="form-group register-role-group">
+                        <input type="hidden" name="role_type" id="input_role_type" value="<?= htmlspecialchars($currentRole) ?>">
 
                         <div class="role-select-container">
-                            <div class="role-card-btn selected" data-role="JOB_SEEKER" onclick="selectRole('JOB_SEEKER')">
-                                <div class="role-badge-check"><?= icon('check', '', 12) ?></div>
-                                <span class="role-icon"><?= icon('user', '', 28) ?></span>
+                            <div class="role-card-btn <?= $currentRole === 'JOB_SEEKER' ? 'selected' : '' ?>" data-role="JOB_SEEKER" onclick="selectRole('JOB_SEEKER')">
+                                <div class="role-badge-check"><?= icon('check', '', 11) ?></div>
+                                <span class="role-icon"><?= icon('user', '', 20) ?></span>
                                 <div class="role-name">Người lao động</div>
-                                <div class="role-desc">Tìm việc linh hoạt, nhận gợi ý AI và tích lũy điểm uy tín</div>
                             </div>
-                            <div class="role-card-btn" data-role="EMPLOYER_ADMIN" onclick="selectRole('EMPLOYER_ADMIN')">
-                                <div class="role-badge-check"><?= icon('check', '', 12) ?></div>
-                                <span class="role-icon"><?= icon('building', '', 28) ?></span>
+                            <div class="role-card-btn <?= $currentRole === 'EMPLOYER_ADMIN' ? 'selected' : '' ?>" data-role="EMPLOYER_ADMIN" onclick="selectRole('EMPLOYER_ADMIN')">
+                                <div class="role-badge-check"><?= icon('check', '', 11) ?></div>
+                                <span class="role-icon"><?= icon('building', '', 20) ?></span>
                                 <div class="role-name">Nhà tuyển dụng</div>
-                                <div class="role-desc">Đăng tin tuyển dụng, quản lý ca làm và xác thực doanh nghiệp</div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label" id="username_label">Số điện thoại đăng nhập (Tên tài khoản) *</label>
-                        <input type="tel" name="username" id="input_username" class="form-control" required
-                               placeholder="" autocomplete="username" maxlength="10">
-                        <small id="username_hint" style="display: block; margin-top: 0.35rem; font-size: 0.8rem; color: #0d9488; font-weight: 500;">
-                            Đối với Người lao động, tên tài khoản chính là Số điện thoại của bạn (10 chữ số).
-                        </small>
+                    <div class="form-row register-form-row">
+                        <div class="form-group">
+                            <label class="form-label" id="username_label">
+                                <?= $currentRole === 'EMPLOYER_ADMIN' ? 'Tên tài khoản doanh nghiệp *' : 'Số điện thoại đăng nhập (Tên tài khoản) *' ?>
+                            </label>
+                            <input type="<?= $currentRole === 'EMPLOYER_ADMIN' ? 'text' : 'tel' ?>"
+                                   name="username"
+                                   id="input_username"
+                                   class="form-control"
+                                   required
+                                   placeholder=""
+                                   autocomplete="username"
+                                   maxlength="<?= $currentRole === 'EMPLOYER_ADMIN' ? '30' : '10' ?>"
+                                   value="<?= htmlspecialchars($draftData['username'] ?? '') ?>">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Địa chỉ Email liên hệ *</label>
+                            <input type="email" name="email" id="input_email" class="form-control" required placeholder="name@example.com" autocomplete="email" value="<?= htmlspecialchars($draftData['email'] ?? '') ?>">
+                        </div>
                     </div>
 
-
-                    <div class="form-group">
-                        <label class="form-label">Địa chỉ Email liên hệ *</label>
-                        <input type="email" name="email" class="form-control" required placeholder="name@example.com" autocomplete="email">
-                    </div>
-
-                    <div class="form-row">
+                    <div class="form-row register-form-row">
                         <div class="form-group">
                             <label class="form-label">Mật khẩu *</label>
                             <input type="password" name="password" id="input_password" class="form-control" required placeholder="Tối thiểu 6 ký tự" autocomplete="new-password">
@@ -90,45 +119,35 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                         </div>
                     </div>
 
-                    <button type="submit" id="btn-submit-step-1" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem; font-weight: 700; margin-top: 0.75rem; border-radius: 10px; box-shadow: 0 4px 12px rgba(13,148,136,0.25);">
-                        Lưu tài khoản và tiếp tục sang bước 2
-                    </button>
+                    <div class="register-step1-footer">
+                        <div class="register-login-link">
+                            Đã có tài khoản? <a href="<?= url('/auth/login') ?>">Đăng nhập ngay</a>
+                        </div>
+                        <button type="submit" id="btn-submit-step-1" class="btn btn-primary register-nav-btn">
+                            Tiếp
+                        </button>
+                    </div>
                 </form>
-
-                <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: #64748b;">
-                    Đã có tài khoản? <a href="<?= url('/auth/login') ?>" style="color: #0d9488; font-weight: 700;">Đăng nhập ngay</a>
-                </div>
             </div>
 
 
             <!-- ============================================================= -->
-            <!-- BƯỚC 2: THÔNG TIN HỒ sơ CHI TIẾT                               -->
+            <!-- BƯỚC 2: THÔNG TIN HỒ SƠ CHI TIẾT (ĐỒNG BỘ TRANG HỒ SƠ)         -->
             <!-- ============================================================= -->
             <div class="wizard-step-panel <?= $initialStep === 2 ? 'active' : '' ?>" id="wizard-panel-2">
-                <div style="text-align: center; margin-bottom: 1.75rem;">
-                    <div style="display: inline-flex; align-items: center; gap: 0.4rem; background: #e0f2fe; color: #0369a1; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.5rem;">
-                        <?= icon('check', '', 12) ?> Đã lưu thông tin tài khoản thành công
-                    </div>
-                    <h2 style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-bottom: 0.35rem;">Hoàn thiện hồ sơ của bạn</h2>
-                    <p style="font-size: 0.9rem; color: #64748b; margin: 0;">Bước 2/3: Điền thông tin để hệ thống AI kết nối cơ hội phù hợp nhất</p>
+                <div class="register-step-header register-step-header-step2">
+                    <h2 class="register-step-title">Hoàn thiện hồ sơ của bạn</h2>
                 </div>
 
-                <form id="form-register-step-2" action="<?= url('/auth/register-step2') ?>" method="POST" onsubmit="event.preventDefault(); AuthController.registerStep2(event);">
-                    <!-- NỘI DUNG CHO NGƯỜI LAO ĐỘNG -->
-
+                <form id="form-register-step-2" action="<?= url('/auth/register-step2') ?>" method="POST">
+                    <!-- NỘI DUNG CHO NGƯỜI LAO ĐỘNG (GIỐNG TRANG HỒ SƠ NĂNG LỰC) -->
                     <div id="step2-seeker-fields" style="<?= ($currentRole === 'JOB_SEEKER' || empty($currentRole)) ? '' : 'display: none;' ?>">
-                        <div class="form-row">
+                        <!-- Hàng 1: Họ tên, Ngày sinh, Giới tính, SĐT / Zalo -->
+                        <div class="form-row register-grid-4">
                             <div class="form-group">
-                                <label class="form-label">Họ và Tên đầy đủ *</label>
-                                <input type="text" name="full_name" id="step2_full_name" class="form-control" placeholder="Ví dụ: Nguyễn Văn An" value="<?= htmlspecialchars($profile['full_name'] ?? ($currentUser['display_name'] ?? '')) ?>">
+                                <label class="form-label">Họ và Tên *</label>
+                                <input type="text" name="full_name" id="step2_full_name" class="form-control" placeholder="Ví dụ: Nguyễn Văn An" value="<?= htmlspecialchars($profile['full_name'] ?? '') ?>">
                             </div>
-                            <div class="form-group">
-                                <label class="form-label">Số điện thoại liên hệ *</label>
-                                <input type="text" name="phone_number" id="step2_phone_number" class="form-control" placeholder="0901234567" value="<?= htmlspecialchars($profile['phone_number'] ?? ($currentUser['username'] ?? '')) ?>">
-                            </div>
-                        </div>
-
-                        <div class="form-row">
                             <div class="form-group">
                                 <label class="form-label">Ngày sinh</label>
                                 <input type="date" name="date_of_birth" class="form-control" value="<?= htmlspecialchars($profile['date_of_birth'] ?? '') ?>">
@@ -141,105 +160,216 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                                     <option value="Khác" <?= ($profile['gender'] ?? '') === 'Khác' ? 'selected' : '' ?>>Khác</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label class="form-label">Số điện thoại / Zalo *</label>
+                                <input type="text" name="phone_number" id="step2_phone_number" class="form-control" placeholder="0901234567" value="<?= htmlspecialchars($profile['phone_number'] ?? ($currentRole === 'JOB_SEEKER' ? ($draftData['username'] ?? '') : '')) ?>">
+                            </div>
                         </div>
 
+                        <!-- Hàng 2: CCCD, Học vấn, Vị trí mong muốn, Mức lương kỳ vọng -->
+                        <div class="form-row register-grid-4">
+                            <div class="form-group">
+                                <label class="form-label">Số CCCD / Mã định danh</label>
+                                <input type="text" name="id_card_number" class="form-control" placeholder="12 chữ số CCCD" value="<?= htmlspecialchars($profile['id_card_number'] ?? '') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Trình độ học vấn</label>
+                                <select name="education_level" class="form-control">
+                                    <option value="">-- Chọn trình độ --</option>
+                                    <option value="Đại học" <?= ($profile['education_level'] ?? '') === 'Đại học' ? 'selected' : '' ?>>Đại học</option>
+                                    <option value="Cao đẳng" <?= ($profile['education_level'] ?? '') === 'Cao đẳng' ? 'selected' : '' ?>>Cao đẳng</option>
+                                    <option value="Trung cấp" <?= ($profile['education_level'] ?? '') === 'Trung cấp' ? 'selected' : '' ?>>Trung cấp / Nghề</option>
+                                    <option value="THPT" <?= ($profile['education_level'] ?? '') === 'THPT' ? 'selected' : '' ?>>Tốt nghiệp THPT</option>
+                                    <option value="Sau đại học" <?= ($profile['education_level'] ?? '') === 'Sau đại học' ? 'selected' : '' ?>>Sau đại học (ThS, TS)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Vị trí / Chức danh mong muốn</label>
+                                <input type="text" name="desired_position" class="form-control" placeholder="Kế toán kho, Barista, Bán hàng..." value="<?= htmlspecialchars($profile['desired_position'] ?? '') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Mức lương kỳ vọng</label>
+                                <div class="register-salary-wrap">
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           id="step2_expected_salary"
+                                           name="expected_salary"
+                                           class="form-control register-salary-input"
+                                           placeholder="8.000.000"
+                                           value="<?= !empty($profile['expected_salary']) ? number_format((float)$profile['expected_salary'], 0, ',', '.') : '' ?>"
+                                           oninput="formatRegisterSalary(this)">
+                                    <span class="register-salary-unit">VNĐ</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hàng 3: Hình thức làm việc ưu tiên + Khu vực ưu tiên (Tỉnh/TP + Phường/Xã) -->
+                        <div class="form-row register-pref-row">
+                            <div class="form-group">
+                                <label class="form-label">Hình thức làm việc ưu tiên</label>
+                                <div class="register-work-type-list" id="regWorkTypeChecklist" role="group" aria-label="Hình thức làm việc ưu tiên">
+                                    <?php foreach ($workTypeOptions as $typeValue => $typeLabel):
+                                        $isChecked = in_array($typeValue, $selectedWorkTypes, true);
+                                    ?>
+                                        <label class="register-work-type-pill">
+                                            <input type="checkbox"
+                                                   name="preferred_employment_type[]"
+                                                   value="<?= htmlspecialchars($typeValue) ?>"
+                                                   <?= $isChecked ? 'checked' : '' ?>>
+                                            <span><?= htmlspecialchars($typeLabel) ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Khu vực làm việc ưu tiên</label>
+                                <input type="hidden" name="preferred_location" id="step2_preferred_location" value="<?= htmlspecialchars($profile['preferred_location'] ?? '') ?>">
+                                <div class="register-loc-pair">
+                                    <select id="reg_pref_province_select" class="form-control" aria-label="Tỉnh / Thành phố ưu tiên">
+                                        <option value="">-- Tỉnh / Thành phố --</option>
+                                    </select>
+                                    <select id="reg_pref_ward_select" class="form-control" aria-label="Phường / Xã ưu tiên">
+                                        <option value="">Toàn bộ tỉnh / TP</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hàng 4: Địa chỉ thường trú và nơi ở hiện tại -->
                         <div class="form-group">
-                            <label class="form-label">Khu vực làm việc ưu tiên</label>
-                            <input type="text" name="preferred_location" id="step2_preferred_location" class="form-control" placeholder="Ví dụ: TP. Thủ Dầu Một, Thuận An, KCN VSIP..." value="<?= htmlspecialchars($profile['preferred_location'] ?? '') ?>">
-                            <div class="skill-tags-cloud">
-                                <span class="skill-tag-item" onclick="setLocationTag('TP. Thủ Dầu Một')">+ Thủ Dầu Một</span>
-                                <span class="skill-tag-item" onclick="setLocationTag('TP. Thuận An')">+ Thuận An</span>
-                                <span class="skill-tag-item" onclick="setLocationTag('TP. Dĩ An')">+ Dĩ An</span>
-                                <span class="skill-tag-item" onclick="setLocationTag('KCN VSIP 1 và 2')">+ KCN VSIP</span>
-                                <span class="skill-tag-item" onclick="setLocationTag('KCN Sóng thần')">+ KCN Sóng thần</span>
-                                <span class="skill-tag-item" onclick="setLocationTag('TP. Hồ Chí Minh')">+ TP.HCM</span>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label class="form-label">Vị trí / Nghề nghiệp mong muốn</label>
-                                <input type="text" name="desired_position" class="form-control" placeholder="Ví dụ: Nhân viên kho, Barista, Bán hàng, IT..." value="<?= htmlspecialchars($profile['desired_position'] ?? '') ?>">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Hình thức làm việc</label>
-                                <select name="preferred_employment_type" class="form-control">
-                                    <option value="full_time">Toàn thời gian (Full-time)</option>
-                                    <option value="part_time">Bán thời gian (Part-time)</option>
-                                    <option value="temporary">Thời vụ / Xoay ca linh hoạt</option>
+                            <label class="form-label">Địa chỉ thường trú và nơi ở hiện tại</label>
+                            <input type="hidden" name="address" id="step2_address" value="<?= htmlspecialchars($profile['address'] ?? '') ?>">
+                            <div class="register-address-grid">
+                                <input type="text" id="reg_addr_street_input" class="form-control" placeholder="Số nhà, tên đường / hẻm...">
+                                <select id="reg_addr_province_select" class="form-control" aria-label="Tỉnh / Thành phố thường trú">
+                                    <option value="">-- Tỉnh / Thành phố --</option>
+                                </select>
+                                <select id="reg_addr_ward_select" class="form-control" aria-label="Phường / Xã thường trú">
+                                    <option value="">-- Phường / Xã --</option>
                                 </select>
                             </div>
                         </div>
 
-                        <div class="form-group">
-                            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-                                <span>Kỹ năng nổi bật và Năng khiếu</span>
-                                <span style="font-size: 0.75rem; color: #0d9488; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('sparkle', '', 11) ?> Tăng 50% độ khớp việc làm AI</span>
-                            </label>
-                            <input type="text" name="skills" id="step2_skills_input" class="form-control" placeholder="Ví dụ: Tin học văn phòng, Bán hàng, Tiếng Anh giao tiếp..." value="<?= htmlspecialchars($profile['skills'] ?? '') ?>">
-                            <div class="skill-tags-cloud">
-                                <span class="skill-tag-item" onclick="addSkillTag('Tin học văn phòng')">+ Tin học văn phòng</span>
-                                <span class="skill-tag-item" onclick="addSkillTag('Giao tiếp tốt')">+ Giao tiếp tốt</span>
-                                <span class="skill-tag-item" onclick="addSkillTag('Làm việc nhóm')">+ Làm việc nhóm</span>
-                                <span class="skill-tag-item" onclick="addSkillTag('Bán hàng và CSKH')">+ Bán hàng và CSKH</span>
-                                <span class="skill-tag-item" onclick="addSkillTag('Tiếng Anh')">+ Tiếng Anh</span>
-                                <span class="skill-tag-item" onclick="addSkillTag('Lái xe')">+ Lái xe</span>
+                        <!-- Hàng 5: Kỹ năng chuyên môn, Số năm kinh nghiệm, Giới thiệu bản thân -->
+                        <div class="form-row register-skills-exp-row">
+                            <div class="form-group">
+                                <label class="form-label">Kỹ năng chuyên môn và năng khiếu</label>
+                                <input type="text" name="skills" id="step2_skills_input" class="form-control" placeholder="Tin học văn phòng, Bán hàng, Tiếng Anh..." value="<?= htmlspecialchars($profile['skills'] ?? '') ?>">
+                                <div class="skill-tags-cloud">
+                                    <span class="skill-tag-item" onclick="addSkillTag('Tin học văn phòng')">+ Tin học văn phòng</span>
+                                    <span class="skill-tag-item" onclick="addSkillTag('Giao tiếp tốt')">+ Giao tiếp tốt</span>
+                                    <span class="skill-tag-item" onclick="addSkillTag('Làm việc nhóm')">+ Làm việc nhóm</span>
+                                    <span class="skill-tag-item" onclick="addSkillTag('Tiếng Anh')">+ Tiếng Anh</span>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Số năm kinh nghiệm</label>
+                                <select name="experience_years" class="form-control">
+                                    <option value="0" <?= intval($profile['experience_years'] ?? 0) === 0 ? 'selected' : '' ?>>Chưa có / Mới tốt nghiệp</option>
+                                    <option value="1" <?= intval($profile['experience_years'] ?? 0) === 1 ? 'selected' : '' ?>>Dưới 1 năm</option>
+                                    <option value="2" <?= intval($profile['experience_years'] ?? 0) === 2 ? 'selected' : '' ?>>1 - 2 năm</option>
+                                    <option value="3" <?= intval($profile['experience_years'] ?? 0) === 3 ? 'selected' : '' ?>>3 - 5 năm</option>
+                                    <option value="5" <?= intval($profile['experience_years'] ?? 0) >= 5 ? 'selected' : '' ?>>Trên 5 năm</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Giới thiệu bản thân</label>
+                                <input type="text" name="bio" class="form-control" placeholder="Tóm tắt ngắn kinh nghiệm, mục tiêu..." value="<?= htmlspecialchars($profile['bio'] ?? '') ?>">
                             </div>
                         </div>
                     </div>
 
-                    <!-- NỘI DUNG CHO NHÀ TUYỂN DỤNG -->
+                    <!-- NỘI DUNG CHO NHÀ TUYỂN DỤNG (GIỐNG TRANG HỒ SƠ DOANH NGHIỆP) -->
                     <div id="step2-employer-fields" style="<?= ($currentRole === 'EMPLOYER_ADMIN') ? '' : 'display: none;' ?>">
-                        <div class="form-group">
-                            <label class="form-label">Tên doanh nghiệp / công ty / hộ kinh doanh *</label>
-                            <input type="text" name="employer_name" id="step2_employer_name" class="form-control" placeholder="Ví dụ: Công ty TNHH Giải pháp công nghệ toàn cầu" value="<?= htmlspecialchars($profile['employer_name'] ?? ($currentUser['display_name'] ?? '')) ?>">
-                        </div>
-
-                        <div class="form-row">
+                        <!-- Hàng 1: Tên doanh nghiệp, Loại hình, GPKD / MST -->
+                        <div class="form-row register-emp-row-3">
                             <div class="form-group">
-                                <label class="form-label">Người đại diện pháp luật / Tuyển dụng</label>
-                                <input type="text" name="representative_name" class="form-control" placeholder="Ví dụ: Ông Trần Quốc Bảo" value="<?= htmlspecialchars($profile['representative_name'] ?? '') ?>">
+                                <label class="form-label">Tên doanh nghiệp / Cửa hàng *</label>
+                                <input type="text" name="employer_name" id="step2_employer_name" class="form-control" placeholder="Công ty TNHH Giải pháp công nghệ..." value="<?= htmlspecialchars($profile['employer_name'] ?? '') ?>">
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Mã số thuế / Giấy phép ĐKKD</label>
+                                <label class="form-label">Loại hình doanh nghiệp</label>
+                                <select name="employer_type" class="form-control">
+                                    <option value="enterprise" <?= ($profile['employer_type'] ?? '') === 'enterprise' ? 'selected' : '' ?>>Doanh nghiệp lớn (Enterprise)</option>
+                                    <option value="sme" <?= ($profile['employer_type'] ?? 'sme') === 'sme' ? 'selected' : '' ?>>Doanh nghiệp vừa và nhỏ (SME)</option>
+                                    <option value="household" <?= ($profile['employer_type'] ?? '') === 'household' ? 'selected' : '' ?>>Hộ kinh doanh cá thể</option>
+                                    <option value="startup" <?= ($profile['employer_type'] ?? '') === 'startup' ? 'selected' : '' ?>>Khởi nghiệp (Startup)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Số GPKD / Mã số thuế</label>
                                 <input type="text" name="business_license_number" class="form-control" placeholder="Ví dụ: 3701234567" value="<?= htmlspecialchars($profile['business_license_number'] ?? '') ?>">
                             </div>
                         </div>
 
-                        <div class="form-row">
+                        <!-- Hàng 2: Người đại diện, Lĩnh vực, Hotline -->
+                        <div class="form-row register-grid-3">
                             <div class="form-group">
-                                <label class="form-label">Số điện thoại liên hệ doanh nghiệp</label>
-                                <input type="text" name="phone_number" class="form-control" placeholder="Ví dụ: 0274.3888.999" value="<?= htmlspecialchars($profile['phone_number'] ?? '') ?>">
+                                <label class="form-label">Người đại diện pháp luật</label>
+                                <input type="text" name="representative_name" class="form-control" placeholder="Họ và tên người đại diện" value="<?= htmlspecialchars($profile['representative_name'] ?? '') ?>">
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Lĩnh vực hoạt động chính</label>
-                                <input type="text" name="business_field" class="form-control" placeholder="Ví dụ: Sản xuất điện tử, F và B, Logistics..." value="<?= htmlspecialchars($profile['business_field'] ?? '') ?>">
+                                <label class="form-label">Lĩnh vực hoạt động</label>
+                                <input type="text" name="business_field" class="form-control" placeholder="F&B, Bán lẻ, Sản xuất, CNTT..." value="<?= htmlspecialchars($profile['business_field'] ?? '') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Số điện thoại Hotline</label>
+                                <input type="text" name="phone_number" id="step2_employer_phone" class="form-control" placeholder="Ví dụ: 0274.3888.999" value="<?= htmlspecialchars($profile['phone_number'] ?? '') ?>">
                             </div>
                         </div>
 
+                        <!-- Hàng 3: Email tuyển dụng, Website, Google Maps -->
+                        <div class="form-row register-grid-3">
+                            <div class="form-group">
+                                <label class="form-label">Email liên hệ tuyển dụng</label>
+                                <input type="email" name="contact_email" id="step2_employer_email" class="form-control" placeholder="tuyendung@company.vn" value="<?= htmlspecialchars($profile['contact_email'] ?? ($draftData['email'] ?? '')) ?>">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Website doanh nghiệp</label>
+                                <input type="url" name="website_url" class="form-control" placeholder="https://..." value="<?= htmlspecialchars($profile['website_url'] ?? '') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Link vị trí Google Maps</label>
+                                <input type="url" name="map_url" class="form-control" placeholder="https://maps.google.com/..." value="<?= htmlspecialchars($profile['map_url'] ?? '') ?>">
+                            </div>
+                        </div>
+
+                        <!-- Hàng 4: Địa chỉ trụ sở (Số nhà chi tiết + Tỉnh/TP + Phường/Xã) -->
                         <div class="form-group">
-                            <label class="form-label">Địa chỉ trụ sở / Nhà máy / Cơ sở làm việc</label>
-                            <input type="text" name="address" class="form-control" placeholder="Ví dụ: Lô B1, KCN VSIP 1, TP. Thuận An, Bình Dương" value="<?= htmlspecialchars($profile['address'] ?? '') ?>">
+                            <label class="form-label">Địa chỉ trụ sở</label>
+                            <input type="hidden" name="address" id="step2_employer_address" value="<?= htmlspecialchars($profile['address'] ?? '') ?>">
+                            <div class="register-address-grid">
+                                <input type="text" id="reg_emp_addr_street_input" class="form-control" placeholder="Số nhà, tên đường / tòa nhà...">
+                                <select id="reg_emp_addr_province_select" class="form-control" aria-label="Tỉnh / Thành phố trụ sở">
+                                    <option value="">-- Tỉnh / Thành phố --</option>
+                                </select>
+                                <select id="reg_emp_addr_ward_select" class="form-control" aria-label="Phường / Xã trụ sở">
+                                    <option value="">-- Phường / Xã --</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
-                    <div style="display: flex; gap: 1rem; margin-top: 1.75rem; flex-wrap: wrap;">
-                        <button type="button" id="btn-skip-step-2" class="btn" style="flex: 1; border: 1px solid #cbd5e1; color: #64748b; font-weight: 700; padding: 0.8rem; border-radius: 10px;">
-                            Bỏ qua và bổ sung sau
+                    <div class="register-step2-actions">
+                        <button type="button" id="btn-back-step-1" class="btn btn-secondary register-nav-btn">
+                            Trước
                         </button>
-                        <button type="submit" id="btn-submit-step-2" class="btn btn-primary" style="flex: 2; padding: 0.8rem; font-weight: 700; border-radius: 10px; box-shadow: 0 4px 12px rgba(13,148,136,0.25);">
-                            Lưu thông tin và Hoàn tất
+                        <button type="submit" id="btn-submit-step-2" class="btn btn-primary register-nav-btn">
+                            Tiếp
                         </button>
                     </div>
                 </form>
             </div>
 
             <!-- ============================================================= -->
-            <!-- BƯỚC 3: HOÀN TẤT và KHÁM PHÁ / ĐỀ XUẤT AI                       -->
+            <!-- BƯỚC 3: HOÀN TẤT                                               -->
             <!-- ============================================================= -->
             <div class="wizard-step-panel <?= $initialStep === 3 ? 'active' : '' ?>" id="wizard-panel-3">
                 <div class="celebration-box">
-                    <div class="celebration-icon" style="color: #0d9488; display: flex; justify-content: center;"><?= icon('award', '', 48) ?></div>
+                    <div class="celebration-icon"><?= icon('award', '', 42) ?></div>
                     <h2 class="celebration-title">Chào mừng bạn đến với JobLink!</h2>
                     <p class="celebration-subtitle">Tài khoản và hồ sơ của bạn đã được khởi tạo thành công trên hệ thống tuyển dụng việc làm uy tín.</p>
 
@@ -254,15 +384,15 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
                         </div>
                         <div class="identity-stat-item">
                             <div class="identity-stat-label">Điểm uy tín khởi đầu</div>
-                            <div class="identity-stat-val" style="color: #0d9488; display: inline-flex; align-items: center; gap: 0.25rem;">100/100 <?= icon('star_fill', '', 14) ?></div>
+                            <div class="identity-stat-val register-trust-val">100/100 <?= icon('star_fill', '', 14) ?></div>
                         </div>
                     </div>
 
                     <div class="action-buttons-group">
-                        <a href="<?= $currentRole === 'JOB_SEEKER' ? url('/jobs?ai_recommend=1') : url('/employer/jobs/create') ?>" id="btn-action-primary" class="btn btn-primary" style="padding: 0.9rem; font-size: 1rem; font-weight: 800; border-radius: 10px; text-decoration: none; box-shadow: 0 4px 14px rgba(13,148,136,0.3);">
-                            <?= $currentRole === 'JOB_SEEKER' ? 'Khám phá việc làm Phù hợp gợi Ý Từ AI' : 'Đăng tin tuyển dụng đầu tiên Ngay' ?>
+                        <a href="<?= $currentRole === 'JOB_SEEKER' ? url('/jobs?ai_recommend=1') : url('/employer/jobs/create') ?>" id="btn-action-primary" class="btn btn-primary register-finish-primary">
+                            <?= $currentRole === 'JOB_SEEKER' ? 'Khám phá việc làm phù hợp gợi ý từ AI' : 'Đăng tin tuyển dụng đầu tiên ngay' ?>
                         </a>
-                        <a href="<?= $currentRole === 'JOB_SEEKER' ? url('/seeker/dashboard') : url('/employer/dashboard') ?>" id="btn-action-secondary" class="btn" style="border: 1px solid #cbd5e1; color: #334155; padding: 0.8rem; font-weight: 700; border-radius: 10px; text-decoration: none;">
+                        <a href="<?= $currentRole === 'JOB_SEEKER' ? url('/seeker/dashboard') : url('/employer/dashboard') ?>" id="btn-action-secondary" class="btn btn-secondary register-finish-secondary">
                             Vào bảng điều khiển của tôi
                         </a>
                     </div>
@@ -273,6 +403,62 @@ $initialStep = ($currentUser && $initialStep === 1) ? 2 : $initialStep;
 </div>
 
 <script>
+function fitRegisterCardToViewport() {
+    const wrapper = document.getElementById('register-wizard-wrapper');
+    const card = document.getElementById('register-card');
+    if (!wrapper || !card) return;
+
+    // Trên thiết bị di động (<= 900px) giữ nguyên kích thước tự nhiên để nhập liệu dễ dàng
+    if (window.innerWidth <= 900) {
+        card.style.transform = '';
+        card.style.transformOrigin = '';
+        wrapper.style.height = '';
+        return;
+    }
+
+    card.style.transform = '';
+    card.style.transformOrigin = '';
+    wrapper.style.height = '';
+
+    const navbar = document.querySelector('header.navbar');
+    const navH = (navbar && window.getComputedStyle(navbar).display !== 'none')
+        ? navbar.getBoundingClientRect().height
+        : 0;
+    const availH = window.innerHeight - navH - 20;
+    const cardH = card.offsetHeight;
+
+    if (availH > 0 && cardH > availH) {
+        const scale = Math.max(0.7, Math.min(1, availH / cardH));
+        card.style.transformOrigin = 'top center';
+        card.style.transform = 'scale(' + scale.toFixed(4) + ')';
+        wrapper.style.height = Math.ceil(cardH * scale) + 'px';
+    }
+}
+
+function formatRegisterSalary(input) {
+    const raw = input.value.replace(/\D/g, '');
+    input.value = raw ? raw.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+}
+
+function syncStep2RoleFields(role) {
+    const seekerBox = document.getElementById('step2-seeker-fields');
+    const employerBox = document.getElementById('step2-employer-fields');
+    const isSeeker = (role === 'JOB_SEEKER');
+
+    if (seekerBox) {
+        seekerBox.style.display = isSeeker ? 'block' : 'none';
+        seekerBox.querySelectorAll('input, select, textarea').forEach(el => {
+            el.disabled = !isSeeker;
+        });
+    }
+    if (employerBox) {
+        employerBox.style.display = isSeeker ? 'none' : 'block';
+        employerBox.querySelectorAll('input, select, textarea').forEach(el => {
+            el.disabled = isSeeker;
+        });
+    }
+}
+
 function selectRole(role) {
     document.getElementById('input_role_type').value = role;
     document.querySelectorAll('.role-card-btn').forEach(btn => {
@@ -285,9 +471,7 @@ function selectRole(role) {
 
     const usernameLabel = document.getElementById('username_label');
     const usernameInput = document.getElementById('input_username');
-    const usernameHint = document.getElementById('username_hint');
 
-    // Cập nhật quy tắc Tên tài khoản theo vai trò
     if (role === 'JOB_SEEKER') {
         if (usernameLabel) usernameLabel.innerText = 'Số điện thoại đăng nhập (Tên tài khoản) *';
         if (usernameInput) {
@@ -296,33 +480,161 @@ function selectRole(role) {
             usernameInput.maxLength = 10;
             usernameInput.value = usernameInput.value.replace(/[^0-9]/g, '').slice(0, 10);
         }
-
-        if (usernameHint) {
-            usernameHint.innerHTML = 'Đối với Người lao động, tên tài khoản bắt buộc là Số điện thoại của bạn (10 chữ số).';
-            usernameHint.style.color = '#0d9488';
-        }
-        // Cập nhật ẩn hiện trường ở Bước 2
-        document.getElementById('step2-seeker-fields').style.display = 'block';
-        document.getElementById('step2-employer-fields').style.display = 'none';
     } else {
-        if (usernameLabel) usernameLabel.innerText = 'Tên tài khoản doanh nghiệp (Username chữ) *';
+        if (usernameLabel) usernameLabel.innerText = 'Tên tài khoản doanh nghiệp *';
         if (usernameInput) {
             usernameInput.type = 'text';
             usernameInput.placeholder = '';
             usernameInput.maxLength = 30;
         }
-        if (usernameHint) {
-            usernameHint.innerHTML = 'Tên tài khoản Nhà tuyển dụng ở dạng chữ viết liền không dấu (tên doanh nghiệp hoặc thương hiệu).';
-            usernameHint.style.color = '#d97706';
-        }
-        // Cập nhật ẩn hiện trường ở Bước 2
-        document.getElementById('step2-seeker-fields').style.display = 'none';
-        document.getElementById('step2-employer-fields').style.display = 'block';
     }
+
+    syncStep2RoleFields(role);
+    requestAnimationFrame(fitRegisterCardToViewport);
 }
 
-// Tự động hạn chế ký tự nhập theo vai trò
+function initRegisterVnLocations() {
+    const locations = Array.isArray(window.VN_LOCATIONS_V2) ? window.VN_LOCATIONS_V2 : [];
+    if (locations.length === 0) return;
+
+    const syncFns = [];
+
+    function findProv(code) {
+        const num = parseInt(code, 10);
+        return locations.find(p => p.c === num) || null;
+    }
+
+    function fillProvinces(selectEl) {
+        if (!selectEl) return;
+        const firstOpt = selectEl.options[0];
+        selectEl.innerHTML = '';
+        if (firstOpt) selectEl.appendChild(firstOpt);
+        locations.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = String(p.c);
+            opt.textContent = p.n;
+            selectEl.appendChild(opt);
+        });
+    }
+
+    function fillWards(provCode, wardEl, defaultText) {
+        if (!wardEl) return;
+        wardEl.innerHTML = '';
+        const def = document.createElement('option');
+        def.value = '';
+        def.textContent = defaultText;
+        wardEl.appendChild(def);
+        const prov = findProv(provCode);
+        if (prov && Array.isArray(prov.w)) {
+            prov.w.forEach(w => {
+                const opt = document.createElement('option');
+                opt.value = w.n;
+                opt.textContent = w.n;
+                wardEl.appendChild(opt);
+            });
+        }
+    }
+
+    function bindAddressGroup(hiddenEl, streetEl, provEl, wardEl) {
+        if (!hiddenEl || !provEl || !wardEl) return;
+        fillProvinces(provEl);
+
+        function sync() {
+            const parts = [];
+            const street = streetEl ? streetEl.value.trim() : '';
+            if (street) parts.push(street);
+            if (wardEl.value) parts.push(wardEl.value);
+            const prov = findProv(provEl.value);
+            if (prov) parts.push(prov.n);
+            hiddenEl.value = parts.join(', ');
+        }
+
+        // Khôi phục giá trị địa chỉ có sẵn (nếu có) thành 3 phần: Số nhà/đường, Tỉnh/TP, Phường/Xã
+        const initialVal = (hiddenEl.value || '').trim();
+        if (initialVal) {
+            const parts = initialVal.split(',').map(s => s.trim()).filter(Boolean);
+            let matchedProv = null;
+            if (parts.length > 0) {
+                const last = parts[parts.length - 1].toLowerCase();
+                matchedProv = locations.find(p => p.n.toLowerCase() === last) || null;
+            }
+            if (matchedProv) {
+                provEl.value = String(matchedProv.c);
+                fillWards(matchedProv.c, wardEl, '-- Phường / Xã --');
+                parts.pop();
+                if (parts.length > 0 && Array.isArray(matchedProv.w)) {
+                    const wardCandidate = parts[parts.length - 1].toLowerCase();
+                    const matchedWard = matchedProv.w.find(w => w.n.toLowerCase() === wardCandidate);
+                    if (matchedWard) {
+                        wardEl.value = matchedWard.n;
+                        parts.pop();
+                    }
+                }
+                if (streetEl) streetEl.value = parts.join(', ');
+            } else if (streetEl) {
+                streetEl.value = initialVal;
+            }
+        }
+
+        provEl.addEventListener('change', () => {
+            fillWards(provEl.value, wardEl, '-- Phường / Xã --');
+            sync();
+        });
+        wardEl.addEventListener('change', sync);
+        if (streetEl) streetEl.addEventListener('input', sync);
+
+        syncFns.push(sync);
+    }
+
+    // 1. Khu vực làm việc ưu tiên (Người lao động)
+    const prefHidden = document.getElementById('step2_preferred_location');
+    const prefProv = document.getElementById('reg_pref_province_select');
+    const prefWard = document.getElementById('reg_pref_ward_select');
+    if (prefProv && prefWard) {
+        fillProvinces(prefProv);
+        const syncPref = () => {
+            if (!prefHidden) return;
+            const prov = findProv(prefProv.value);
+            if (!prov) prefHidden.value = '';
+            else if (!prefWard.value) prefHidden.value = 'Toàn bộ ' + prov.n;
+            else prefHidden.value = prefWard.value + ', ' + prov.n;
+        };
+        prefProv.addEventListener('change', () => {
+            fillWards(prefProv.value, prefWard, 'Toàn bộ tỉnh / TP');
+            syncPref();
+        });
+        prefWard.addEventListener('change', syncPref);
+        syncFns.push(syncPref);
+    }
+
+    // 2. Địa chỉ thường trú và nơi ở hiện tại (Người lao động)
+    bindAddressGroup(
+        document.getElementById('step2_address'),
+        document.getElementById('reg_addr_street_input'),
+        document.getElementById('reg_addr_province_select'),
+        document.getElementById('reg_addr_ward_select')
+    );
+
+    // 3. Địa chỉ trụ sở (Nhà tuyển dụng)
+    bindAddressGroup(
+        document.getElementById('step2_employer_address'),
+        document.getElementById('reg_emp_addr_street_input'),
+        document.getElementById('reg_emp_addr_province_select'),
+        document.getElementById('reg_emp_addr_ward_select')
+    );
+
+    window.syncRegisterLocationFields = function() {
+        syncFns.forEach(fn => {
+            try { fn(); } catch (e) {}
+        });
+    };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    const initialRole = document.getElementById('input_role_type')?.value || 'JOB_SEEKER';
+    syncStep2RoleFields(initialRole);
+    initRegisterVnLocations();
+
     const usernameInput = document.getElementById('input_username');
     if (usernameInput) {
         usernameInput.addEventListener('input', function() {
@@ -332,29 +644,30 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    fitRegisterCardToViewport();
+    window.addEventListener('resize', fitRegisterCardToViewport);
+
+    const cardBody = document.querySelector('.wizard-card-body');
+    if (cardBody && typeof MutationObserver !== 'undefined') {
+        const observer = new MutationObserver(() => requestAnimationFrame(fitRegisterCardToViewport));
+        observer.observe(cardBody, { attributes: true, subtree: true, attributeFilter: ['class', 'style'] });
+    }
 });
 
 function addSkillTag(tag) {
     const input = document.getElementById('step2_skills_input');
     if (!input) return;
     let current = input.value.trim();
-    let tags = current ? current.split(',').map(s => s.trim()) : [];
+    let tags = current ? current.split(',').map(s => s.trim()).filter(Boolean) : [];
     if (!tags.includes(tag)) {
         tags.push(tag);
         input.value = tags.join(', ');
     }
 }
-
-function setLocationTag(loc) {
-    const input = document.getElementById('step2_preferred_location');
-    if (!input) return;
-    input.value = loc;
-}
 </script>
-
 
 <?php
 $content = ob_get_clean();
 require_once __DIR__ . '/../layouts/main_layout.php';
 ?>
-

@@ -11,9 +11,11 @@ class PlatformContract {
 
         try {
             return $db->query("
-                SELECT c.*, e.employer_name, e.business_license_number, e.contact_email, e.avatar_url
+                SELECT c.*, e.employer_name, e.business_license_number, e.contact_email, e.avatar_url,
+                       a.username AS employer_username
                 FROM platform_contracts c
                 JOIN user_employers e ON c.employer_id = e.employer_id
+                LEFT JOIN user_accounts a ON e.account_id = a.account_id
                 ORDER BY c.contract_id DESC
             ")->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {

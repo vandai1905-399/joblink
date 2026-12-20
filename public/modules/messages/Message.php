@@ -14,50 +14,24 @@ class Message {
         if (!$db) return [];
 
         try {
+            $me = intval($myAccountId);
             $stmt = $db->prepare("
-                SELECT DISTINCT
-                    partner_acc.account_id as partner_id,
-                    r.role_code as partner_role_code,
-                    r.role_name as partner_role_name,
-                    COALESCE(e.employer_name, s.full_name, st.full_name, partner_acc.username) as partner_name,
-                    COALESCE(s.avatar_url, e.avatar_url, st.avatar_url, '') as partner_avatar,
+                SELECT
+                    partner_acc.account_id AS partner_id,
+                    r.role_code AS partner_role_code,
+                    r.role_name AS partner_role_name,
+                    COALESCE(e.employer_name, s.full_name, st.full_name, partner_acc.username) AS partner_name,
+                    COALESCE(s.avatar_url, e.avatar_url, st.avatar_url, '') AS partner_avatar,
                     s.seeker_id,
                     e.employer_id,
-                    (
-                        SELECT m.message_content
-                        FROM messages m
-                        WHERE (m.sender_account_id = :me1 AND m.receiver_account_id = partner_acc.account_id)
-                           OR (m.sender_account_id = partner_acc.account_id AND m.receiver_account_id = :me2)
-                        ORDER BY m.sent_at DESC
-                        LIMIT 1
-                    ) as last_message,
-                    (
-                        SELECT m.sent_at
-                        FROM messages m
-                        WHERE (m.sender_account_id = :me3 AND m.receiver_account_id = partner_acc.account_id)
-                           OR (m.sender_account_id = partner_acc.account_id AND m.receiver_account_id = :me4)
-                        ORDER BY m.sent_at DESC
-                        LIMIT 1
-                    ) as last_message_time,
-                    (
-                        SELECT m.sender_account_id
-                        FROM messages m
-                        WHERE (m.sender_account_id = :me11 AND m.receiver_account_id = partner_acc.account_id)
-                           OR (m.sender_account_id = partner_acc.account_id AND m.receiver_account_id = :me12)
-                        ORDER BY m.sent_at DESC
-                        LIMIT 1
-                    ) as last_sender_id,
-                    (
-                        SELECT COUNT(*)
-                        FROM messages m
-                        WHERE m.sender_account_id = partner_acc.account_id
-                          AND m.receiver_account_id = :me5
-                          AND m.is_read = 0
-                    ) as unread_count
+                    lm.message_content AS last_message,
+                    lm.sent_at AS last_message_time,
+                    lm.sender_account_id AS last_sender_id,
+                    COALESCE(mstat.unread_count, 0) AS unread_count
                 FROM (
-                    SELECT sender_account_id as account_id FROM messages WHERE receiver_account_id = :me6
+                    SELECT sender_account_id AS account_id FROM messages WHERE receiver_account_id = :me6
                     UNION
-                    SELECT receiver_account_id as account_id FROM messages WHERE sender_account_id = :me7
+                    SELECT receiver_account_id AS account_id FROM messages WHERE sender_account_id = :me7
                     UNION
                     SELECT s.account_id FROM job_requests r
                     JOIN job_posts p ON r.job_post_id = p.job_post_id
@@ -76,23 +50,24 @@ class Message {
                 LEFT JOIN user_employers e ON partner_acc.account_id = e.account_id
                 LEFT JOIN user_seekers s ON partner_acc.account_id = s.account_id
                 LEFT JOIN user_staffs st ON partner_acc.account_id = st.account_id
+                LEFT JOIN (
+                    SELECT
+                        CASE WHEN sender_account_id = :me1 THEN receiver_account_id ELSE sender_account_id END AS p_id,
+                        MAX(message_id) AS last_msg_id,
+                        SUM(CASE WHEN receiver_account_id = :me2 AND is_read = 0 THEN 1 ELSE 0 END) AS unread_count
+                    FROM messages
+                    WHERE sender_account_id = :me3 OR receiver_account_id = :me4
+                    GROUP BY p_id
+                ) mstat ON mstat.p_id = partner_acc.account_id
+                LEFT JOIN messages lm ON lm.message_id = mstat.last_msg_id
                 WHERE partner_acc.account_id != :me10
-                ORDER BY (last_message_time IS NOT NULL) DESC, last_message_time DESC, partner_acc.account_id DESC
+                ORDER BY (lm.sent_at IS NOT NULL) DESC, lm.sent_at DESC, partner_acc.account_id DESC
             ");
 
             $stmt->execute([
-                ':me1' => $myAccountId,
-                ':me2' => $myAccountId,
-                ':me3' => $myAccountId,
-                ':me4' => $myAccountId,
-                ':me5' => $myAccountId,
-                ':me6' => $myAccountId,
-                ':me7' => $myAccountId,
-                ':me8' => $myAccountId,
-                ':me9' => $myAccountId,
-                ':me10' => $myAccountId,
-                ':me11' => $myAccountId,
-                ':me12' => $myAccountId
+                ':me1' => $me, ':me2' => $me, ':me3' => $me, ':me4' => $me,
+                ':me6' => $me, ':me7' => $me, ':me8' => $me, ':me9' => $me,
+                ':me10' => $me
             ]);
 
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -201,11 +176,12 @@ class Message {
     /**
      * Lấy hộp thư đến (Tương thích ngược)
      */
-    public static function getInbox($accountId) {
+    public static function getInbox($accountId, $limit = null) {
         $db = Database::getConnection();
         if (!$db) return [];
 
         try {
+            $limitSql = ($limit !== null && intval($limit) > 0) ? (' LIMIT ' . intval($limit)) : '';
             $stmt = $db->prepare("
                 SELECT m.*,
                        COALESCE(e.employer_name, s.full_name, st.full_name, a.username) as sender_name,
@@ -216,7 +192,7 @@ class Message {
                 LEFT JOIN user_seekers s ON a.account_id = s.account_id
                 LEFT JOIN user_staffs st ON a.account_id = st.account_id
                 WHERE m.receiver_account_id = :acc
-                ORDER BY m.sent_at DESC
+                ORDER BY m.sent_at DESC{$limitSql}
             ");
             $stmt->execute([':acc' => $accountId]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);

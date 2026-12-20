@@ -19,58 +19,72 @@ class SalaryBenchmarkService {
      */
     private static $baselineByCategory = [
         'it' => [
+            'label' => 'Công nghệ thông tin (IT)',
             'keywords' => ['lập trình', 'cntt', 'it', 'software', 'developer', 'web', 'frontend', 'backend', 'java', 'react', 'python', 'php', 'node', 'fullstack', 'mobile', 'ios', 'android'],
             'full_time' => 16000000, 'part_time' => 50000, 'temporary' => 500000
         ],
         'management' => [
+            'label' => 'Quản lý / Điều hành',
             'keywords' => ['quản lý', 'trưởng phòng', 'giám đốc', 'leader', 'manager', 'chủ nhiệm', 'điều hành', 'phó phòng'],
             'full_time' => 18000000, 'part_time' => 60000, 'temporary' => 600000
         ],
         'office' => [
+            'label' => 'Hành chính / Văn phòng',
             'keywords' => ['kế toán', 'nhân sự', 'hành chính', 'văn phòng', 'lễ tân', 'thư ký', 'admin', 'chuyên viên', 'soạn thảo', 'thu ngân'],
             'full_time' => 11000000, 'part_time' => 35000, 'temporary' => 350000
         ],
         'sales' => [
+            'label' => 'Kinh doanh / Bán hàng',
             'keywords' => ['bán hàng', 'tư vấn', 'kinh doanh', 'sale', 'telesale', 'marketing', 'tiếp thị', 'bất động sản'],
             'full_time' => 10000000, 'part_time' => 30000, 'temporary' => 300000
         ],
         'customer_service' => [
+            'label' => 'Chăm sóc khách hàng',
             'keywords' => ['cskh', 'chăm sóc khách hàng', 'tư vấn viên', 'tổng đài', 'call center', 'hỗ trợ khách hàng'],
             'full_time' => 9500000, 'part_time' => 30000, 'temporary' => 300000
         ],
         'design' => [
+            'label' => 'Thiết kế / Truyền thông',
             'keywords' => ['thiết kế', 'đồ họa', 'graphic', 'photoshop', 'illustrator', 'ui', 'ux', 'video', 'editor', 'quay phim'],
             'full_time' => 13000000, 'part_time' => 45000, 'temporary' => 450000
         ],
         'construction' => [
+            'label' => 'Xây dựng / Kiến trúc',
             'keywords' => ['xây dựng', 'kiến trúc', 'kỹ sư xây dựng', 'giám sát công trình', 'bản vẽ', 'autocad', 'dự toán'],
             'full_time' => 14000000, 'part_time' => 45000, 'temporary' => 450000
         ],
         'fnb' => [
+            'label' => 'Nhà hàng / F&B',
             'keywords' => ['pha chế', 'barista', 'đầu bếp', 'phụ bếp', 'bếp', 'phục vụ', 'thu ngân nhà hàng', 'pha chế cà phê', 'bồi bàn', 'tạp vụ nhà hàng'],
             'full_time' => 8500000, 'part_time' => 28000, 'temporary' => 250000
         ],
         'technical' => [
+            'label' => 'Kỹ thuật / Sản xuất',
             'keywords' => ['kỹ thuật', 'sản xuất', 'chế biến', 'gỗ', 'cơ khí', 'điện', 'bảo trì', 'vận hành', 'cnc', 'hàn', 'tiện'],
             'full_time' => 12000000, 'part_time' => 35000, 'temporary' => 350000
         ],
         'logistics' => [
+            'label' => 'Kho vận / Giao nhận',
             'keywords' => ['kho', 'thủ kho', 'kho vận', 'giao hàng', 'shipper', 'tài xế', 'lái xe', 'giao nhận', 'vận chuyển', 'bốc xếp'],
             'full_time' => 9500000, 'part_time' => 30000, 'temporary' => 320000
         ],
         'garment' => [
+            'label' => 'May mặc / QA-QC',
             'keywords' => ['may', 'may mặc', 'thợ may', 'cắt vải', 'ủi', 'kiểm hàng', 'qa', 'qc', 'dệt'],
             'full_time' => 8500000, 'part_time' => 28000, 'temporary' => 280000
         ],
         'healthcare' => [
+            'label' => 'Y tế / Dược phẩm',
             'keywords' => ['dược sĩ', 'điều dưỡng', 'y tá', 'bác sĩ', 'y tế', 'phòng khám', 'nha khoa'],
             'full_time' => 12000000, 'part_time' => 40000, 'temporary' => 400000
         ],
         'education' => [
+            'label' => 'Giáo dục / Đào tạo',
             'keywords' => ['giáo viên', 'giảng viên', 'tiếng anh', 'đào tạo', 'dạy học', 'gia sư', 'trợ giảng', 'tiếng nhật', 'tiếng hoa', 'tiếng hàn'],
             'full_time' => 13000000, 'part_time' => 45000, 'temporary' => 400000
         ],
         'general' => [
+            'label' => 'Lao động phổ thông',
             'keywords' => ['bảo vệ', 'công nhân', 'lao động phổ thông', 'đóng gói', 'tạp vụ', 'vệ sinh'],
             'full_time' => 8000000, 'part_time' => 25000, 'temporary' => 250000
         ]
@@ -345,15 +359,36 @@ class SalaryBenchmarkService {
         // Tính mức lương cơ sở thị trường từ các bài đăng tương tự trong CSDL
         $matchedCount = count($matchedJobs);
         $baseSalaries = [];
+        $minJobRef = null;
+        $maxJobRef = null;
 
         foreach ($matchedJobs as $m) {
             $normalized = self::normalizeSalaryToUnit($m['salary_amount'], $m['employment_type'], $employmentType);
             if ($normalized > 0) {
                 $baseSalaries[] = $normalized;
+                if ($minJobRef === null || $normalized < $minJobRef['salary']) {
+                    $minJobRef = [
+                        'job_post_id' => $m['job_post_id'],
+                        'title' => $m['job_title'],
+                        'employer' => $m['employer_name'],
+                        'salary' => $normalized
+                    ];
+                }
+                if ($maxJobRef === null || $normalized > $maxJobRef['salary']) {
+                    $maxJobRef = [
+                        'job_post_id' => $m['job_post_id'],
+                        'title' => $m['job_title'],
+                        'employer' => $m['employer_name'],
+                        'salary' => $normalized
+                    ];
+                }
             }
         }
 
         $sourceType = 'database'; // 'database' hoặc 'market_baseline'
+        $matchedCategoryLabel = null;
+        $matchedCategoryKeyword = null;
+        $categoryStdSalary = null;
 
         if (!empty($baseSalaries)) {
             sort($baseSalaries);
@@ -383,6 +418,9 @@ class SalaryBenchmarkService {
                         $baseAvg = $std;
                         $baseMin = round($std * 0.8);
                         $baseMax = round($std * 1.25);
+                        $matchedCategoryLabel = $cat['label'] ?? 'Theo ngành nghề';
+                        $matchedCategoryKeyword = $k;
+                        $categoryStdSalary = $std;
                         break 2;
                     }
                 }
@@ -399,11 +437,15 @@ class SalaryBenchmarkService {
         $adjAvg = self::roundSalary($baseAvg * $multiplier, $employmentType);
         $adjMax = self::roundSalary($baseMax * $multiplier, $employmentType);
 
+        $maxAutoExpanded = false;
+        $avgAutoCentered = false;
         if ($adjMax <= $adjMin) {
             $adjMax = self::roundSalary($adjMin * 1.35, $employmentType);
+            $maxAutoExpanded = true;
         }
         if ($adjAvg <= $adjMin || $adjAvg >= $adjMax) {
             $adjAvg = self::roundSalary(($adjMin + $adjMax) / 2, $employmentType);
+            $avgAutoCentered = true;
         }
 
         $similarJobs = [];
@@ -416,10 +458,29 @@ class SalaryBenchmarkService {
             $similarJobs[] = $similarJob;
         }
 
-        // Sinh danh sách các nút gợi ý bấm nhanh (Presets)
-        $presets = self::buildPresets($adjMin, $adjAvg, $adjMax, $employmentType);
-
         $unitLabel = ($employmentType === 'full_time') ? 'tháng' : (($employmentType === 'part_time') ? 'giờ' : 'ca');
+
+        // Ngữ cảnh chi tiết nguồn gốc từng mức lương để hiển thị tooltip khi rê chuột
+        $sourceMeta = [
+            'source_type' => $sourceType,
+            'matched_count' => $matchedCount,
+            'min_job' => $minJobRef,
+            'max_job' => $maxJobRef,
+            'base_min' => round($baseMin),
+            'base_avg' => round($baseAvg),
+            'base_max' => round($baseMax),
+            'category_label' => $matchedCategoryLabel,
+            'category_keyword' => $matchedCategoryKeyword,
+            'category_std' => $categoryStdSalary,
+            'multiplier' => $multiplier,
+            'factors' => array_values($factors),
+            'max_auto_expanded' => $maxAutoExpanded,
+            'avg_auto_centered' => $avgAutoCentered,
+            'unit_label' => $unitLabel
+        ];
+
+        // Sinh danh sách các nút gợi ý bấm nhanh (Presets) kèm nguồn gốc chi tiết
+        $presets = self::buildPresets($adjMin, $adjAvg, $adjMax, $employmentType, $sourceMeta);
 
         return [
             'success' => true,
@@ -427,6 +488,7 @@ class SalaryBenchmarkService {
             'employment_type' => $employmentType,
             'unit' => $unitLabel,
             'source_type' => $sourceType,
+            'category_label' => $matchedCategoryLabel,
             'matched_count' => $matchedCount,
             'matched_sample' => $similarJobs,
             'base_stats' => [
@@ -466,23 +528,137 @@ class SalaryBenchmarkService {
     }
 
     /**
-     * Tạo các nút đề xuất thông minh kèm nhãn trực quan
+     * Tạo các nút đề xuất thông minh kèm nhãn trực quan & giải trình nguồn gốc giá trị
      */
-    private static function buildPresets($min, $avg, $max, $type) {
+    private static function buildPresets($min, $avg, $max, $type, array $meta = []) {
         $unit = ($type === 'full_time') ? 'đ' : (($type === 'part_time') ? 'đ/h' : 'đ/ca');
+        $unitFull = ($type === 'full_time') ? 'đ/tháng' : (($type === 'part_time') ? 'đ/giờ' : 'đ/ca');
+        $typeLabel = ($type === 'full_time') ? 'Toàn thời gian' : (($type === 'part_time') ? 'Bán thời gian' : 'Thời vụ');
+        $roundStepLabel = ($type === 'full_time') ? '500.000 đ' : (($type === 'part_time') ? '1.000 đ' : '10.000 đ');
+
+        $sourceType = $meta['source_type'] ?? 'market_baseline';
+        $matchedCount = intval($meta['matched_count'] ?? 0);
+        $catLabel = $meta['category_label'] ?? null;
+        $catKw = $meta['category_keyword'] ?? null;
+        $catStd = $meta['category_std'] ?? null;
+        $mult = floatval($meta['multiplier'] ?? 1.0);
+        $factors = $meta['factors'] ?? [];
+        $minJob = $meta['min_job'] ?? null;
+        $maxJob = $meta['max_job'] ?? null;
+        $baseMin = floatval($meta['base_min'] ?? $min);
+        $baseAvg = floatval($meta['base_avg'] ?? $avg);
+        $baseMax = floatval($meta['base_max'] ?? $max);
+        $maxAutoExpanded = !empty($meta['max_auto_expanded']);
+        $avgAutoCentered = !empty($meta['avg_auto_centered']);
+
+        $fmt = function($v) use ($unitFull) {
+            return number_format(round($v), 0, ',', '.') . ' ' . $unitFull;
+        };
+        $unitSuffix = ($type === 'full_time') ? '/tháng' : (($type === 'part_time') ? '/giờ' : '/ca');
+        $fmtShort = function($v) use ($unitSuffix) {
+            return self::formatShortMoney($v) . $unitSuffix;
+        };
+
+        $sourceKind = ($sourceType === 'database' && $matchedCount > 0)
+            ? 'database'
+            : ($catLabel ? 'category_baseline' : 'default_baseline');
+
+        $sourceBadge = ($sourceKind === 'database')
+            ? "{$matchedCount} tin tương đồng"
+            : ($sourceKind === 'category_baseline'
+                ? "Chuẩn ngành {$catLabel}"
+                : "Mặc định · {$typeLabel}");
+
+        $shortReasonMap = [
+            'Chưa có kinh nghiệm (Fresher)' => 'chưa có kinh nghiệm',
+            'Lao động phổ thông / Không yêu cầu bằng cấp' => 'không yêu cầu bằng cấp',
+            'Tốt nghiệp Đại học / Ngoại ngữ cao cấp' => 'tốt nghiệp Đại học',
+            'Tốt nghiệp Cao đẳng / Chứng chỉ khá' => 'tốt nghiệp Cao đẳng',
+            'Trình độ Thạc sĩ / Sau đại học' => 'Thạc sĩ / Sau đại học',
+            'Phụ cấp làm ca đêm' => 'làm ca đêm',
+            'Làm thêm ngoài giờ / Tăng ca' => 'có tăng ca',
+            'Cấp quản lý / Điều hành' => 'cấp quản lý',
+            'Cấp trưởng nhóm / Giám sát' => 'trưởng nhóm / giám sát',
+        ];
+        $factorList = [];
+        $shortReasons = [];
+        foreach ($factors as $f) {
+            if (!empty($f['label'])) {
+                $factorList[] = [
+                    'label' => $f['label'],
+                    'tag' => $f['tag'] ?? ''
+                ];
+                if (intval($f['percent'] ?? 0) !== 0) {
+                    $shortReasons[] = $shortReasonMap[$f['label']] ?? mb_strtolower($f['label'], 'UTF-8');
+                }
+            }
+        }
+
+        $adjustNote = '';
+        if (abs($mult - 1.0) >= 0.01) {
+            $pct = round(($mult - 1) * 100);
+            $sign = $pct >= 0 ? '+' : '';
+            $reasonText = !empty($shortReasons) ? ': ' . implode(', ', $shortReasons) : '';
+            $adjustNote = "Điều chỉnh cho tin này ({$sign}{$pct}%){$reasonText}.";
+        }
+
+        // Giải trình ngắn gọn, dễ hiểu cho từng nấc: Thấp nhất / Trung bình / Cao nhất
+        if ($sourceKind === 'database') {
+            $minHeadline = "Tham chiếu tin thấp nhất trên sàn:";
+            $avgHeadline = $avgAutoCentered
+                ? "Tính trung bình giữa mức thấp nhất ({$fmtShort($min)}) và cao nhất ({$fmtShort($max)})."
+                : "Trung bình từ {$matchedCount} tin tương đồng trên sàn ({$fmtShort($baseAvg)}).";
+            $maxHeadline = $maxAutoExpanded
+                ? "Mở rộng +35% từ mức thấp nhất do các tin mẫu có cùng mức lương."
+                : "Tham chiếu tin cao nhất trên sàn:";
+
+            $minCalc = $adjustNote;
+            $avgCalc = $avgAutoCentered ? '' : $adjustNote;
+            $maxCalc = $maxAutoExpanded ? '' : $adjustNote;
+        } elseif ($sourceKind === 'category_baseline') {
+            $minHeadline = "Chưa có tin mẫu · Lấy mức thấp ngành {$catLabel} ({$fmtShort($baseMin)}).";
+            $avgHeadline = "Chưa có tin mẫu · Lấy mức chuẩn ngành {$catLabel} ({$fmtShort($baseAvg)}).";
+            $maxHeadline = "Chưa có tin mẫu · Lấy mức cao ngành {$catLabel} ({$fmtShort($baseMax)}).";
+
+            $minCalc = $adjustNote;
+            $avgCalc = $adjustNote;
+            $maxCalc = $adjustNote;
+        } else {
+            $minHeadline = "Chưa có tin mẫu · Dùng mức thấp mặc định ({$typeLabel}).";
+            $avgHeadline = "Chưa có tin mẫu · Dùng mức trung bình mặc định ({$typeLabel}).";
+            $maxHeadline = "Chưa có tin mẫu · Dùng mức cao mặc định ({$typeLabel}).";
+
+            $minCalc = $adjustNote;
+            $avgCalc = $adjustNote;
+            $maxCalc = $adjustNote;
+        }
+
         $presets = [];
 
-        // Nấc 1: Mức thấp nhất trong nhóm tin tương đồng
+        // Nấc 1: Mức thấp nhất
         $presets[] = [
             'type' => 'min',
             'badge' => 'Thấp nhất',
             'label' => self::formatShortMoney($min) . ' ' . $unit,
             'raw_label' => number_format($min, 0, ',', '.') . ' ' . $unit,
             'value' => $min,
-            'description' => 'Mức thấp nhất trong các tin có tiêu chí tương đồng'
+            'description' => $minHeadline,
+            'source_info' => [
+                'kind' => $sourceKind,
+                'badge' => $sourceBadge,
+                'headline' => $minHeadline,
+                'calc_note' => $minCalc,
+                'reference_job' => ($sourceKind === 'database' && $minJob) ? [
+                    'title' => $minJob['title'],
+                    'employer' => $minJob['employer'],
+                    'salary_formatted' => $fmt($minJob['salary'])
+                ] : null,
+                'factors' => $factorList,
+                'matched_count' => $matchedCount
+            ]
         ];
 
-        // Nấc 2: Mức trung bình của nhóm tin tương đồng
+        // Nấc 2: Mức trung bình
         $presets[] = [
             'type' => 'recommended',
             'badge' => 'Trung bình',
@@ -490,17 +666,39 @@ class SalaryBenchmarkService {
             'raw_label' => number_format($avg, 0, ',', '.') . ' ' . $unit,
             'value' => $avg,
             'is_recommended' => true,
-            'description' => 'Mức trung bình của các tin có tiêu chí tương đồng'
+            'description' => $avgHeadline,
+            'source_info' => [
+                'kind' => $sourceKind,
+                'badge' => $sourceBadge,
+                'headline' => $avgHeadline,
+                'calc_note' => $avgCalc,
+                'reference_job' => null,
+                'factors' => $factorList,
+                'matched_count' => $matchedCount
+            ]
         ];
 
-        // Nấc 3: Mức cao nhất trong nhóm tin tương đồng
+        // Nấc 3: Mức cao nhất
         $presets[] = [
             'type' => 'max',
             'badge' => 'Cao nhất',
             'label' => self::formatShortMoney($max) . ' ' . $unit,
             'raw_label' => number_format($max, 0, ',', '.') . ' ' . $unit,
             'value' => $max,
-            'description' => 'Mức cao nhất trong các tin có tiêu chí tương đồng'
+            'description' => $maxHeadline,
+            'source_info' => [
+                'kind' => $sourceKind,
+                'badge' => $sourceBadge,
+                'headline' => $maxHeadline,
+                'calc_note' => $maxCalc,
+                'reference_job' => ($sourceKind === 'database' && !$maxAutoExpanded && $maxJob) ? [
+                    'title' => $maxJob['title'],
+                    'employer' => $maxJob['employer'],
+                    'salary_formatted' => $fmt($maxJob['salary'])
+                ] : null,
+                'factors' => $factorList,
+                'matched_count' => $matchedCount
+            ]
         ];
 
         return $presets;

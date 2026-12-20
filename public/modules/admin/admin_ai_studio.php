@@ -192,9 +192,6 @@ $embeddedSuffix = (isset($_GET['embedded']) && $_GET['embedded'] == '1') ? '&emb
             <span style="color: #0d9488; display: inline-flex; align-items: center;"><?= icon('nav_gemini_star', '', 24) ?></span>
             <h1 style="font-size: 1.55rem; font-weight: 800; color: var(--dark); margin: 0;">Quản lý API</h1>
         </div>
-        <p style="color: var(--slate-500); font-size: 0.9rem; margin: 0;">
-            Giám sát trạng thái API đang chạy, phiên bản mô hình tự động, lượng token tiêu thụ, tỷ lệ thành công và giới hạn tốc độ.
-        </p>
     </div>
 
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">

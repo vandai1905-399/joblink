@@ -40,99 +40,34 @@ foreach ($employers as $emp) {
 ?>
 
 <style>
-/* ==================================================================== */
-/* CÁC THẺ NHỎ HIỆN NGẮN GỌN THÔNG TIN (COMPACT CHIPS)                  */
-/* ==================================================================== */
-.compact-chips-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-    gap: 0.65rem;
-    max-height: 240px;
-    overflow-y: auto;
-    padding-right: 4px;
-}
-.compact-chips-grid::-webkit-scrollbar {
-    width: 4px;
-}
-.compact-chips-grid::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
-}
-
-.compact-company-chip {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 0.55rem 0.75rem;
+/* Kéo nền trắng bảng hợp đồng xuống hết chiều cao khung nhìn hiện tại */
+body.embedded-body:has(#chromePanelsContainer) {
+    min-height: 100vh;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    user-select: none;
+    flex-direction: column;
 }
-.compact-company-chip:hover {
-    border-color: #0d9488;
-    background: #f0fdfa;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(13, 148, 136, 0.08);
-}
-.compact-company-chip.active-chip {
-    border-color: #0d9488;
-    background: #e6fffa;
-    box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.25);
-}
-
-.chip-left {
+body.embedded-body:has(#chromePanelsContainer) .embedded-content-wrapper {
+    flex: 1 0 auto;
+    min-height: 100vh;
     display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-width: 0;
-    flex: 1;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding-bottom: 1rem !important;
 }
-.chip-logo {
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    object-fit: cover;
-    border: 1px solid #e2e8f0;
-    flex-shrink: 0;
-}
-.chip-body {
-    min-width: 0;
-    overflow: hidden;
-}
-.chip-name {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #0f172a;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.chip-meta {
-    font-size: 0.72rem;
-    color: #64748b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.chip-right {
+#chromePanelsContainer {
+    flex: 1 0 auto;
     display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-shrink: 0;
+    flex-direction: column;
 }
-
 /* Thẻ panel nội dung */
 .chrome-tab-panel {
     display: none;
     animation: fadeInTab 0.18s ease-in-out;
 }
 .chrome-tab-panel.active {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
 }
 @keyframes fadeInTab {
     from { opacity: 0; transform: translateY(2px); }
@@ -161,6 +96,270 @@ foreach ($employers as $emp) {
 .mini-kpi-pill strong {
     font-size: 0.9rem;
 }
+
+/* Thanh tìm kiếm, lọc và sắp xếp hợp đồng */
+.contracts-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 0.9rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+.contracts-search-wrap {
+    position: relative;
+    flex: 1 1 240px;
+    min-width: 210px;
+}
+.contracts-search-wrap input {
+    width: 100%;
+    height: 36px;
+    padding: 0.35rem 0.7rem 0.35rem 2rem;
+    font-size: 0.84rem;
+    border-radius: 8px;
+}
+.contracts-search-ico {
+    position: absolute;
+    left: 0.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+    display: inline-flex;
+}
+.contracts-filter-select {
+    height: 36px !important;
+    padding: 0.32rem 0.65rem !important;
+    font-size: 0.83rem !important;
+    border-radius: 8px !important;
+    min-width: 165px;
+    flex: 0 1 185px;
+}
+.btn-contract-search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    height: 36px;
+    padding: 0 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: #0d9488;
+    border: 1px solid #0d9488;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background-color 0.15s ease;
+}
+.btn-contract-search:hover {
+    background: #0f766e;
+    border-color: #0f766e;
+}
+.btn-contract-search svg {
+    stroke: #ffffff;
+}
+.btn-contract-reset {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+.btn-contract-reset:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+/* Bảng danh sách hợp đồng tối ưu độ rộng từng cột */
+.contracts-table {
+    width: 100%;
+    min-width: 840px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin: 0;
+}
+.contracts-table th,
+.contracts-table td {
+    box-sizing: border-box;
+}
+.contracts-table th {
+    padding: 0.62rem 0.4rem !important;
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #334155;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.contracts-table td {
+    padding: 0.68rem 0.4rem !important;
+    vertical-align: middle;
+}
+.contracts-table th.col-code,
+.contracts-table td.col-code {
+    width: 128px;
+    white-space: nowrap;
+}
+.contracts-table th.col-company,
+.contracts-table td.col-company {
+    width: auto;
+}
+.contracts-table th.col-validity,
+.contracts-table td.col-validity {
+    width: 134px;
+    white-space: nowrap;
+}
+.contracts-table th.col-sign-admin,
+.contracts-table td.col-sign-admin {
+    width: 102px;
+}
+.contracts-table th.col-sign-emp,
+.contracts-table td.col-sign-emp {
+    width: 104px;
+}
+.contracts-table th.col-sign-admin,
+.contracts-table th.col-sign-emp {
+    white-space: normal;
+    line-height: 1.25;
+}
+.contracts-table td.col-sign-admin,
+.contracts-table td.col-sign-emp {
+    white-space: nowrap;
+}
+.contracts-table th.col-status,
+.contracts-table td.col-status {
+    width: 100px;
+    white-space: nowrap;
+    text-align: center;
+}
+.contracts-table th.col-action,
+.contracts-table td.col-action {
+    width: 138px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.contract-code-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: #0d9488;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.86rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    text-align: left;
+    transition: color 0.15s ease;
+}
+.contract-code-btn:hover {
+    color: #0f766e;
+    text-decoration: underline;
+}
+
+.contract-company-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+    min-width: 0;
+}
+.contract-company-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid #e2e8f0;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+.contract-company-cell:hover .contract-company-logo {
+    transform: scale(1.06);
+}
+.contract-company-meta {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+}
+.contract-company-name {
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 0.9rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.15s ease;
+}
+.contract-company-cell:hover .contract-company-name {
+    color: #0d9488;
+    text-decoration: underline;
+}
+.contract-company-user {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.validity-line {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #475569;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.validity-line strong {
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.btn-contract-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+    padding: 0.38rem 0.62rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #ffffff;
+    background: #0d9488;
+    border: 1px solid #0d9488;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.btn-contract-view:hover {
+    background: #0f766e;
+    border-color: #0f766e;
+    color: #ffffff;
+}
+.btn-contract-view svg {
+    stroke: #ffffff;
+}
 </style>
 
 <!-- ========================================================================================= -->
@@ -177,9 +376,6 @@ foreach ($employers as $emp) {
                 <h1 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
                     <?= icon('file_signature', 'text-primary', 20) ?> Hợp đồng điện tử và Ký số doanh nghiệp
                 </h1>
-                <div style="font-size: 0.8rem; color: #64748b; margin-top: 0.15rem;">
-                    Quản lý hợp đồng dịch vụ sàn, xác thực chữ ký số và thiết lập thỏa thuận với doanh nghiệp.
-                </div>
             </div>
 
             <!-- CỤM THAO TÁC và MINI KPI -->
@@ -188,7 +384,7 @@ foreach ($employers as $emp) {
                     <?= icon('refresh', '', 12) ?> <span>Tải lại</span>
                 </button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="showNewContractModal()" style="font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;">
-                    <?= icon('plus', '', 12) ?> <span>+ Lập hđ mới</span>
+                    <?= icon('plus', '', 12) ?> <span>Lập HĐ mới</span>
                 </button>
                 <div class="mini-kpi-bar">
                     <div class="mini-kpi-pill" style="border-left: 3px solid #10b981;">
@@ -207,175 +403,193 @@ foreach ($employers as $emp) {
             </div>
         </div>
 
-        <!-- DANH MỤC CÁC THẺ DOANH NGHIỆP NHỎ GỌN (CHROME-STYLE CHIPS) -->
-        <div class="card" style="margin-bottom: 1.25rem; background: #ffffff; border: 1px solid #e2e8f0; padding: 0.9rem 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem; flex-wrap: wrap; gap: 0.5rem;">
-                <div style="font-size: 0.88rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 0.35rem;">
-                    <?= icon('bookmark', 'text-primary', 16) ?> <span>Danh mục doanh nghiệp (<?= count($employers) ?>):</span>
-                </div>
-                <div style="position: relative; min-width: 240px;">
-                    <input type="text" id="titleSearchInput" placeholder="Tìm nhanh doanh nghiệp, MST..." class="form-control" style="padding: 0.35rem 0.65rem 0.35rem 1.9rem; font-size: 0.82rem; border-radius: 6px; width: 100%;" onkeyup="filterTitleCards()">
-                    <div style="position: absolute; left: 0.6rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; display: flex; align-items: center;">
-                        <?= icon('search', '', 13) ?>
-                    </div>
-                </div>
+        <!-- THANH TÌM KIẾM, LỌC TRẠNG THÁI VÀ SẮP XẾP -->
+        <form class="contracts-filter-bar" onsubmit="event.preventDefault(); applyContractFiltersAndSort();">
+            <div class="contracts-search-wrap">
+                <span class="contracts-search-ico"><?= icon('search', '', 14) ?></span>
+                <input type="text" id="contractSearchInput" class="form-control" placeholder="Tìm mã hợp đồng, tên doanh nghiệp, @username..." oninput="applyContractFiltersAndSort()">
             </div>
 
-            <!-- GRID CÁC THẺ NHỎ NGẮN GỌN THÔNG TIN -->
-            <div class="compact-chips-grid" id="titlesGridContainer">
-                <?php foreach ($employers as $emp):
-                    $eid = $emp['employer_id'];
-                    $empContracts = $contractsByEmployer[$eid] ?? [];
-                    $hasCA = ($emp['digital_signature_status'] ?? '') === 'verified';
-                ?>
-                    <div class="compact-company-chip" id="chip-card-<?= $eid ?>" onclick="openEmployerInDashboard(<?= $eid ?>)" title="Xem thông tin <?= htmlspecialchars($emp['employer_name']) ?>">
-                        <div class="chip-left">
-                            <img src="<?= htmlspecialchars(getAvatarUrl($emp['avatar_url'] ?? '', 'EMPLOYER')) ?>" alt="logo" class="chip-logo" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'EMPLOYER') ?>';">
-                            <div class="chip-body">
-                                <div class="chip-name" title="<?= htmlspecialchars($emp['employer_name']) ?>"><?= htmlspecialchars($emp['employer_name']) ?></div>
-                                <div class="chip-meta">MST: <?= htmlspecialchars($emp['business_license_number'] ?? 'Chưa nộp') ?></div>
-                            </div>
-                        </div>
-                        <div class="chip-right">
-                            <?php if (count($empContracts) > 0): ?>
-                                <span class="badge badge-success" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; white-space: nowrap;"><?= count($empContracts) ?> HĐ</span>
-                            <?php else: ?>
-                                <span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.68rem; padding: 0.15rem 0.4rem; white-space: nowrap;">Chưa có</span>
-                            <?php endif; ?>
-                            <?php if ($hasCA): ?>
-                                <span class="badge badge-primary" style="font-size: 0.68rem; padding: 0.15rem 0.4rem; white-space: nowrap;"><?= icon('certificate', '', 10) ?> Ký số</span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        </div>
+            <select id="contractStatusFilter" class="form-control contracts-filter-select" onchange="applyContractFiltersAndSort()">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="active">Có hiệu lực</option>
+                <option value="admin_signed">Chờ DN ký</option>
+                <option value="pending_admin">Chờ Admin ký</option>
+                <option value="draft">Bản dự thảo</option>
+            </select>
 
-        <div class="card" style="border: 1px solid #e2e8f0; padding: 1rem 1.1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
-        <div>
-            <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
-                <?= icon('building', 'text-primary', 18) ?> danh sách Hợp đồng và doanh nghiệp (<?= count($contracts) ?>)
-            </h3>
-            <p style="margin: 0.2rem 0 0 0; font-size: 0.82rem; color: #64748b;">
-                Bấm trực tiếp vào tên hoặc logo doanh nghiệp để chuyển ngay đến hồ sơ doanh nghiệp.
-            </p>
-        </div>
-        <div style="position: relative; min-width: 260px;">
-            <input type="text" id="contractSearchInput" placeholder="Tìm tên doanh nghiệp, mã HĐ..." class="form-control" style="padding: 0.45rem 0.75rem 0.45rem 2.1rem; font-size: 0.85rem; border-radius: 6px; width: 100%;" onkeyup="filterContractTable()">
-            <div style="position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; display: flex; align-items: center;">
-                <?= icon('search', '', 14) ?>
-            </div>
-        </div>
-    </div>
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th style="white-space: nowrap;">Mã hợp đồng</th>
-                    <th>doanh nghiệp (Bấm để xem)</th>
-                    <th>Tiêu đề Hợp đồng</th>
-                    <th style="white-space: nowrap;">chữ ký số Admin</th>
-                    <th style="white-space: nowrap;">chữ ký số doanh nghiệp</th>
-                    <th style="white-space: nowrap; width: 130px; text-align: center;">Trạng thái</th>
-                    <th style="white-space: nowrap; width: 160px; text-align: center;">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody id="contractTableBody">
-                <?php if (empty($contracts)): ?>
-                    <tr>
-                        <td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">
-                            Chưa có hợp đồng điện tử nào. Hãy tạo hợp đồng mới!
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($contracts as $c): ?>
+            <select id="contractSortSelect" class="form-control contracts-filter-select" onchange="applyContractFiltersAndSort()">
+                <option value="newest">Sắp xếp: Mới nhất</option>
+                <option value="oldest">Cũ nhất</option>
+                <option value="code_asc">Mã HĐ (A → Z)</option>
+                <option value="code_desc">Mã HĐ (Z → A)</option>
+                <option value="name_asc">Tên DN (A → Z)</option>
+                <option value="name_desc">Tên DN (Z → A)</option>
+                <option value="start_desc">Ngày bắt đầu mới nhất</option>
+                <option value="end_asc">Ngày kết thúc gần nhất</option>
+            </select>
+
+            <button type="submit" class="btn-contract-search">
+                <?= icon('search', '', 13) ?> <span>Tìm kiếm</span>
+            </button>
+            <button type="button" id="contractResetBtn" class="btn-contract-reset" onclick="resetContractFilters()">
+                Đặt lại
+            </button>
+        </form>
+
+        <div class="table-responsive adm-fullheight-table">
+                <table class="table contracts-table">
+                    <thead>
                         <tr>
-                            <td><strong style="color: #0d9488; font-family: monospace;"><?= htmlspecialchars($c['contract_code']) ?></strong></td>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;" onclick="openEmployerInDashboard(<?= $c['employer_id'] ?>)" title="Xem thông tin <?= htmlspecialchars($c['employer_name']) ?>">
-                                    <img src="<?= htmlspecialchars(getAvatarUrl($c['avatar_url'] ?? '', 'EMPLOYER')) ?>" alt="logo" style="width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1px solid #e2e8f0; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'EMPLOYER') ?>';">
-                                    <div>
-                                        <div style="color: #0f172a; font-weight: 700; font-size: 0.93rem; display: inline-flex; align-items: center; gap: 0.35rem;" onmouseover="this.style.color='var(--primary)';" onmouseout="this.style.color='#0f172a';">
-                                            <span><?= htmlspecialchars($c['employer_name']) ?></span>
-                                        </div>
-                                        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.15rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                                            <span>MST: <code><?= htmlspecialchars($c['business_license_number'] ?? '—') ?></code></span>
-                                            <span style="color: var(--primary); font-size: 0.74rem; font-weight: 600;">Xem chi tiết</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>
-                                <strong style="font-size: 0.9rem; color: #1e293b;"><?= htmlspecialchars($c['contract_title']) ?></strong>
-                                <div style="font-size: 0.75rem; color: #64748b;">Hiệu lực: <?= date('d/m/Y', strtotime($c['start_date'])) ?> - <?= !empty($c['end_date']) ? date('d/m/Y', strtotime($c['end_date'])) : 'Vô thời hạn' ?></div>
-                            </td>
-                            <td>
-                                <?php if ($c['admin_signed']): ?>
-                                    <div style="display: flex; align-items: center; gap: 0.3rem; color: #10b981; font-weight: 700; font-size: 0.8rem; white-space: nowrap;">
-                                        <?= icon('check_circle', '', 14) ?> <span>Đã ký số</span>
-                                    </div>
-                                    <div style="font-size: 0.7rem; color: #64748b; font-family: monospace; white-space: nowrap;">
-                                        <?= date('d/m/Y H:i', strtotime($c['admin_signed_at'])) ?>
-                                    </div>
-                                <?php else: ?>
-                                    <span class="badge badge-warning" style="font-size: 0.72rem; white-space: nowrap;">Chưa ký</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if ($c['employer_signed']): ?>
-                                    <div style="display: flex; align-items: center; gap: 0.3rem; color: #10b981; font-weight: 700; font-size: 0.8rem; white-space: nowrap;">
-                                        <?= icon('check_circle', '', 14) ?> <span>Đã ký số</span>
-                                    </div>
-                                    <div style="font-size: 0.7rem; color: #64748b; font-family: monospace; white-space: nowrap;">
-                                        <?= date('d/m/Y H:i', strtotime($c['employer_signed_at'])) ?>
-                                    </div>
-                                <?php else: ?>
-                                    <span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.72rem; white-space: nowrap;">Chờ DN ký</span>
-                                <?php endif; ?>
-                            </td>
-
-                            <td style="white-space: nowrap; text-align: center;">
-                                <?php if ($c['status'] === 'active'): ?>
-                                    <span class="badge badge-success" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 0.25rem;"><?= icon('shield_check', '', 13) ?> Có hiệu lực</span>
-                                <?php elseif ($c['status'] === 'admin_signed'): ?>
-                                    <span class="badge badge-primary" style="white-space: nowrap;">Admin đã ký</span>
-                                <?php elseif ($c['status'] === 'employer_signed'): ?>
-                                    <span class="badge badge-warning" style="white-space: nowrap;">DN Đã ký</span>
-                                <?php else: ?>
-                                    <span class="badge" style="background: #e2e8f0; color: #475569; white-space: nowrap;">Bản dự thảo</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
-                                    <button type="button" class="btn btn-sm" onclick="openEmployerInDashboard(<?= $c['employer_id'] ?>)" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; color: #ffffff; border-color: #0d9488; background: #0d9488; display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap;" title="Mở tab hiển thị thông tin doanh nghiệp">
-                                        <?= icon('building', '', 12) ?> Xem DN
-                                    </button>
-                                    <button type="button" class="btn btn-sm" onclick="previewContract(<?= htmlspecialchars(json_encode($c)) ?>)" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; white-space: nowrap; background: #475569; color: #ffffff; border: 1px solid #475569;">
-                                        <?= icon('file_text', '', 13) ?> Xem hđ
-                                    </button>
-                                    <?php if (!$c['admin_signed']): ?>
-                                        <form action="<?= url('/admin/contracts/sign/' . $c['contract_id']) ?>" method="POST" style="display:inline;">
-                                            <button type="submit" class="btn btn-success btn-sm" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700; white-space: nowrap;">
-                                                <?= icon('file_signature', '', 13) ?> Ký số
-                                            </button>
-                                        </form>
-                                    <?php endif; ?>
-                                </div>
-                            </td>
+                            <th class="col-code">Mã hợp đồng</th>
+                            <th class="col-company">Doanh nghiệp</th>
+                            <th class="col-validity">Thời hạn hiệu lực</th>
+                            <th class="col-sign-admin">Chữ ký số<br>Admin</th>
+                            <th class="col-sign-emp">Chữ ký số<br>doanh nghiệp</th>
+                            <th class="col-status">Trạng thái</th>
+                            <th class="col-action">Thao tác</th>
                         </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
+                    </thead>
+                    <tbody id="contractTableBody">
+                        <?php if (empty($contracts)): ?>
+                            <tr id="contractEmptyInitRow">
+                                <td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">
+                                    Chưa có hợp đồng điện tử nào. Hãy tạo hợp đồng mới!
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($contracts as $c):
+                                $empUser = trim((string)($c['employer_username'] ?? ''));
+                                $empUserDisplay = $empUser !== '' ? ('@' . $empUser) : ('@dn' . intval($c['employer_id']));
+                                $startRaw = !empty($c['start_date']) ? $c['start_date'] : '';
+                                $endRaw = !empty($c['end_date']) ? $c['end_date'] : '';
+                                $startFormatted = $startRaw ? date('d/m/Y', strtotime($startRaw)) : '—';
+                                $endFormatted = $endRaw ? date('d/m/Y', strtotime($endRaw)) : 'Vô thời hạn';
+                                $searchBlob = mb_strtolower(implode(' ', [
+                                    $c['contract_code'] ?? '',
+                                    $c['employer_name'] ?? '',
+                                    $empUserDisplay,
+                                    $c['business_license_number'] ?? '',
+                                    $startFormatted,
+                                    $endFormatted
+                                ]), 'UTF-8');
+                            ?>
+                                <tr class="contract-data-row"
+                                    data-id="<?= intval($c['contract_id']) ?>"
+                                    data-code="<?= htmlspecialchars(mb_strtolower($c['contract_code'] ?? '', 'UTF-8')) ?>"
+                                    data-company="<?= htmlspecialchars(mb_strtolower($c['employer_name'] ?? '', 'UTF-8')) ?>"
+                                    data-status="<?= htmlspecialchars($c['status'] ?? 'draft') ?>"
+                                    data-start="<?= htmlspecialchars($startRaw) ?>"
+                                    data-end="<?= htmlspecialchars($endRaw ?: '9999-12-31') ?>"
+                                    data-search="<?= htmlspecialchars($searchBlob) ?>">
+                                    <td class="col-code">
+                                        <button type="button" class="contract-code-btn" onclick="showContractDevelopingNotice()" title="Bấm để xem hợp đồng">
+                                            <?= htmlspecialchars($c['contract_code']) ?>
+                                        </button>
+                                    </td>
+                                    <td class="col-company">
+                                        <div class="contract-company-cell" onclick="openEmployerInDashboard(<?= intval($c['employer_id']) ?>)" title="<?= htmlspecialchars($c['employer_name']) ?>">
+                                            <img src="<?= htmlspecialchars(getAvatarUrl($c['avatar_url'] ?? '', 'EMPLOYER')) ?>" alt="logo" class="contract-company-logo" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'EMPLOYER') ?>';">
+                                            <div class="contract-company-meta">
+                                                <div class="contract-company-name" title="<?= htmlspecialchars($c['employer_name']) ?>">
+                                                    <?= htmlspecialchars($c['employer_name']) ?>
+                                                </div>
+                                                <div class="contract-company-user">
+                                                    <?= htmlspecialchars($empUserDisplay) ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="col-validity">
+                                        <div class="validity-line">Bắt đầu: <strong><?= $startFormatted ?></strong></div>
+                                        <div class="validity-line">Kết thúc: <strong><?= $endFormatted ?></strong></div>
+                                    </td>
+                                    <td class="col-sign-admin">
+                                        <?php if ($c['admin_signed']): ?>
+                                            <div style="display: flex; align-items: center; gap: 0.25rem; color: #10b981; font-weight: 700; font-size: 0.78rem; white-space: nowrap;">
+                                                <?= icon('check_circle', '', 13) ?> <span>Đã ký số</span>
+                                            </div>
+                                            <div style="font-size: 0.69rem; color: #64748b; font-family: monospace; white-space: nowrap;">
+                                                <?= date('d/m/Y H:i', strtotime($c['admin_signed_at'])) ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <span class="badge badge-warning" style="font-size: 0.71rem; white-space: nowrap;">Chưa ký</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="col-sign-emp">
+                                        <?php if ($c['employer_signed']): ?>
+                                            <div style="display: flex; align-items: center; gap: 0.25rem; color: #10b981; font-weight: 700; font-size: 0.78rem; white-space: nowrap;">
+                                                <?= icon('check_circle', '', 13) ?> <span>Đã ký số</span>
+                                            </div>
+                                            <div style="font-size: 0.69rem; color: #64748b; font-family: monospace; white-space: nowrap;">
+                                                <?= date('d/m/Y H:i', strtotime($c['employer_signed_at'])) ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.71rem; white-space: nowrap;">Chờ DN ký</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="col-status">
+                                        <?php if ($c['status'] === 'active'): ?>
+                                            <span class="badge badge-success" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 0.22rem; font-size: 0.73rem; padding: 0.22rem 0.5rem;"><?= icon('shield_check', '', 12) ?> Có hiệu lực</span>
+                                        <?php elseif ($c['status'] === 'admin_signed'): ?>
+                                            <span class="badge badge-primary" style="white-space: nowrap; font-size: 0.73rem; padding: 0.22rem 0.5rem;">Admin đã ký</span>
+                                        <?php elseif ($c['status'] === 'employer_signed'): ?>
+                                            <span class="badge badge-warning" style="white-space: nowrap; font-size: 0.73rem; padding: 0.22rem 0.5rem;">DN đã ký</span>
+                                        <?php else: ?>
+                                            <span class="badge" style="background: #e2e8f0; color: #475569; white-space: nowrap; font-size: 0.73rem; padding: 0.22rem 0.5rem;">Bản dự thảo</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="col-action">
+                                        <div style="display: inline-flex; gap: 0.3rem; align-items: center; justify-content: center; flex-wrap: nowrap;">
+                                            <button type="button" class="btn-contract-view" onclick="showContractDevelopingNotice()">
+                                                <?= icon('file_text', '', 13) ?> <span>Xem hợp đồng</span>
+                                            </button>
+                                            <?php if (!$c['admin_signed']): ?>
+                                                <form action="<?= url('/admin/contracts/sign/' . $c['contract_id']) ?>" method="POST" style="display:inline;">
+                                                    <button type="submit" class="btn btn-success btn-sm" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700; white-space: nowrap;">
+                                                        <?= icon('file_signature', '', 13) ?> Ký số
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <tr id="contractEmptyFilterRow" style="display: none;">
+                                <td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">
+                                    Không tìm thấy hợp đồng nào phù hợp với điều kiện tìm kiếm / lọc hiện tại.
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+        </div>
 </div> <!-- /cpanel-root -->
 
 <!-- KHU VỰC CHỨA CÁC PANEL TAB DOANH NGHIỆP ĐƯỢC MỞ ĐỘNG (Rendered via JS) -->
 <div id="dynamicChromePanelsContainer"></div>
 
 </div> <!-- /chromePanelsContainer -->
+
+<!-- MODAL THÔNG BÁO CHỨC NĂNG ĐANG PHÁT TRIỂN -->
+<div id="contractDevelopingModal" onclick="if(event.target === this) closeContractDevelopingNotice()" style="display:none; position:fixed; z-index:10000; inset:0; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; backdrop-filter:blur(4px); padding:1rem;">
+    <div style="background:#ffffff; border-radius:16px; width:100%; max-width:420px; overflow:hidden; box-shadow:0 24px 48px -12px rgba(15,23,42,0.28); border:1px solid #e2e8f0; text-align:center;">
+        <div style="padding:1.75rem 1.5rem 1.25rem;">
+            <div style="width:52px; height:52px; border-radius:50%; background:#f0fdfa; border:1px solid #99f6e4; color:#0d9488; display:inline-flex; align-items:center; justify-content:center; margin-bottom:0.85rem;">
+                <?= icon('clock', '', 24) ?>
+            </div>
+            <h3 style="margin:0 0 0.45rem; font-size:1.12rem; font-weight:800; color:#0f172a;">Chức năng đang phát triển</h3>
+            <p style="margin:0; font-size:0.88rem; color:#64748b; line-height:1.5;">
+                Tính năng xem chi tiết hợp đồng đang được hoàn thiện và sẽ sớm khả dụng.
+            </p>
+        </div>
+        <div style="padding:0.9rem 1.5rem 1.25rem; display:flex; justify-content:center;">
+            <button type="button" class="btn-contract-view" onclick="closeContractDevelopingNotice()" style="min-width:110px; padding:0.5rem 1.25rem;">
+                Đóng
+            </button>
+        </div>
+    </div>
+</div>
 
 <!-- MODAL LẬP HỢP ĐỒNG MỚI -->
 <div id="newContractModal" style="display:none; position:fixed; z-index:9999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; backdrop-filter:blur(4px);">
@@ -405,7 +619,7 @@ foreach ($employers as $emp) {
             </div>
 
             <div>
-                <label style="font-weight:700; font-size:0.85rem; color:#334155; margin-bottom:0.35rem; display:block;">Tiêu đề Hợp đồng *</label>
+                <label style="font-weight:700; font-size:0.85rem; color:#334155; margin-bottom:0.35rem; display:block;">Tiêu đề hợp đồng *</label>
                 <input type="text" name="contract_title" class="form-control" required value="Hợp đồng cung cấp dịch vụ sàn giao dịch việc làm Điện tử JobLink" style="width:100%; padding:0.6rem; border-radius:6px; border:1px solid #cbd5e1;">
             </div>
 
@@ -594,10 +808,10 @@ function createEmployerPanel(tabKey, emp) {
                     <thead>
                         <tr style="background: #f8fafc;">
                             <th>Mã hợp đồng</th>
-                            <th>Tiêu đề Hợp đồng</th>
+                            <th>Tiêu đề hợp đồng</th>
                             <th>Hiệu lực</th>
                             <th>Admin ký</th>
-                            <th>DN Ký</th>
+                            <th>DN ký</th>
                             <th>Trạng thái</th>
                             <th>Thao tác</th>
                         </tr>
@@ -644,7 +858,7 @@ function createEmployerPanel(tabKey, emp) {
             let statusBadge = `<span class="badge" style="background:#e2e8f0; color:#475569; white-space:nowrap;">Bản dự thảo</span>`;
             if (c.status === 'active') statusBadge = `<span class="badge badge-success" style="white-space:nowrap;">Có hiệu lực</span>`;
             else if (c.status === 'admin_signed') statusBadge = `<span class="badge badge-primary" style="white-space:nowrap;">Admin đã ký</span>`;
-            else if (c.status === 'employer_signed') statusBadge = `<span class="badge badge-warning" style="white-space:nowrap;">DN Đã ký</span>`;
+            else if (c.status === 'employer_signed') statusBadge = `<span class="badge badge-warning" style="white-space:nowrap;">DN đã ký</span>`;
 
             const jsonC = JSON.stringify(c).replace(/"/g, '&quot;');
 
@@ -671,8 +885,8 @@ function createEmployerPanel(tabKey, emp) {
                     <td>${statusBadge}</td>
                     <td>
                         <div style="display:flex; gap:0.35rem; align-items:center;">
-                            <button type="button" class="btn btn-sm" onclick="previewContract(${jsonC})" style="font-size:0.75rem; padding:0.25rem 0.5rem; background: #475569; color: #ffffff; border: 1px solid #475569;">
-                                Xem hđ
+                            <button type="button" class="btn-contract-view" onclick="showContractDevelopingNotice()">
+                                Xem hợp đồng
                             </button>
                             ${signBtn}
                         </div>
@@ -689,7 +903,7 @@ function createEmployerPanel(tabKey, emp) {
                     Doanh nghiệp <strong>${emp.employer_name}</strong> chưa có hợp đồng điện tử nào với Sàn JobLink.
                 </p>
                 <button type="button" class="btn btn-primary btn-sm" onclick="showNewContractModal(${emp.employer_id})" style="font-weight:700;">
-                    + Lập dự thảo hợp đồng cho doanh nghiệp Này
+                    + Lập dự thảo hợp đồng cho doanh nghiệp này
                 </button>
             </div>
         `;
@@ -744,7 +958,7 @@ function createEmployerPanel(tabKey, emp) {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
                     <div style="font-size: 0.8rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 0.5rem;">
-                        thông tin Liên hệ và Trụ sở:
+                        Thông tin liên hệ và trụ sở:
                     </div>
                     <div style="font-size: 0.85rem; line-height: 1.6; color: #1e293b;">
                         <div><strong>Hotline:</strong> ${emp.phone_number}</div>
@@ -798,28 +1012,101 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php endif; ?>
 
 /**
- * 7. Lọc các thẻ tiêu đề doanh nghiệp (chips)
+ * 7. Tìm kiếm, lọc trạng thái và sắp xếp bảng hợp đồng
  */
-function filterTitleCards() {
-    const q = document.getElementById('titleSearchInput').value.toLowerCase().trim();
-    const cards = document.querySelectorAll('.compact-company-chip');
-    cards.forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = text.indexOf(q) !== -1 ? 'flex' : 'none';
+function applyContractFiltersAndSort() {
+    const tbody = document.getElementById('contractTableBody');
+    if (!tbody) return;
+
+    const q = (document.getElementById('contractSearchInput')?.value || '').toLowerCase().trim();
+    const statusFilter = document.getElementById('contractStatusFilter')?.value || '';
+    const sortBy = document.getElementById('contractSortSelect')?.value || 'newest';
+    const resetBtn = document.getElementById('contractResetBtn');
+    const emptyRow = document.getElementById('contractEmptyFilterRow');
+    const countEl = document.getElementById('contractVisibleCount');
+
+    const rows = Array.from(tbody.querySelectorAll('tr.contract-data-row'));
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+        const blob = (row.getAttribute('data-search') || '').toLowerCase();
+        const st = row.getAttribute('data-status') || '';
+
+        const matchQ = !q || blob.indexOf(q) !== -1;
+        let matchStatus = true;
+        if (statusFilter === 'pending_admin') {
+            matchStatus = (st === 'draft' || st === 'employer_signed');
+        } else if (statusFilter) {
+            matchStatus = (st === statusFilter);
+        }
+
+        const show = matchQ && matchStatus;
+        row.style.display = show ? '' : 'none';
+        if (show) visibleCount++;
     });
+
+    rows.sort((a, b) => {
+        const idA = parseInt(a.getAttribute('data-id') || '0', 10);
+        const idB = parseInt(b.getAttribute('data-id') || '0', 10);
+        const codeA = a.getAttribute('data-code') || '';
+        const codeB = b.getAttribute('data-code') || '';
+        const nameA = a.getAttribute('data-company') || '';
+        const nameB = b.getAttribute('data-company') || '';
+        const startA = a.getAttribute('data-start') || '';
+        const startB = b.getAttribute('data-start') || '';
+        const endA = a.getAttribute('data-end') || '9999-12-31';
+        const endB = b.getAttribute('data-end') || '9999-12-31';
+
+        switch (sortBy) {
+            case 'oldest':     return idA - idB;
+            case 'code_asc':   return codeA.localeCompare(codeB, 'vi');
+            case 'code_desc':  return codeB.localeCompare(codeA, 'vi');
+            case 'name_asc':   return nameA.localeCompare(nameB, 'vi');
+            case 'name_desc':  return nameB.localeCompare(nameA, 'vi');
+            case 'start_desc': return startB.localeCompare(startA) || (idB - idA);
+            case 'end_asc':    return endA.localeCompare(endB) || (idB - idA);
+            case 'newest':
+            default:           return idB - idA;
+        }
+    });
+
+    rows.forEach(row => tbody.appendChild(row));
+    if (emptyRow) {
+        tbody.appendChild(emptyRow);
+        emptyRow.style.display = (rows.length > 0 && visibleCount === 0) ? '' : 'none';
+    }
+    if (countEl) countEl.textContent = String(visibleCount);
+    if (resetBtn) {
+        const hasFilter = !!(q || statusFilter || sortBy !== 'newest');
+        resetBtn.style.display = hasFilter ? 'inline-flex' : 'none';
+    }
 }
 
-/**
- * 8. Lọc bảng hợp đồng tổng hợp
- */
-function filterContractTable() {
-    const q = document.getElementById('contractSearchInput').value.toLowerCase().trim();
-    const rows = document.querySelectorAll('#contractTableBody tr');
-    rows.forEach(row => {
-        const text = row.textContent.toLowerCase();
-        row.style.display = text.indexOf(q) !== -1 ? '' : 'none';
-    });
+function resetContractFilters() {
+    const searchEl = document.getElementById('contractSearchInput');
+    const statusEl = document.getElementById('contractStatusFilter');
+    const sortEl = document.getElementById('contractSortSelect');
+    if (searchEl) searchEl.value = '';
+    if (statusEl) statusEl.value = '';
+    if (sortEl) sortEl.value = 'newest';
+    applyContractFiltersAndSort();
 }
+
+function filterContractTable() {
+    applyContractFiltersAndSort();
+}
+
+function showContractDevelopingNotice() {
+    const modal = document.getElementById('contractDevelopingModal');
+    if (modal) modal.style.display = 'flex';
+}
+function closeContractDevelopingNotice() {
+    const modal = document.getElementById('contractDevelopingModal');
+    if (modal) modal.style.display = 'none';
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeContractDevelopingNotice();
+});
 
 /**
  * 9. Điều khiển Modal lập hợp đồng mới

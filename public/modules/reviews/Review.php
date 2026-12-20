@@ -15,7 +15,7 @@ class Review {
                 FROM reviews r
                 JOIN user_seekers s ON r.seeker_id = s.seeker_id
                 LEFT JOIN review_criteria c ON r.criteria_id = c.criteria_id
-                WHERE r.employer_id = :eid AND r.approval_status = 'approved'
+                WHERE r.employer_id = :eid
                 ORDER BY r.created_at DESC
             ");
             $stmt->execute([':eid' => $employerId]);
@@ -55,7 +55,7 @@ class Review {
                                )
                            ) AS resolved_request_id
                     FROM reviews r
-                    WHERE r.seeker_id = :sid AND r.approval_status = 'approved'
+                    WHERE r.seeker_id = :sid
                 ) r_ext
                 JOIN user_employers e ON r_ext.employer_id = e.employer_id
                 LEFT JOIN review_criteria c ON r_ext.criteria_id = c.criteria_id

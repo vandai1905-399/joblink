@@ -1,36 +1,67 @@
 /**
  * public/css/auth/register.css
  * Giao diện Quy Trình Đăng Ký Tài Khoản Đa Bước (Wizard Flow)
+ * Tối ưu hiển thị trọn vẹn trên khung hình hiện tại không cần cuộn trang
  */
 
+body:has(.register-wizard-wrapper) {
+    min-height: 100dvh;
+    overflow-x: clip;
+}
+
+body:has(.register-wizard-wrapper) > main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7rem 1.25rem;
+    min-height: 0;
+    overflow-x: clip;
+}
+
+.embedded-content-wrapper:has(.register-wizard-wrapper) {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7rem 1rem;
+}
+
 .register-wizard-wrapper {
-    max-width: 760px;
-    margin: 2.5rem auto 4rem auto;
-    padding: 0 1rem;
+    width: 100%;
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 0;
     position: relative;
+    transition: max-width 0.25s ease;
+}
+
+.register-wizard-wrapper.is-step-2 {
+    max-width: 1040px;
 }
 
 .register-wizard-wrapper::before {
     content: '';
     position: absolute;
-    width: 280px;
-    height: 280px;
-    top: -70px;
-    left: -110px;
+    width: 240px;
+    height: 240px;
+    top: -36px;
+    left: -56px;
     border-radius: 50%;
     background: rgba(45, 212, 191, 0.12);
-    filter: blur(35px);
+    filter: blur(32px);
     pointer-events: none;
+    z-index: 0;
 }
 
 /* WIZARD CARD */
 .register-card {
     background: #ffffff;
-    border-radius: 22px;
-    box-shadow: 0 22px 55px rgba(15, 23, 42, 0.12);
+    border-radius: 20px;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.1);
     border: 1px solid #e2e8f0;
     overflow: hidden;
-    transition: all 0.3s ease;
+    transition: box-shadow 0.25s ease;
     position: relative;
     z-index: 1;
 }
@@ -39,33 +70,30 @@
 .wizard-progress-bar {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     position: relative;
     background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 58%, #eff6ff 100%);
-    padding: 1.65rem 2.25rem 1.4rem;
+    padding: 0.7rem 2.5rem 0.6rem;
     border-bottom: 1px solid #e2e8f0;
 }
 
-.wizard-progress-bar::before {
-    content: '';
+.wizard-progress-track {
     position: absolute;
-    top: 50%;
-    left: 4rem;
-    right: 4rem;
+    top: calc(0.7rem + 14px);
+    left: calc(2.5rem + 70px);
+    right: calc(2.5rem + 70px);
     height: 3px;
     background: #cbd5e1;
+    border-radius: 999px;
     z-index: 1;
     transform: translateY(-50%);
+    overflow: hidden;
 }
 
 .wizard-progress-fill {
-    position: absolute;
-    top: 50%;
-    left: 4rem;
-    height: 3px;
+    height: 100%;
     background: linear-gradient(90deg, #0d9488, #0284c7);
-    z-index: 2;
-    transform: translateY(-50%);
+    border-radius: 999px;
     transition: width 0.4s ease;
     width: 0%;
 }
@@ -76,40 +104,43 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.22rem;
+    width: 140px;
+    text-align: center;
     cursor: default;
 }
 
 .wizard-step-circle {
-    width: 38px;
-    height: 38px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     background: #ffffff;
-    border: 2.5px solid #cbd5e1;
+    border: 2px solid #cbd5e1;
     color: #64748b;
     font-weight: 800;
-    font-size: 0.95rem;
+    font-size: 0.84rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
 }
 
 .wizard-step-label {
-    font-size: 0.82rem;
+    font-size: 0.77rem;
     font-weight: 700;
     color: #64748b;
-    transition: all 0.3s ease;
+    transition: color 0.25s ease;
     white-space: nowrap;
+    line-height: 1.2;
 }
 
 .wizard-step-item.active .wizard-step-circle {
     border-color: #0d9488;
     background: #0d9488;
     color: #ffffff;
-    box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.2);
-    transform: scale(1.08);
+    box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.18);
+    transform: scale(1.06);
 }
 
 .wizard-step-item.active .wizard-step-label {
@@ -126,15 +157,30 @@
     color: #047857;
 }
 
+.wizard-step-item.clickable {
+    cursor: pointer;
+}
+
+.wizard-step-item.clickable:hover .wizard-step-circle {
+    border-color: #0d9488;
+    color: #0d9488;
+    box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.14);
+    transform: scale(1.06);
+}
+
+.wizard-step-item.clickable:hover .wizard-step-label {
+    color: #0d9488;
+}
+
 /* WIZARD CONTENT BODY */
 .wizard-card-body {
-    padding: 2.5rem 3rem 2.75rem;
+    padding: 1.15rem 1.85rem 1.2rem;
     background: linear-gradient(180deg, #ffffff 0%, #fcfffe 100%);
 }
 
 .wizard-step-panel {
     display: none;
-    animation: fadeInSlide 0.35s ease forwards;
+    animation: fadeInSlide 0.28s ease forwards;
 }
 
 .wizard-step-panel.active {
@@ -144,7 +190,7 @@
 @keyframes fadeInSlide {
     from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(8px);
     }
     to {
         opacity: 1;
@@ -152,22 +198,141 @@
     }
 }
 
-/* STEP 1: ROLE SELECTOR CARDS */
+/* STEP HEADERS */
+.register-step-header {
+    text-align: center;
+    margin-bottom: 0.9rem;
+}
+
+.register-step-header-step2 {
+    margin-bottom: 0.75rem;
+}
+
+.register-step-title {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+    line-height: 1.25;
+}
+
+/* COMPACT FORM LAYOUT INSIDE WIZARD */
+.wizard-card-body .form-group {
+    margin-bottom: 0.68rem;
+}
+
+.wizard-card-body .form-label {
+    color: #1e293b;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 0.24rem;
+    line-height: 1.25;
+}
+
+.wizard-card-body .form-control {
+    border-color: #cbd5e1;
+    border-radius: 9px;
+    background: #ffffff;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.86rem;
+    height: 37px;
+    line-height: 1.35;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wizard-card-body .form-control:focus {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+}
+
+.register-form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    align-items: start;
+}
+
+.register-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.register-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.7rem;
+    align-items: start;
+}
+
+.register-pref-row {
+    display: grid;
+    grid-template-columns: 1.08fr 1.32fr;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.register-loc-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.register-address-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 1fr;
+    gap: 0.65rem;
+}
+
+.register-skills-exp-row {
+    display: grid;
+    grid-template-columns: 1.5fr 0.85fr 1.15fr;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.register-skills-exp-row .form-group {
+    margin-bottom: 0.25rem;
+}
+
+.register-emp-row-3 {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr 1fr;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.register-emp-addr-row {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+/* STEP 1: ROLE SELECTOR CARDS (TỐI GIẢN, KHÔNG GIẢI THÍCH THỪA) */
+.register-role-group {
+    margin-bottom: 0.85rem !important;
+}
+
 .role-select-container {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-bottom: 1.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 0;
 }
 
 .role-card-btn {
     border: 2px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 1.25rem 1rem;
-    text-align: center;
+    border-radius: 12px;
+    padding: 0.7rem 2.4rem 0.7rem 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.72rem;
+    text-align: left;
     cursor: pointer;
     background: #ffffff;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     user-select: none;
 }
@@ -175,89 +340,150 @@
 .role-card-btn:hover {
     border-color: #99f6e4;
     background: #f8fafc;
-    transform: translateY(-2px);
+    transform: translateY(-1px);
 }
 
 .role-card-btn.selected {
     border-color: #0d9488;
     background: linear-gradient(135deg, #f0fdfa 0%, #f0fdf4 100%);
-    box-shadow: 0 8px 20px rgba(13, 148, 136, 0.16);
-}
-
-.wizard-card-body .form-label {
-    color: #1e293b;
-}
-
-.wizard-card-body .form-control {
-    border-color: #cbd5e1;
-    border-radius: 10px;
-    background: #ffffff;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.wizard-card-body .form-control:focus {
-    border-color: #0d9488;
-    box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.12);
-    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(13, 148, 136, 0.14);
 }
 
 .role-card-btn .role-icon {
-    font-size: 2rem;
-    margin-bottom: 0.5rem;
-    display: inline-block;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-bottom: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.role-card-btn.selected .role-icon {
+    background: #ccfbf1;
+    color: #0f766e;
 }
 
 .role-card-btn .role-name {
-    font-size: 1rem;
+    font-size: 0.94rem;
     font-weight: 800;
     color: #0f172a;
-    margin-bottom: 0.25rem;
-}
-
-.role-card-btn .role-desc {
-    font-size: 0.78rem;
-    color: #64748b;
-    line-height: 1.35;
+    margin: 0;
+    line-height: 1.25;
 }
 
 .role-card-btn .role-badge-check {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
     width: 20px;
     height: 20px;
     border-radius: 50%;
     background: #cbd5e1;
     color: #ffffff;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease;
 }
 
 .role-card-btn.selected .role-badge-check {
     background: #0d9488;
 }
 
+/* STEP 2: LƯƠNG KỲ VỌNG + HÌNH THỨC LÀM VIỆC CHECKBOX */
+.register-salary-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.register-salary-input {
+    padding-right: 3rem !important;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.register-salary-unit {
+    position: absolute;
+    right: 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #0d9488;
+    pointer-events: none;
+}
+
+.register-work-type-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+.register-work-type-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    height: 37px;
+    padding: 0 0.45rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.77rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.register-work-type-pill:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.register-work-type-pill input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: #0d9488;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.register-work-type-pill:has(input:checked) {
+    background: #f0fdfa;
+    border-color: #0d9488;
+    color: #0f766e;
+    font-weight: 700;
+}
+
 /* SKILL BADGE TAGS */
 .skill-tags-cloud {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.5rem;
+    gap: 0.28rem;
+    margin-top: 0.32rem;
 }
 
 .skill-tag-item {
-    font-size: 0.78rem;
+    font-size: 0.7rem;
     background: #f1f5f9;
     color: #475569;
-    padding: 0.25rem 0.65rem;
+    padding: 0.15rem 0.48rem;
     border-radius: 999px;
     cursor: pointer;
     transition: all 0.2s ease;
     border: 1px solid #e2e8f0;
+    line-height: 1.3;
 }
 
 .skill-tag-item:hover {
@@ -266,50 +492,101 @@
     border-color: #bae6fd;
 }
 
+/* CÁC NÚT ĐIỀU HƯỚNG CÙNG KÍCH THƯỚC: TIẾP (BƯỚC 1), TRƯỚC & TIẾP (BƯỚC 2) */
+.register-nav-btn {
+    width: 124px;
+    min-width: 124px;
+    height: 40px;
+    padding: 0 1rem !important;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border-radius: 10px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+
+.register-step1-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.75rem;
+    padding-top: 0.25rem;
+}
+
+.register-login-link {
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.register-login-link a {
+    color: #0d9488;
+    font-weight: 700;
+}
+
+.register-login-link a:hover {
+    color: #0f766e;
+}
+
+.register-step2-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.75rem;
+    padding-top: 0.2rem;
+}
+
 /* STEP 3: CELEBRATION BOX */
 .celebration-box {
     text-align: center;
-    padding: 1.5rem 0.5rem;
+    padding: 0.75rem 0.5rem 0.25rem;
 }
 
 .celebration-icon {
-    font-size: 3.5rem;
-    margin-bottom: 1rem;
-    display: inline-block;
+    color: #0d9488;
+    margin-bottom: 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     animation: bounce 1.5s infinite;
 }
 
 @keyframes bounce {
     0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
+    50% { transform: translateY(-6px); }
 }
 
 .celebration-title {
-    font-size: 1.6rem;
+    font-size: 1.45rem;
     font-weight: 800;
     color: #0f172a;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.35rem;
+    line-height: 1.25;
 }
 
 .celebration-subtitle {
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     color: #64748b;
     max-width: 480px;
-    margin: 0 auto 2rem auto;
-    line-height: 1.5;
+    margin: 0 auto 1.2rem auto;
+    line-height: 1.45;
 }
 
 .user-identity-card {
     background: linear-gradient(135deg, #f0fdfa 0%, #f0f9ff 100%);
     border: 1px solid #99f6e4;
     border-radius: 14px;
-    padding: 1.25rem;
-    margin-bottom: 2rem;
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 1.25rem;
     display: flex;
     justify-content: space-around;
     align-items: center;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: 0.85rem;
 }
 
 .identity-stat-item {
@@ -317,46 +594,281 @@
 }
 
 .identity-stat-label {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: #64748b;
     font-weight: 600;
-    margin-bottom: 0.2rem;
+    margin-bottom: 0.15rem;
 }
 
 .identity-stat-val {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 800;
     color: #0f766e;
 }
 
-.action-buttons-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
+.register-trust-val {
+    color: #0d9488;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
 }
 
-/* RESPONSIVE */
-@media (max-width: 576px) {
+.action-buttons-group {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0.75rem;
+}
+
+.register-finish-primary {
+    padding: 0.78rem 1rem;
+    font-size: 0.94rem;
+    font-weight: 800;
+    border-radius: 10px;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.28);
+}
+
+.register-finish-secondary {
+    padding: 0.78rem 1rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    border-radius: 10px;
+    text-decoration: none;
+}
+
+/* ==========================================================================
+   TỐI ƯU THEO CHIỀU CAO MÀN HÌNH LAPTOP / DESKTOP (LUÔN VỪA KHÍT VIEWPORT)
+   ========================================================================== */
+@media (min-width: 901px) and (max-height: 700px) {
+    body:has(.register-wizard-wrapper) .nav-container {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    body:has(.register-wizard-wrapper) > main {
+        padding: 0.4rem 1rem;
+    }
+
     .wizard-progress-bar {
-        padding: 1rem;
+        padding: 0.5rem 2.25rem 0.45rem;
     }
-    .wizard-progress-bar::before, .wizard-progress-fill {
-        left: 2.5rem;
-        right: 2.5rem;
+
+    .wizard-progress-track {
+        top: calc(0.5rem + 13px);
+        left: calc(2.25rem + 70px);
+        right: calc(2.25rem + 70px);
     }
+
+    .wizard-step-circle {
+        width: 26px;
+        height: 26px;
+        font-size: 0.78rem;
+    }
+
     .wizard-step-label {
-        font-size: 0.72rem;
+        font-size: 0.73rem;
     }
-    .role-select-container {
+
+    .wizard-card-body {
+        padding: 0.85rem 1.55rem 0.9rem;
+    }
+
+    .register-step-header,
+    .register-step-header-step2 {
+        margin-bottom: 0.55rem;
+    }
+
+    .register-step-title {
+        font-size: 1.18rem;
+    }
+
+    .wizard-card-body .form-group {
+        margin-bottom: 0.5rem;
+    }
+
+    .wizard-card-body .form-label {
+        font-size: 0.77rem;
+        margin-bottom: 0.18rem;
+    }
+
+    .wizard-card-body .form-control,
+    .register-work-type-pill {
+        height: 34px;
+        font-size: 0.82rem;
+    }
+
+    .register-work-type-pill {
+        font-size: 0.73rem;
+    }
+
+    .register-nav-btn {
+        width: 118px;
+        min-width: 118px;
+        height: 36px;
+        font-size: 0.86rem;
+    }
+
+    .register-step1-footer,
+    .register-step2-actions {
+        margin-top: 0.55rem;
+    }
+}
+
+@media (min-width: 901px) and (max-height: 590px) {
+    body:has(.register-wizard-wrapper) .nav-container {
+        padding-top: 0.38rem;
+        padding-bottom: 0.38rem;
+    }
+
+    body:has(.register-wizard-wrapper) > main {
+        padding: 0.25rem 0.85rem;
+    }
+
+    .wizard-progress-bar {
+        padding: 0.4rem 2rem 0.36rem;
+    }
+
+    .wizard-progress-track {
+        top: calc(0.4rem + 12px);
+        left: calc(2rem + 70px);
+        right: calc(2rem + 70px);
+    }
+
+    .wizard-step-circle {
+        width: 24px;
+        height: 24px;
+        font-size: 0.75rem;
+    }
+
+    .wizard-step-label {
+        font-size: 0.7rem;
+    }
+
+    .wizard-card-body {
+        padding: 0.65rem 1.35rem 0.7rem;
+    }
+
+    .register-step-header,
+    .register-step-header-step2 {
+        margin-bottom: 0.4rem;
+    }
+
+    .register-step-title {
+        font-size: 1.08rem;
+    }
+
+    .wizard-card-body .form-group {
+        margin-bottom: 0.38rem;
+    }
+
+    .wizard-card-body .form-label {
+        font-size: 0.74rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .wizard-card-body .form-control,
+    .register-work-type-pill {
+        height: 31px;
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+        font-size: 0.79rem;
+    }
+
+    .skill-tags-cloud {
+        gap: 0.22rem;
+        margin-top: 0.22rem;
+    }
+
+    .skill-tag-item {
+        font-size: 0.66rem;
+        padding: 0.1rem 0.4rem;
+    }
+
+    .register-nav-btn {
+        width: 112px;
+        min-width: 112px;
+        height: 34px;
+        font-size: 0.83rem;
+    }
+
+    .register-step1-footer,
+    .register-step2-actions {
+        margin-top: 0.42rem;
+    }
+}
+
+/* ==========================================================================
+   RESPONSIVE TABLET & MOBILE
+   ========================================================================== */
+@media (max-width: 900px) {
+    body:has(.register-wizard-wrapper) > main {
+        display: block;
+        padding: 0.85rem 0.75rem 1.25rem;
+    }
+
+    .register-wizard-wrapper,
+    .register-wizard-wrapper.is-step-2 {
+        max-width: 720px;
+    }
+
+    .register-grid-4,
+    .register-grid-3,
+    .register-emp-row-3,
+    .register-skills-exp-row,
+    .register-pref-row,
+    .register-emp-addr-row,
+    .register-address-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .wizard-card-body .form-control {
+        height: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .wizard-progress-bar {
+        padding: 0.85rem 0.75rem 0.75rem;
+    }
+
+    .wizard-step-item {
+        width: 94px;
+    }
+
+    .wizard-progress-track {
+        top: calc(0.85rem + 14px);
+        left: calc(0.75rem + 47px);
+        right: calc(0.75rem + 47px);
+    }
+
+    .wizard-step-label {
+        font-size: 0.7rem;
+        white-space: normal;
+    }
+
+    .wizard-card-body {
+        padding: 1.1rem 1rem 1.25rem;
+    }
+
+    .role-select-container,
+    .register-form-row,
+    .register-grid-4,
+    .register-grid-3,
+    .register-emp-row-3,
+    .register-pref-row,
+    .register-loc-pair,
+    .register-address-grid,
+    .register-skills-exp-row,
+    .register-emp-addr-row,
+    .action-buttons-group {
         grid-template-columns: 1fr;
     }
-    .wizard-card-body {
-        padding: 1.65rem 1.25rem 2rem;
+
+    .register-work-type-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .register-wizard-wrapper {
-        margin-top: 1.25rem;
+    .register-step1-footer {
+        flex-wrap: wrap;
     }
 }
-
-

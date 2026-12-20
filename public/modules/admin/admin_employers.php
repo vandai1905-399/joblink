@@ -1,97 +1,270 @@
 <?php
 ob_start();
-$employerTypeLabels = [
-    'enterprise' => 'Doanh nghiệp lớn',
-    'sme'        => 'Doanh nghiệp SME',
-    'household'  => 'Hộ kinh doanh',
-    'startup'    => 'Khởi nghiệp',
-];
+$employers = $employers ?? [];
+$verifiedCaCount = count(array_filter($employers, fn($e) => ($e['digital_signature_status'] ?? '') === 'verified'));
+$pendingVerifyCount = count(array_filter($employers, fn($e) => ($e['verification_status'] ?? '') === 'pending'));
+$totalEmpCount = count($employers);
 ?>
 
-<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+<style>
+.emp-mini-kpi-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+.emp-kpi-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.36rem 0.72rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left-width: 3px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+.emp-kpi-pill strong {
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+.emp-kpi-pill:hover {
+    background: #f8fafc;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+}
+.emp-kpi-pill.is-verified { border-left-color: #10b981; }
+.emp-kpi-pill.is-pending  { border-left-color: #f59e0b; }
+.emp-kpi-pill.is-all      { border-left-color: #6366f1; }
+
+.emp-kpi-pill.is-verified.is-active {
+    background: #ecfdf5;
+    border-color: #10b981;
+    color: #065f46;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);
+}
+.emp-kpi-pill.is-pending.is-active {
+    background: #fffbeb;
+    border-color: #f59e0b;
+    color: #92400e;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+}
+.emp-kpi-pill.is-all.is-active {
+    background: #eef2ff;
+    border-color: #6366f1;
+    color: #3730a3;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.16);
+}
+
+.emp-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 0.9rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+.emp-search-wrap {
+    position: relative;
+    flex: 1 1 220px;
+    min-width: 190px;
+}
+.emp-search-wrap input {
+    width: 100%;
+    height: 36px;
+    padding: 0.35rem 0.7rem 0.35rem 2rem;
+    font-size: 0.84rem;
+    border-radius: 8px;
+}
+.emp-search-ico {
+    position: absolute;
+    left: 0.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+    display: inline-flex;
+}
+.emp-filter-select {
+    height: 36px !important;
+    padding: 0.32rem 0.65rem !important;
+    font-size: 0.83rem !important;
+    border-radius: 8px !important;
+    min-width: 155px;
+    flex: 0 1 180px;
+}
+.btn-emp-search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    height: 36px;
+    padding: 0 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: #0d9488;
+    border: 1px solid #0d9488;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background-color 0.15s ease;
+}
+.btn-emp-search:hover { background: #0f766e; border-color: #0f766e; }
+.btn-emp-search svg { stroke: #ffffff; }
+.btn-emp-reset {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+}
+.btn-emp-reset:hover { background: #f1f5f9; color: #0f172a; }
+</style>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.75rem;">
     <div>
-        <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">
-            <?= icon('certificate', 'text-primary', 24) ?> Xác minh chữ ký số và thẩm định pháp lý doanh nghiệp
+        <h1 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 0.45rem;">
+            <?= icon('certificate', 'text-primary', 21) ?> Xác minh chữ ký số doanh nghiệp
         </h1>
-        <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
-            Bảo mật thông tin pháp lý doanh nghiệp. Chỉ quản trị viên cấp cao có quyền truy cập và ký hợp đồng điện tử.
-        </p>
     </div>
-    <div style="display: flex; gap: 0.5rem;">
+
+    <!-- CỤM THỐNG KÊ NHANH (BẤM ĐỂ LỌC) & NÚT QUẢN LÝ HỢP ĐỒNG -->
+    <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+        <div class="emp-mini-kpi-bar" role="group" aria-label="Lọc nhanh doanh nghiệp">
+            <button type="button" class="emp-kpi-pill is-verified" data-quick="ca_verified" onclick="quickFilterEmployers('ca_verified')" title="Lọc doanh nghiệp đã xác thực chữ ký số">
+                <span style="color: #10b981;">●</span>
+                <span>Đã xác thực:</span>
+                <strong style="color: #10b981;"><?= $verifiedCaCount ?></strong>
+            </button>
+            <button type="button" class="emp-kpi-pill is-pending" data-quick="pending" onclick="quickFilterEmployers('pending')" title="Lọc doanh nghiệp đang chờ duyệt">
+                <span style="color: #f59e0b;">●</span>
+                <span>Chờ duyệt:</span>
+                <strong style="color: #f59e0b;"><?= $pendingVerifyCount ?></strong>
+            </button>
+            <button type="button" class="emp-kpi-pill is-all is-active" data-quick="all" onclick="quickFilterEmployers('all')" title="Hiển thị tất cả doanh nghiệp">
+                <span style="color: #6366f1;">●</span>
+                <span>Tất cả:</span>
+                <strong style="color: #6366f1;"><?= $totalEmpCount ?></strong>
+            </button>
+        </div>
+
         <a href="<?= url('/admin/contracts') ?>" class="btn btn-primary btn-sm workspace-nav-link" data-title="Hợp đồng điện tử sàn" style="display: inline-flex; align-items: center; gap: 0.4rem;">
-            <?= icon('file_signature', '', 16) ?> <span>Quản lý hợp đồng điện tử (<?= count($employers) ?>)</span>
+            <?= icon('file_signature', '', 15) ?> <span>Quản lý hợp đồng điện tử (<?= $totalEmpCount ?>)</span>
         </a>
     </div>
 </div>
 
-<!-- THỐNG KÊ NHANH -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
-    <div class="card" style="padding: 1.2rem; border-left: 4px solid #10b981;">
-        <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Đã xác thực chữ ký số</div>
-        <div style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin-top: 0.25rem;">
-            <?= count(array_filter($employers, fn($e) => ($e['digital_signature_status'] ?? '') === 'verified')) ?>
-        </div>
-        <div style="font-size: 0.75rem; color: #059669;">Được cấp huy hiệu và ưu tiên Top 1</div>
+<!-- THANH TÌM KIẾM, LỌC VÀ SẮP XẾP -->
+<form class="emp-filter-bar" onsubmit="event.preventDefault(); applyEmployerFiltersAndSort();">
+    <div class="emp-search-wrap">
+        <span class="emp-search-ico"><?= icon('search', '', 14) ?></span>
+        <input type="text" id="empSearchInput" class="form-control" placeholder="Tìm mã DN, tên doanh nghiệp, mã số thuế..." oninput="applyEmployerFiltersAndSort()">
     </div>
-    <div class="card" style="padding: 1.2rem; border-left: 4px solid #f59e0b;">
-        <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Chờ duyệt GPKD / Chữ ký số</div>
-        <div style="font-size: 1.8rem; font-weight: 800; color: #f59e0b; margin-top: 0.25rem;">
-            <?= count(array_filter($employers, fn($e) => ($e['verification_status'] ?? '') === 'pending')) ?>
-        </div>
-        <div style="font-size: 0.75rem; color: #d97706;">Cần BQT thẩm định pháp lý</div>
-    </div>
-    <div class="card" style="padding: 1.2rem; border-left: 4px solid #6366f1;">
-        <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Tổng doanh nghiệp trên sàn</div>
-        <div style="font-size: 1.8rem; font-weight: 800; color: #6366f1; margin-top: 0.25rem;">
-            <?= count($employers) ?>
-        </div>
-        <div style="font-size: 0.75rem; color: #4f46e5;">Đã khởi tạo tài khoản</div>
-    </div>
-</div>
 
-<div class="card">
-    <div class="table-responsive">
+    <select id="empVerifyFilter" class="form-control emp-filter-select" onchange="applyEmployerFiltersAndSort()">
+        <option value="">-- Trạng thái --</option>
+        <option value="pending">Chờ duyệt</option>
+        <option value="verified">Đã phê duyệt</option>
+        <option value="failed">Từ chối</option>
+    </select>
+
+    <select id="empCaFilter" class="form-control emp-filter-select" onchange="applyEmployerFiltersAndSort()">
+        <option value="">-- Chứng thư số --</option>
+        <option value="verified">Đã xác thực CA</option>
+        <option value="pending">Chờ thẩm định CA</option>
+        <option value="unverified">Chưa đăng ký CA</option>
+    </select>
+
+    <select id="empSortSelect" class="form-control emp-filter-select" onchange="applyEmployerFiltersAndSort()">
+        <option value="default">Sắp xếp: Mặc định</option>
+        <option value="newest">Mới nhất (Mã DN giảm)</option>
+        <option value="oldest">Cũ nhất (Mã DN tăng)</option>
+        <option value="name_asc">Tên DN (A → Z)</option>
+        <option value="name_desc">Tên DN (Z → A)</option>
+        <option value="mst_asc">Mã số thuế (A → Z)</option>
+    </select>
+
+    <button type="submit" class="btn-emp-search">
+        <?= icon('search', '', 13) ?> <span>Tìm kiếm</span>
+    </button>
+    <button type="button" id="empResetBtn" class="btn-emp-reset" onclick="resetEmployerFilters()">
+        Đặt lại
+    </button>
+</form>
+
+<div class="table-responsive adm-fullheight-table">
         <table class="table">
             <thead>
                 <tr>
                     <th style="white-space: nowrap;">Mã DN</th>
                     <th>Doanh nghiệp</th>
-                    <th>Thông tin bảo mật (Chỉ Admin)</th>
+                    <th style="white-space: nowrap;">Mã số thuế</th>
                     <th style="white-space: nowrap;">Chứng thư số (CA)</th>
                     <th style="white-space: nowrap;">Trạng thái pháp lý</th>
                     <th style="text-align: right; white-space: nowrap;">Thao tác quản trị</th>
                 </tr>
             </thead>
-            <tbody>
-                <?php foreach ($employers as $emp):
+            <tbody id="employersTableBody">
+                <?php foreach ($employers as $idx => $emp):
                     $isPending = ($emp['verification_status'] ?? '') === 'pending';
-                    $rawType = $emp['employer_type'] ?? '';
-                    $typeLabel = $employerTypeLabels[$rawType] ?? ($rawType !== '' ? $rawType : 'Doanh nghiệp');
+                    $verifyStatus = $emp['verification_status'] ?? 'pending';
+                    $caStatus = $emp['digital_signature_status'] ?? 'unverified';
+                    if (!in_array($caStatus, ['verified', 'pending'], true)) {
+                        $caStatus = 'unverified';
+                    }
+                    $empCode = formatId('employer', $emp['employer_id']);
+                    $empSearchBlob = mb_strtolower(implode(' ', [
+                        $empCode,
+                        $emp['employer_name'] ?? '',
+                        $emp['business_license_number'] ?? '',
+                        $emp['contact_email'] ?? '',
+                        $emp['phone_number'] ?? '',
+                        $emp['representative_name'] ?? ''
+                    ]), 'UTF-8');
                 ?>
-                    <tr style="<?= $isPending ? 'background: #fffbeb;' : '' ?>">
+                    <tr class="emp-data-row"
+                        style="<?= $isPending ? 'background: #fffbeb;' : '' ?>"
+                        data-idx="<?= $idx ?>"
+                        data-id="<?= intval($emp['employer_id']) ?>"
+                        data-name="<?= htmlspecialchars(mb_strtolower($emp['employer_name'] ?? '', 'UTF-8')) ?>"
+                        data-mst="<?= htmlspecialchars(mb_strtolower($emp['business_license_number'] ?? '', 'UTF-8')) ?>"
+                        data-verify="<?= htmlspecialchars($verifyStatus) ?>"
+                        data-ca="<?= htmlspecialchars($caStatus) ?>"
+                        data-search="<?= htmlspecialchars($empSearchBlob) ?>">
                         <td style="white-space: nowrap;"><strong><?= formatId('employer', $emp['employer_id']) ?></strong></td>
                         <td>
                             <div style="display: flex; align-items: center; gap: 0.75rem;">
                                 <a href="<?= url('/employers/' . $emp['employer_id']) ?>" class="workspace-nav-link" data-title="DN: <?= htmlspecialchars($emp['employer_name']) ?>" title="Xem trang doanh nghiệp <?= htmlspecialchars($emp['employer_name']) ?>" style="display: block; flex-shrink: 0; text-decoration: none;">
-                                    <img src="<?= htmlspecialchars(getAvatarUrl($emp['avatar_url'] ?? '', 'EMPLOYER')) ?>" alt="logo" style="width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1px solid #e2e8f0; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'EMPLOYER') ?>';">
+                                    <img src="<?= htmlspecialchars(getAvatarUrl($emp['avatar_url'] ?? '', 'EMPLOYER')) ?>" alt="logo" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid #e2e8f0; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'EMPLOYER') ?>';">
                                 </a>
-                                <div>
-                                    <a href="<?= url('/employers/' . $emp['employer_id']) ?>" class="workspace-nav-link" data-title="DN: <?= htmlspecialchars($emp['employer_name']) ?>" title="Bấm mở tab xem trang doanh nghiệp: <?= htmlspecialchars($emp['employer_name']) ?>" style="color: #0f172a; font-size: 0.95rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;" onmouseover="this.style.color='var(--primary)'; this.style.textDecoration='underline';" onmouseout="this.style.color='#0f172a'; this.style.textDecoration='none';">
-                                        <span><?= htmlspecialchars($emp['employer_name']) ?></span>
-                                    </a>
-                                    <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.1rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-                                        <span><?= htmlspecialchars($typeLabel) ?> &bull; <?= htmlspecialchars($emp['representative_name'] ?? 'Chưa cập nhật') ?></span>
-                                        <a href="<?= url('/employers/' . $emp['employer_id']) ?>" class="workspace-nav-link" data-title="DN: <?= htmlspecialchars($emp['employer_name']) ?>" style="color: var(--primary); font-size: 0.74rem; font-weight: 600; text-decoration: none;" onmouseover="this.style.textDecoration='underline';" onmouseout="this.style.textDecoration='none';">Xem hồ sơ</a>
-                                    </div>
-                                </div>
+                                <a href="<?= url('/employers/' . $emp['employer_id']) ?>" class="workspace-nav-link" data-title="DN: <?= htmlspecialchars($emp['employer_name']) ?>" title="Xem trang doanh nghiệp <?= htmlspecialchars($emp['employer_name']) ?>" style="color: #0f172a; font-size: 0.94rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;" onmouseover="this.style.color='var(--primary)'; this.style.textDecoration='underline';" onmouseout="this.style.color='#0f172a'; this.style.textDecoration='none';">
+                                    <span><?= htmlspecialchars($emp['employer_name']) ?></span>
+                                </a>
                             </div>
                         </td>
-                        <td>
-                            <div style="font-size: 0.82rem; line-height: 1.5;">
-                                <div><strong>MST/GPKD:</strong> <code style="background: #f1f5f9; padding: 2px 5px; border-radius: 4px;"><?= htmlspecialchars($emp['business_license_number'] ?? 'Chưa nộp') ?></code></div>
-                                <div><strong>Email:</strong> <?= htmlspecialchars($emp['contact_email'] ?? '—') ?></div>
-                                <div><strong>Hotline:</strong> <?= htmlspecialchars($emp['phone_number'] ?? '—') ?></div>
-                            </div>
+                        <td style="white-space: nowrap;">
+                            <code style="background: #f1f5f9; padding: 3px 8px; border-radius: 5px; font-weight: 700; color: #0f172a; font-size: 0.84rem;"><?= htmlspecialchars(!empty($emp['business_license_number']) ? $emp['business_license_number'] : 'Chưa nộp') ?></code>
                         </td>
                         <td>
                             <?php if (($emp['digital_signature_status'] ?? '') === 'verified'): ?>
@@ -160,9 +333,13 @@ $employerTypeLabels = [
                         </td>
                     </tr>
                 <?php endforeach; ?>
+                <tr id="empEmptyFilterRow" style="display: none;">
+                    <td colspan="6" style="text-align: center; padding: 2rem; color: #64748b;">
+                        Không tìm thấy doanh nghiệp nào phù hợp với điều kiện lọc hiện tại.
+                    </td>
+                </tr>
             </tbody>
-        </table>
-    </div>
+    </table>
 </div>
 
 <!-- MODAL CHI TIẾT BẢO MẬT PHÁP LÝ VÀ CHỨNG THƯ SỐ (CHỈ ADMIN THẤY) -->
@@ -224,6 +401,104 @@ function showSecuredModal(emp) {
 }
 function closeSecuredModal() {
     document.getElementById('securedModal').style.display = 'none';
+}
+
+function syncEmployerKpiPills() {
+    const verifyVal = document.getElementById('empVerifyFilter')?.value || '';
+    const caVal = document.getElementById('empCaFilter')?.value || '';
+    let activeKey = '';
+    if (caVal === 'verified' && verifyVal === '') activeKey = 'ca_verified';
+    else if (verifyVal === 'pending' && caVal === '') activeKey = 'pending';
+    else if (verifyVal === '' && caVal === '') activeKey = 'all';
+
+    document.querySelectorAll('.emp-kpi-pill').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-quick') === activeKey);
+    });
+}
+
+function quickFilterEmployers(mode) {
+    const verifyEl = document.getElementById('empVerifyFilter');
+    const caEl = document.getElementById('empCaFilter');
+    if (!verifyEl || !caEl) return;
+
+    if (mode === 'ca_verified') {
+        caEl.value = 'verified';
+        verifyEl.value = '';
+    } else if (mode === 'pending') {
+        verifyEl.value = 'pending';
+        caEl.value = '';
+    } else {
+        verifyEl.value = '';
+        caEl.value = '';
+    }
+    applyEmployerFiltersAndSort();
+}
+
+function applyEmployerFiltersAndSort() {
+    const tbody = document.getElementById('employersTableBody');
+    if (!tbody) return;
+
+    const q = (document.getElementById('empSearchInput')?.value || '').toLowerCase().trim();
+    const verifyFilter = document.getElementById('empVerifyFilter')?.value || '';
+    const caFilter = document.getElementById('empCaFilter')?.value || '';
+    const sortBy = document.getElementById('empSortSelect')?.value || 'default';
+    const resetBtn = document.getElementById('empResetBtn');
+    const emptyRow = document.getElementById('empEmptyFilterRow');
+    const countEl = document.getElementById('empVisibleCount');
+
+    const rows = Array.from(tbody.querySelectorAll('tr.emp-data-row'));
+    let visible = 0;
+
+    rows.forEach(row => {
+        const blob = (row.getAttribute('data-search') || '').toLowerCase();
+        const v = row.getAttribute('data-verify') || '';
+        const ca = row.getAttribute('data-ca') || '';
+        const show = (!q || blob.indexOf(q) !== -1)
+            && (!verifyFilter || v === verifyFilter)
+            && (!caFilter || ca === caFilter);
+        row.style.display = show ? '' : 'none';
+        if (show) visible++;
+    });
+
+    rows.sort((a, b) => {
+        const idxA = parseInt(a.getAttribute('data-idx') || '0', 10);
+        const idxB = parseInt(b.getAttribute('data-idx') || '0', 10);
+        const idA = parseInt(a.getAttribute('data-id') || '0', 10);
+        const idB = parseInt(b.getAttribute('data-id') || '0', 10);
+        const nameA = a.getAttribute('data-name') || '';
+        const nameB = b.getAttribute('data-name') || '';
+        const mstA = a.getAttribute('data-mst') || '';
+        const mstB = b.getAttribute('data-mst') || '';
+
+        switch (sortBy) {
+            case 'newest':    return idB - idA;
+            case 'oldest':    return idA - idB;
+            case 'name_asc':  return nameA.localeCompare(nameB, 'vi');
+            case 'name_desc': return nameB.localeCompare(nameA, 'vi');
+            case 'mst_asc':   return mstA.localeCompare(mstB, 'vi');
+            case 'default':
+            default:          return idxA - idxB;
+        }
+    });
+
+    rows.forEach(row => tbody.appendChild(row));
+    if (emptyRow) {
+        tbody.appendChild(emptyRow);
+        emptyRow.style.display = (rows.length > 0 && visible === 0) ? '' : 'none';
+    }
+    if (countEl) countEl.textContent = String(visible);
+    if (resetBtn) {
+        resetBtn.style.display = (q || verifyFilter || caFilter || sortBy !== 'default') ? 'inline-flex' : 'none';
+    }
+    syncEmployerKpiPills();
+}
+
+function resetEmployerFilters() {
+    document.getElementById('empSearchInput').value = '';
+    document.getElementById('empVerifyFilter').value = '';
+    document.getElementById('empCaFilter').value = '';
+    document.getElementById('empSortSelect').value = 'default';
+    applyEmployerFiltersAndSort();
 }
 
 document.addEventListener('DOMContentLoaded', function() {

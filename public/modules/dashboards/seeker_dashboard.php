@@ -45,7 +45,6 @@ ob_start();
         <h1 class="workspace-page-title">
             Xin chào, <?= htmlspecialchars($seeker['full_name'] ?? 'Người lao động') ?>
         </h1>
-        <p class="workspace-page-subtitle">Hoạt động và gợi ý việc làm hôm nay</p>
     </div>
 </div>
 
@@ -690,27 +689,30 @@ ob_start();
             </div>
         </div>
 
-        <!-- 3 KHỐI: ĐẠT ĐƯỢC - CHƯA ĐẠT -> KẾT QUẢ TỔNG HỢP -->
-        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
-            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 0.75rem 0.85rem;">
-                <strong style="color: #166534; font-size: 0.82rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.3rem;">
-                    ✓ 1. Tiêu chí đạt được (điểm cộng nổi bật):
-                </strong>
-                <div id="seekerModalMatchedText" style="font-size: 0.78rem; color: #14532d; line-height: 1.45;"></div>
+        <!-- 3 KHỐI TÓM TẮT HIỆN ĐẠI, GỌN GÀNG -->
+        <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #ffffff; margin-bottom: 1.15rem;">
+            <div style="padding: 0.85rem 1rem; border-bottom: 1px solid #f1f5f9;">
+                <div style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #475569; margin-bottom: 0.45rem;">
+                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #0d9488; flex-shrink: 0;"></span>
+                    <span>Điểm phù hợp</span>
+                </div>
+                <div id="seekerModalMatchedText" style="font-size: 0.82rem; color: #334155; line-height: 1.5;"></div>
             </div>
 
-            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.75rem 0.85rem;">
-                <strong style="color: #92400e; font-size: 0.82rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.3rem;">
-                    ✕ 2. Tiêu chí cần hoàn thiện hoặc lưu ý thêm:
-                </strong>
-                <div id="seekerModalMissingText" style="font-size: 0.78rem; color: #78350f; line-height: 1.45;"></div>
+            <div style="padding: 0.85rem 1rem; border-bottom: 1px solid #f1f5f9;">
+                <div style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #475569; margin-bottom: 0.45rem;">
+                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #d97706; flex-shrink: 0;"></span>
+                    <span>Cần lưu ý</span>
+                </div>
+                <div id="seekerModalMissingText" style="font-size: 0.82rem; color: #334155; line-height: 1.5;"></div>
             </div>
 
-            <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.75rem 0.85rem;">
-                <strong style="color: #0f766e; font-size: 0.82rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.3rem;">
-                    ➔ 3. Kết luận độ tương thích và lời khuyên chuẩn bị:
-                </strong>
-                <div id="seekerModalResultText" style="font-size: 0.78rem; color: #115e59; line-height: 1.45;"></div>
+            <div style="padding: 0.85rem 1rem; background: #f8fafc;">
+                <div style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #475569; margin-bottom: 0.4rem;">
+                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #475569; flex-shrink: 0;"></span>
+                    <span>Đánh giá chung</span>
+                </div>
+                <div id="seekerModalResultText" style="font-size: 0.82rem; color: #334155; line-height: 1.5;"></div>
             </div>
         </div>
 
@@ -992,35 +994,44 @@ function showAiScoreModal(badgeEl) {
         tableBody.innerHTML = rowsHtml;
     }
 
-    let matchedHtml = '';
+    const svgCheckSm = '<svg style="flex-shrink:0;margin-top:3px;color:#0d9488;" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    const svgInfoSm = '<svg style="flex-shrink:0;margin-top:3px;color:#94a3b8;" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+
+    const matchedItems = [];
     if (matched.length > 0) {
-        matchedHtml += '• Kỹ năng chuyên môn trùng khớp: <b>' + matched.join(', ') + '</b><br>';
+        matchedItems.push('Khớp kỹ năng: <strong>' + matched.join(', ') + '</strong>');
     }
-    reasons.forEach(r => {
-        matchedHtml += '• ' + r + '<br>';
-    });
-    if (!matchedHtml) {
-        matchedHtml = '• Hồ sơ của bạn đáp ứng các tiêu chuẩn cơ bản theo yêu cầu của nhà tuyển dụng.';
+    reasons.forEach(r => { if (r) matchedItems.push(r); });
+    if (!matchedItems.length) {
+        matchedItems.push('Đáp ứng các tiêu chí cơ bản của vị trí.');
     }
     const matchedEl = document.getElementById('seekerModalMatchedText');
-    if (matchedEl) matchedEl.innerHTML = matchedHtml;
+    if (matchedEl) {
+        matchedEl.innerHTML = '<div style="display:flex;flex-direction:column;gap:0.35rem;">' +
+            matchedItems.map(t => '<div style="display:flex;align-items:flex-start;gap:0.45rem;">' + svgCheckSm + '<span>' + t + '</span></div>').join('') +
+            '</div>';
+    }
 
-    let missingHtml = '';
+    const missingItems = [];
     if (missing.length > 0) {
-        missingHtml += '• Kỹ năng NTD mong muốn thêm: <b>' + missing.join(', ') + '</b> (Bạn có thể cập nhật thêm vào Hồ sơ năng lực để nâng cao % tương thích)<br>';
+        missingItems.push('Kỹ năng nên bổ sung: <strong>' + missing.join(', ') + '</strong>');
     } else {
-        missingHtml += '• Không có thiếu sót lớn. Bạn đáp ứng trọn vẹn mọi điều kiện chính của công việc này!';
+        missingItems.push('Chưa ghi nhận điểm hạn chế nổi bật.');
     }
     const missingEl = document.getElementById('seekerModalMissingText');
-    if (missingEl) missingEl.innerHTML = missingHtml;
+    if (missingEl) {
+        missingEl.innerHTML = '<div style="display:flex;flex-direction:column;gap:0.35rem;">' +
+            missingItems.map(t => '<div style="display:flex;align-items:flex-start;gap:0.45rem;">' + svgInfoSm + '<span>' + t + '</span></div>').join('') +
+            '</div>';
+    }
 
-    let resultHtml = `Độ tương thích thực tế giữa bạn và vị trí này là <b>${score}% (${label})</b>. `;
+    let resultHtml = '';
     if (score >= 85) {
-        resultHtml += 'Bạn thuộc nhóm ứng viên <b>Rất phù hợp</b>. Cơ hội được gọi phỏng vấn và nhận việc là rất cao, hãy nộp đơn ứng tuyển ngay!';
+        resultHtml = `<strong>Rất phù hợp (${score}%)</strong> — Khả năng được mời phỏng vấn cao, nên ứng tuyển sớm.`;
     } else if (score >= 70) {
-        resultHtml += 'Bạn đáp ứng tốt hầu hết các tiêu chí của doanh nghiệp. Hãy chuẩn bị kỹ phần phỏng vấn để ghi điểm tối đa!';
+        resultHtml = `<strong>Phù hợp (${score}%)</strong> — Đáp ứng tốt hầu hết yêu cầu của doanh nghiệp.`;
     } else {
-        resultHtml += 'Vị trí này có một số tiêu chí chưa thật sự khớp hoàn toàn. Bạn có thể trau dồi thêm kỹ năng hoặc tìm kiếm các vị trí khác gần gũi hơn.';
+        resultHtml = `<strong>Tiềm năng (${score}%)</strong> — Còn một vài tiêu chí chưa khớp, có thể bổ sung hồ sơ trước khi ứng tuyển.`;
     }
     const resultEl = document.getElementById('seekerModalResultText');
     if (resultEl) resultEl.innerHTML = resultHtml;

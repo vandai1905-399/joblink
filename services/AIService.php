@@ -530,6 +530,101 @@ class AIService {
      * @param bool $useGemini true khi gọi qua AJAX API chi tiết, false khi tải trang để đạt tốc độ < 1ms
      * @return array
      */
+    /**
+     * Nạp sẵn danh sách hồ sơ người lao động vào bộ nhớ đệm trong request
+     */
+    public static function seedSeekersCache(array $seekers) {
+        foreach ($seekers as $s) {
+            if (!empty($s['seeker_id'])) {
+                self::$cachedSeekers[intval($s['seeker_id'])] = $s;
+            }
+        }
+    }
+
+    /**
+     * Nạp sẵn danh sách tin tuyển dụng vào bộ nhớ đệm trong request
+     */
+    public static function seedJobsCache(array $jobs, ?array $employer = null) {
+        foreach ($jobs as $j) {
+            if (empty($j['job_post_id'])) continue;
+            $jid = intval($j['job_post_id']);
+            if ($employer) {
+                $j['employer_name'] = $j['employer_name'] ?? ($employer['employer_name'] ?? '');
+                $j['avatar_url'] = $j['avatar_url'] ?? ($employer['avatar_url'] ?? null);
+                $j['employer_address'] = $j['employer_address'] ?? ($employer['address'] ?? '');
+                $j['employer_rating'] = $j['employer_rating'] ?? ($employer['avg_rating'] ?? null);
+                $j['business_field'] = $j['business_field'] ?? ($employer['business_field'] ?? '');
+            }
+            self::$cachedJobs[$jid] = $j;
+        }
+    }
+
+    /**
+     * Nạp hàng loạt (batch) dữ liệu seekers, jobs và lịch sử ứng tuyển/lưu để tránh N+1 SQL query
+     */
+    public static function primeAnalysisCache(array $seekerIds, array $jobPostIds = []) {
+        $db = Database::getConnection();
+        if (!$db) return;
+
+        $seekerIds = array_values(array_unique(array_filter(array_map('intval', $seekerIds), fn($id) => $id > 0)));
+        $jobPostIds = array_values(array_unique(array_filter(array_map('intval', $jobPostIds), fn($id) => $id > 0)));
+
+        try {
+            $missingSeekers = array_values(array_filter($seekerIds, fn($id) => !isset(self::$cachedSeekers[$id])));
+            if (!empty($missingSeekers)) {
+                $in = implode(',', $missingSeekers);
+                $rows = $db->query("SELECT * FROM user_seekers WHERE seeker_id IN ({$in})")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($missingSeekers as $sid) {
+                    self::$cachedSeekers[$sid] = false;
+                }
+                foreach ($rows as $row) {
+                    self::$cachedSeekers[intval($row['seeker_id'])] = $row;
+                }
+            }
+
+            $missingJobs = array_values(array_filter($jobPostIds, fn($id) => !isset(self::$cachedJobs[$id])));
+            if (!empty($missingJobs)) {
+                $in = implode(',', $missingJobs);
+                $rows = $db->query("
+                    SELECT p.*, e.employer_name, e.avatar_url, e.address as employer_address, e.avg_rating as employer_rating, e.business_field
+                    FROM job_posts p
+                    JOIN user_employers e ON p.employer_id = e.employer_id
+                    WHERE p.job_post_id IN ({$in})
+                ")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($missingJobs as $jid) {
+                    self::$cachedJobs[$jid] = false;
+                }
+                foreach ($rows as $row) {
+                    self::$cachedJobs[intval($row['job_post_id'])] = $row;
+                }
+            }
+
+            $missingHistory = array_values(array_filter($seekerIds, fn($id) => !isset(self::$cachedApplied[$id]) || !isset(self::$cachedSaved[$id])));
+            if (!empty($missingHistory)) {
+                foreach ($missingHistory as $sid) {
+                    if (!isset(self::$cachedApplied[$sid])) self::$cachedApplied[$sid] = [];
+                    if (!isset(self::$cachedSaved[$sid])) self::$cachedSaved[$sid] = [];
+                }
+                $in = implode(',', $missingHistory);
+                $rows = $db->query("
+                    SELECT 'a' AS kind, seeker_id, job_post_id FROM job_requests WHERE seeker_id IN ({$in})
+                    UNION ALL
+                    SELECT 's' AS kind, seeker_id, job_post_id FROM job_saved WHERE seeker_id IN ({$in})
+                ")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($rows as $row) {
+                    $sid = intval($row['seeker_id']);
+                    if ($row['kind'] === 'a') {
+                        self::$cachedApplied[$sid][] = $row['job_post_id'];
+                    } else {
+                        self::$cachedSaved[$sid][] = $row['job_post_id'];
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            error_log("[AIService::primeAnalysisCache Error] " . $e->getMessage());
+        }
+    }
+
     public static function analyzeJobFit($seekerId, $jobPostId, $useGemini = false) {
         $db = Database::getConnection();
         if (!$db) return null;
@@ -568,12 +663,22 @@ class AIService {
 
             if (!$seeker || !$job) return null;
 
-            // 3. Lấy hoặc dùng lại lịch sử ứng tuyển / đã lưu
-            if (!isset(self::$cachedApplied[$sId])) {
-                self::$cachedApplied[$sId] = $db->query("SELECT job_post_id FROM job_requests WHERE seeker_id = " . $sId)->fetchAll(PDO::FETCH_COLUMN) ?: [];
-            }
-            if (!isset(self::$cachedSaved[$sId])) {
-                self::$cachedSaved[$sId] = $db->query("SELECT job_post_id FROM job_saved WHERE seeker_id = " . $sId)->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            // 3. Lấy hoặc dùng lại lịch sử ứng tuyển / đã lưu (gộp 1 query UNION ALL nếu chưa có cache)
+            if (!isset(self::$cachedApplied[$sId]) || !isset(self::$cachedSaved[$sId])) {
+                self::$cachedApplied[$sId] = [];
+                self::$cachedSaved[$sId] = [];
+                $histRows = $db->query("
+                    SELECT 'a' AS kind, job_post_id FROM job_requests WHERE seeker_id = {$sId}
+                    UNION ALL
+                    SELECT 's' AS kind, job_post_id FROM job_saved WHERE seeker_id = {$sId}
+                ")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($histRows as $hr) {
+                    if ($hr['kind'] === 'a') {
+                        self::$cachedApplied[$sId][] = $hr['job_post_id'];
+                    } else {
+                        self::$cachedSaved[$sId][] = $hr['job_post_id'];
+                    }
+                }
             }
 
             $appliedJobIds = self::$cachedApplied[$sId];
@@ -702,14 +807,22 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
         if (!$db) return [];
 
         try {
-            $stmtJob = $db->prepare("
-                SELECT p.*, e.employer_name, e.business_field
-                FROM job_posts p
-                JOIN user_employers e ON p.employer_id = e.employer_id
-                WHERE p.job_post_id = :id
-            ");
-            $stmtJob->execute([':id' => $jobPostId]);
-            $job = $stmtJob->fetch(PDO::FETCH_ASSOC);
+            $jId = intval($jobPostId);
+            if (isset(self::$cachedJobs[$jId]) && is_array(self::$cachedJobs[$jId])) {
+                $job = self::$cachedJobs[$jId];
+            } else {
+                $stmtJob = $db->prepare("
+                    SELECT p.*, e.employer_name, e.business_field
+                    FROM job_posts p
+                    JOIN user_employers e ON p.employer_id = e.employer_id
+                    WHERE p.job_post_id = :id
+                ");
+                $stmtJob->execute([':id' => $jId]);
+                $job = $stmtJob->fetch(PDO::FETCH_ASSOC);
+                if ($job) {
+                    self::$cachedJobs[$jId] = $job;
+                }
+            }
             if (!$job) return [];
 
             // Lấy danh sách trạng thái ứng tuyển/lời mời hiện có của tin này
@@ -3391,23 +3504,27 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         if (!$db) return false;
 
         try {
-            // Đảm bảo bảng tồn tại
-            $db->exec("CREATE TABLE IF NOT EXISTS `ai_chat_logs` (
-                `log_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
-                `account_id` INT NULL,
-                `role_code` VARCHAR(50) NOT NULL DEFAULT 'GUEST',
-                `session_id` VARCHAR(100) NULL,
-                `ip_address` VARCHAR(50) NULL,
-                `user_message` TEXT NOT NULL,
-                `ai_reply` TEXT NOT NULL,
-                `suggestions_json` TEXT NULL,
-                `model_used` VARCHAR(100) NULL,
-                `response_time_ms` INT NULL DEFAULT 0,
-                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                INDEX `idx_role_code` (`role_code`),
-                INDEX `idx_account_id` (`account_id`),
-                INDEX `idx_created_at` (`created_at`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+            // Đảm bảo bảng tồn tại (chỉ kiểm tra 1 lần, tránh DDL lặp lại qua mạng)
+            $chatLogMarker = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'joblink_aichat_schema_v1.flag';
+            if (!file_exists($chatLogMarker)) {
+                $db->exec("CREATE TABLE IF NOT EXISTS `ai_chat_logs` (
+                    `log_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `account_id` INT NULL,
+                    `role_code` VARCHAR(50) NOT NULL DEFAULT 'GUEST',
+                    `session_id` VARCHAR(100) NULL,
+                    `ip_address` VARCHAR(50) NULL,
+                    `user_message` TEXT NOT NULL,
+                    `ai_reply` TEXT NOT NULL,
+                    `suggestions_json` TEXT NULL,
+                    `model_used` VARCHAR(100) NULL,
+                    `response_time_ms` INT NULL DEFAULT 0,
+                    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `idx_role_code` (`role_code`),
+                    INDEX `idx_account_id` (`account_id`),
+                    INDEX `idx_created_at` (`created_at`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+                @file_put_contents($chatLogMarker, '1');
+            }
 
             $ip = $_SERVER['REMOTE_ADDR'] ?? null;
             $suggestionsJson = !empty($suggestions) ? json_encode($suggestions, JSON_UNESCAPED_UNICODE) : null;
@@ -3919,6 +4036,11 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
         if (!$db) return false;
         static $checked = false;
         if ($checked) return true;
+        $usageMarker = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'joblink_aiusage_schema_v1.flag';
+        if (file_exists($usageMarker)) {
+            $checked = true;
+            return true;
+        }
         try {
             $db->exec("CREATE TABLE IF NOT EXISTS `ai_api_usage_logs` (
                 `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -3938,6 +4060,7 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 INDEX `idx_usage_model` (`model_id`),
                 INDEX `idx_usage_http` (`http_code`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+            @file_put_contents($usageMarker, '1');
             $checked = true;
             return true;
         } catch (Throwable $e) {

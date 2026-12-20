@@ -80,7 +80,7 @@ ob_start();
 
 .reviews-grid {
     display: grid;
-    grid-template-columns: 345px minmax(0, 1fr);
+    grid-template-columns: 320px minmax(0, 1fr);
     gap: 1rem;
     align-items: stretch;
     flex: 1 1 auto;
@@ -162,10 +162,15 @@ ob_start();
 .reviews-form-hint {
     color: #64748b;
     font-size: 0.73rem;
-    margin-top: 0.22rem;
+    margin-top: 0.25rem;
     display: flex;
-    align-items: center;
-    gap: 0.25rem;
+    align-items: flex-start;
+    gap: 0.3rem;
+    line-height: 1.38;
+}
+.reviews-form-hint svg {
+    margin-top: 2px;
+    flex-shrink: 0;
 }
 
 /* 5-star ascending picker (left -> right: 1 -> 5 stars) */
@@ -232,39 +237,54 @@ ob_start();
 .reviews-table-wrap {
     flex: 1 1 auto;
     min-height: 0;
-    overflow: auto;
+    overflow-y: auto;
+    overflow-x: auto;
     border: 1px solid #e2e8f0;
     border-radius: 9px;
     background: #ffffff;
+    position: relative;
 }
 
 .reviews-history-table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 0.79rem;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.78rem;
     color: #334155;
 }
 
+.reviews-history-table .rev-col-stt { width: 38px; }
+.reviews-history-table .rev-col-job { width: auto; }
+.reviews-history-table .rev-col-place { width: 17%; }
+.reviews-history-table .rev-col-date { width: 76px; }
+.reviews-history-table .rev-col-salary { width: 112px; }
+.reviews-history-table .rev-col-score { width: 68px; }
+.reviews-history-table .rev-col-content { width: 66px; }
+
 .reviews-history-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: #f8fafc;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+    background: #f8fafc !important;
     color: #475569;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
-    padding: 0.6rem 0.5rem;
+    letter-spacing: 0.015em;
+    padding: 0.58rem 0.42rem;
     border-bottom: 1px solid #e2e8f0;
     text-align: left;
-    white-space: nowrap;
+    white-space: normal;
+    line-height: 1.25;
 }
 
 .reviews-history-table tbody td {
-    padding: 0.62rem 0.5rem;
+    padding: 0.6rem 0.42rem;
     border-bottom: 1px solid #f1f5f9;
     vertical-align: middle;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .reviews-history-table tbody tr:hover {
@@ -287,13 +307,11 @@ ob_start();
     font-weight: 700;
     color: #0f172a;
     line-height: 1.35;
-    min-width: 135px;
 }
 
 .rev-workplace {
     color: #475569;
     line-height: 1.35;
-    min-width: 115px;
 }
 
 .rev-workplace a {
@@ -309,7 +327,10 @@ ob_start();
 .rev-salary-text {
     font-weight: 600;
     color: #047857;
-    white-space: nowrap;
+    font-size: 0.76rem;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 
 .rev-score-pill {
@@ -591,7 +612,6 @@ ob_start();
         <div class="reviews-header-row">
             <div>
                 <h1 class="reviews-header-title">Đánh giá nơi làm việc sau ca</h1>
-                <p class="reviews-header-sub">Đánh giá 2 chiều sau khi hoàn thành ca làm Part-time hoặc Thời vụ.</p>
             </div>
             <span class="reviews-scope-badge">
                 <?= icon('sparkle', '', 12) ?> Dành riêng cho Part-time và Thời vụ
@@ -717,16 +737,27 @@ ob_start();
                     </div>
                 <?php else: ?>
                     <div class="reviews-table-wrap">
-                        <table class="reviews-history-table">
+                        <table class="reviews-history-table" data-no-sticky="1">
+                            <colgroup>
+                                <col class="rev-col-stt">
+                                <col class="rev-col-job">
+                                <col class="rev-col-place">
+                                <col class="rev-col-date">
+                                <col class="rev-col-date">
+                                <col class="rev-col-date">
+                                <col class="rev-col-salary">
+                                <col class="rev-col-score">
+                                <col class="rev-col-content">
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th class="rev-col-center">STT</th>
                                     <th>Tên công việc</th>
                                     <th>Nơi làm việc</th>
-                                    <th class="rev-col-nowrap">Ngày bắt đầu</th>
-                                    <th class="rev-col-nowrap">Ngày kết thúc</th>
-                                    <th class="rev-col-nowrap">Ngày đánh giá</th>
-                                    <th class="rev-col-nowrap">Mức lương</th>
+                                    <th class="rev-col-center">Bắt đầu</th>
+                                    <th class="rev-col-center">Kết thúc</th>
+                                    <th class="rev-col-center">Ngày ĐG</th>
+                                    <th>Mức lương</th>
                                     <th class="rev-col-center">Số điểm</th>
                                     <th class="rev-col-center">Nội dung</th>
                                 </tr>

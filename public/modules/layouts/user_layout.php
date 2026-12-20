@@ -304,7 +304,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
         <!-- THANH DỌC BÊN TRÁI CHỨA MENU CHÍNH và TIỆN ÍCH -->
         <aside class="sidebar">
             <?php
-                $userAvatar = getAvatarUrl($profile['avatar_url'] ?? ($userSession['avatar_url'] ?? ''), $uRole, $profile['gender'] ?? '');
+                $rawUserAvatar = !empty($userSession['avatar_url']) ? $userSession['avatar_url'] : ($profile['avatar_url'] ?? '');
+                $userAvatar = getAvatarUrl($rawUserAvatar, $uRole, $profile['gender'] ?? '');
 
                 $userProfileUrl = url('/seeker/profile');
                 $userProfileTitle = 'Hồ sơ năng lực';
@@ -504,6 +505,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                                 <?= icon('employers', '', 17) ?>
                             </span>
                             <span class="nav-link-text">Thông tin doanh nghiệp</span>
+                        </a></li>
+                        <li><a href="<?= url('/employer/settings') ?>" class="sidebar-link workspace-nav-link" data-title="Chữ ký số và hợp đồng">
+                            <span class="nav-avatar-box nav-avatar-contracts">
+                                <?= icon('certificate', '', 17) ?>
+                            </span>
+                            <span class="nav-link-text">Chữ ký số &amp; Hợp đồng</span>
                         </a></li>
                         <li><a href="<?= url('/auth/change-password') ?>" class="sidebar-link workspace-nav-link" data-title="Đổi mật khẩu">
                             <span class="nav-avatar-box nav-avatar-password">
@@ -754,6 +761,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     }
                     if (e.data && e.data.action === 'openTab' && e.data.url) {
                         MasterWorkspace.openTab(e.data.url, e.data.title || 'chi tiết', e.data.icon || '');
+                        return;
+                    }
+                    if (e.data && e.data.action === 'syncUserHeader') {
+                        if (e.data.avatarUrl) {
+                            document.querySelectorAll('.fb-nav-avatar, .jmd-avatar, .jmh-avatar').forEach(img => {
+                                img.src = e.data.avatarUrl;
+                            });
+                        }
+                        if (e.data.displayName) {
+                            document.querySelectorAll('.sidebar-user-name, .jmd-user-name').forEach(el => {
+                                el.textContent = e.data.displayName;
+                                el.title = e.data.displayName;
+                            });
+                        }
                     }
                 });
 
@@ -849,6 +870,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                     'hợp đồng của tôi': 'Hợp đồng',
                     'quản lý hợp đồng': 'Hợp đồng',
                     'hợp đồng điện tử sàn': 'Hợp đồng',
+                    'chữ ký số và hợp đồng': 'Chữ ký số',
+                    'chữ ký số & hợp đồng': 'Chữ ký số',
+                    'thiết lập doanh nghiệp và chữ ký số': 'Chữ ký số',
                     'xác minh doanh nghiệp': 'Xác minh DN',
                     'thông tin doanh nghiệp': 'Hồ sơ cty',
                     'thông tin công ty': 'Hồ sơ cty',
@@ -872,6 +896,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $cleanReq !== $targetDashPath && $sh
                 if (lower.includes('tìm việc')) return 'Tìm việc AI';
                 if (lower.includes('việc làm')) return 'Tìm việc';
                 if (lower.includes('phỏng vấn') || lower.includes('lịch hẹn')) return 'Lịch hẹn';
+                if (lower.includes('chữ ký số')) return 'Chữ ký số';
                 if (lower.includes('hợp đồng')) return 'Hợp đồng';
                 if (lower.includes('xác minh')) return 'Xác minh DN';
                 if (lower.includes('thông báo')) return 'Thông báo';

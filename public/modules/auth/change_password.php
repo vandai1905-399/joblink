@@ -10,8 +10,7 @@ ob_start();
             <div style="margin-bottom: 0.75rem; color: var(--primary);">
                 <?= icon('lock', '', 40) ?>
             </div>
-            <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-bottom: 0.25rem;">Đổi mật khẩu</h1>
-            <p style="color: var(--slate-500); font-size: 0.92rem;">Cập nhật mật khẩu bảo vệ tài khoản JobLink của bạn</p>
+            <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin: 0;">Đổi mật khẩu</h1>
         </div>
 
 

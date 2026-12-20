@@ -2,10 +2,9 @@
 $extraCss = ['css/applications/employer_applications.css', 'css/jobs/ai_matching.css'];
 $extraJs = 'js/applications/applications.js';
 
-// Danh sách các tin tuyển dụng của NTD để làm bộ lọc
-$employerJobsList = [];
-if (!empty($employer['employer_id'])) {
-    $employerJobsList = JobPost::getByEmployer($employer['employer_id']);
+// Danh sách các tin tuyển dụng của NTD để làm bộ lọc (tận dụng dữ liệu đã nạp từ controller nếu có)
+if (!isset($employerJobsList)) {
+    $employerJobsList = !empty($employer['employer_id']) ? JobPost::getByEmployer($employer['employer_id']) : [];
 }
 
 $filterJobId = intval($_GET['job_id'] ?? 0);
@@ -348,9 +347,6 @@ ob_start();
                                                   style="font-size: 0.72rem; padding: 0.16rem 0.48rem; display: inline-flex; align-items: center; gap: 0.2rem; cursor: pointer;"
                                                   title="Bấm xem lý do điểm tương thích">
                                                 <?= icon('sparkle', '', 11) ?> <?= $app['ai_match_score'] ?>%
-                                            </span>
-                                            <span class="app-ai-reason-link" onclick="showScoreModalFromCard(this.closest('td').querySelector('.btn-candidate-score-info'))">
-                                                Chi tiết
                                             </span>
                                         </div>
                                         <?php if (!empty($app['ai_matched_skills'])): ?>
@@ -807,115 +803,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// MODAL GIẢI THÍCH CHI TIẾT ĐỘ TƯƠNG THÍCH % KHI CLICK VÀO %
-function showScoreModalFromCard(el) {
-    if (!el) return;
-    const score = el.getAttribute('data-score') || '0';
-    const name = el.getAttribute('data-name') || 'Người lao động';
-    const job = el.getAttribute('data-job') || 'Vị trí tuyển dụng';
-    let matched = [];
-    let missing = [];
-    let reasons = [];
-    try { matched = JSON.parse(el.getAttribute('data-matched') || '[]'); } catch(e){}
-    try { missing = JSON.parse(el.getAttribute('data-missing') || '[]'); } catch(e){}
-    try { reasons = JSON.parse(el.getAttribute('data-reasons') || '[]'); } catch(e){}
-
-    const exp = el.getAttribute('data-exp') || '0';
-    const edu = el.getAttribute('data-edu') || '';
-    const address = el.getAttribute('data-address') || '';
-
-    const modalScoreVal = document.getElementById('modalScoreVal');
-    if (modalScoreVal) modalScoreVal.textContent = score + '%';
-    const modalCandidateName = document.getElementById('modalCandidateName');
-    if (modalCandidateName) modalCandidateName.textContent = name;
-    const modalJobTitle = document.getElementById('modalJobTitle');
-    if (modalJobTitle) modalJobTitle.textContent = job;
-
-    let matchedHtml = '• Trùng khớp ' + (matched.length > 0 ? ('<b>' + matched.length + ' kỹ năng</b>: ' + matched.join(', ')) : 'các tiêu chí cơ bản') + '<br>';
-    matchedHtml += '• Kinh nghiệm thực tế: <b>' + exp + ' năm KN</b> đáp ứng điều kiện tuyển dụng<br>';
-    if (address) matchedHtml += '• Khu vực cư trú: ' + address + ' thuận tiện di chuyển';
-    const modalMatchedText = document.getElementById('modalMatchedText');
-    if (modalMatchedText) modalMatchedText.innerHTML = matchedHtml;
-
-    let missingHtml = '';
-    if (missing.length > 0) {
-        missingHtml += '• Còn thiếu kỹ năng: <b>' + missing.join(', ') + '</b><br>';
-    }
-    if (reasons.length > 0) {
-        missingHtml += '• Đánh giá thêm: ' + reasons[reasons.length - 1];
-    } else {
-        missingHtml = 'Không có thiếu sót lớn. Người lao động đáp ứng trọn vẹn tiêu chuẩn!';
-    }
-    const modalMissingText = document.getElementById('modalMissingText');
-    if (modalMissingText) modalMissingText.innerHTML = missingHtml;
-
-    let resultHtml = 'Độ tương thích thực tế: <b>' + score + '%</b>. ';
-    if (parseInt(score) >= 85) {
-        resultHtml += 'Người lao động thuộc nhóm <b>Rất phù hợp (Hạng xuất sắc)</b>. Đề xuất gửi lời mời phỏng vấn và tiếp nhận ngay!';
-    } else if (parseInt(score) >= 70) {
-        resultHtml += 'Người lao động thuộc nhóm <b>Phù hợp cao</b>. Đạt chuẩn tiêu chí doanh nghiệp, có thể đào tạo thêm trong 1-2 tuần.';
-    } else {
-        resultHtml += 'Người lao động thuộc nhóm <b>Tiềm năng (Dưới hạn mức yêu cầu)</b>. Cân nhắc đào tạo bổ sung nếu tuyển dụng.';
-    }
-    const modalResultText = document.getElementById('modalResultText');
-    if (modalResultText) modalResultText.innerHTML = resultHtml;
-
-    const modal = document.getElementById('cardScoreReasonModal');
-    if (modal) modal.style.display = 'flex';
-}
 </script>
 
-<!-- MODAL GIẢI THÍCH CHI TIẾT: CLICK VÔ % TẠI SAO CÓ GIÁ TRỊ ĐÓ -->
-<div id="cardScoreReasonModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 10003; justify-content: center; align-items: center; padding: 1rem; backdrop-filter: blur(4px);">
-    <div style="background: #ffffff; border-radius: 14px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); padding: 1.5rem;">
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
-            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a; display: flex; align-items: center; gap: 0.4rem; font-weight: 800;">
-                <span style="color: #0d9488;"><?= icon('sparkle', '', 18) ?></span>
-                <span>Tại sao hồ sơ Đạt <span id="modalScoreVal" style="color: #0d9488;">--%</span> Tương thích?</span>
-            </h3>
-            <button type="button" onclick="document.getElementById('cardScoreReasonModal').style.display='none'" style="border: none; background: #f1f5f9; color: #64748b; font-size: 1.2rem; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1;">
-                ✕
-            </button>
-        </div>
-
-        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.85rem; margin-bottom: 1rem; font-size: 0.84rem; color: #475569;">
-            <div>Người lao động: <strong id="modalCandidateName" style="color: #0f172a;"></strong></div>
-            <div style="margin-top: 2px;">Vị trí đối chiếu: <strong id="modalJobTitle" style="color: #0d9488;"></strong></div>
-        </div>
-
-        <!-- 3 KHỐI: ĐẠT ĐƯỢC - KHÔNG ĐẠT ĐƯỢC -> KẾT QUẢ -->
-        <div style="display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.25rem;">
-            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 0.85rem;">
-                <strong style="color: #166534; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ✓ 1. Tiêu chí đạt được (Cộng điểm):
-                </strong>
-                <div id="modalMatchedText" style="font-size: 0.82rem; color: #14532d; line-height: 1.45;"></div>
-            </div>
-
-            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.85rem;">
-                <strong style="color: #92400e; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ✕ 2. Tiêu chí chưa đạt hoặc cần đào tạo thêm:
-                </strong>
-                <div id="modalMissingText" style="font-size: 0.82rem; color: #78350f; line-height: 1.45;"></div>
-            </div>
-
-            <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.85rem;">
-                <strong style="color: #0f766e; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ➔ 3. Kết quả đánh giá và Khuyến nghị hành động:
-                </strong>
-                <div id="modalResultText" style="font-size: 0.82rem; color: #115e59; line-height: 1.45;"></div>
-            </div>
-        </div>
-
-        <div style="text-align: right;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('cardScoreReasonModal').style.display='none'" style="font-weight: 700;">
-                Đã hiểu
-            </button>
-        </div>
-
-    </div>
-</div>
+<?php require_once __DIR__ . '/_score_reason_modal.php'; ?>
 
 <?php
 $content = ob_get_clean();

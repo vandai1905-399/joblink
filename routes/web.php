@@ -124,6 +124,7 @@ Router::post('/auth/login', 'AuthController@handleLogin');
 Router::get('/auth/register', 'AuthController@showRegister');
 Router::post('/auth/register', 'AuthController@handleRegister');
 Router::post('/auth/register-step2', 'AuthController@handleRegisterStep2');
+Router::post('/auth/register-cancel', 'AuthController@cancelRegisterDraft');
 
 Router::get('/auth/forgot-password', 'AuthController@showForgotPassword');
 Router::post('/auth/forgot-password', 'AuthController@handleForgotPassword');
@@ -158,11 +159,21 @@ Router::post('/api/notifications/mark-all-read', 'AuthController@markAllNotifica
 Router::get('/api/notifications/mark-all-read', 'AuthController@markAllNotificationsRead');
 Router::get('/admin/accounts', 'AuthController@adminAccounts');
 Router::post('/admin/accounts/toggle-status/{id}', 'AuthController@toggleAccountStatus');
+Router::post('/admin/accounts/delete/{id}', 'AuthController@deleteAccount');
 Router::get('/api/admin/accounts/{id}', 'AuthController@getAccountDetailApi');
 Router::get('/api/admin/accounts/{id}/profile-history', 'AuthController@getAccountProfileHistoryApi');
 Router::post('/admin/accounts/update-profile/{id}', 'AuthController@adminUpdateUserProfile');
 Router::get('/admin/profile-history', 'AuthController@adminProfileHistory');
 Router::get('/admin/staffs', 'AuthController@adminStaffs');
+Router::post('/admin/staffs/create', 'AuthController@createStaff');
+Router::post('/admin/staffs/update/{id}', 'AuthController@updateStaff');
+Router::post('/admin/staffs/delete/{id}', 'AuthController@deleteStaff');
+Router::post('/admin/staffs/accounts/create', 'AuthController@createStaffAccount');
+Router::post('/admin/staffs/accounts/update/{id}', 'AuthController@updateStaffAccount');
+Router::post('/admin/staffs/accounts/delete/{id}', 'AuthController@deleteStaffAccount');
+Router::post('/admin/staffs/accounts/toggle-status/{id}', 'AuthController@toggleStaffAccountStatus');
+Router::post('/admin/staffs/accounts/change-staff/{id}', 'AuthController@changeStaffAccountLink');
+Router::post('/admin/staffs/accounts/permissions/{id}', 'AuthController@updateStaffAccountPermissions');
 
 
 Router::get('/admin/employers', 'AuthController@adminEmployers');
@@ -253,6 +264,9 @@ Router::get('/admin/reviews', 'ReviewController@adminReviews');
 Router::post('/admin/reviews/moderate/{id}', 'ReviewController@moderateReview');
 Router::post('/admin/reviews/delete/{id}', 'ReviewController@deleteReview');
 Router::get('/admin/review-criteria', 'ReviewController@reviewCriteria');
+Router::post('/admin/review-criteria/create', 'ReviewController@createReviewCriteria');
+Router::post('/admin/review-criteria/update/{id}', 'ReviewController@updateReviewCriteria');
+Router::post('/admin/review-criteria/delete/{id}', 'ReviewController@deleteReviewCriteria');
 
 // 8. HỢP ĐỒNG ĐIỆN TỬ VÀ CHỮ KÝ SỐ
 Router::get('/admin/contracts', 'AuthController@adminContracts');

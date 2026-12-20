@@ -241,19 +241,36 @@ class AIConfig {
         try {
             $db = Database::getConnection();
             if ($db) {
-                // Tự động tạo bảng nếu chưa có
-                $db->exec("
-                    CREATE TABLE IF NOT EXISTS system_settings (
-                        setting_key VARCHAR(100) PRIMARY KEY,
-                        setting_value TEXT NULL,
-                        setting_group VARCHAR(50) DEFAULT 'general',
-                        description VARCHAR(255) NULL,
-                        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-                ");
+                $markerFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'joblink_syssettings_schema_v1.flag';
+                $ensureSettingsTable = function () use ($db, $markerFile) {
+                    $db->exec("
+                        CREATE TABLE IF NOT EXISTS system_settings (
+                            setting_key VARCHAR(100) PRIMARY KEY,
+                            setting_value TEXT NULL,
+                            setting_group VARCHAR(50) DEFAULT 'general',
+                            description VARCHAR(255) NULL,
+                            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                    ");
+                    @file_put_contents($markerFile, '1');
+                };
 
-                $stmt = $db->query("SELECT setting_key, setting_value FROM system_settings WHERE setting_group = 'ai'");
-                $rows = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+                if (!file_exists($markerFile)) {
+                    $ensureSettingsTable();
+                }
+
+                try {
+                    $stmt = $db->query("SELECT setting_key, setting_value FROM system_settings WHERE setting_group = 'ai'");
+                    $rows = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+                } catch (PDOException $ex) {
+                    if (strpos($ex->getMessage(), '1146') !== false) {
+                        $ensureSettingsTable();
+                        $stmt = $db->query("SELECT setting_key, setting_value FROM system_settings WHERE setting_group = 'ai'");
+                        $rows = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+                    } else {
+                        throw $ex;
+                    }
+                }
 
                 if (!empty($rows)) {
                     foreach ($rows as $k => $v) {

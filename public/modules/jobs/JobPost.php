@@ -71,9 +71,16 @@ class JobPost {
 
         try {
             $stmt = $db->prepare("
-                SELECT p.*, e.employer_name, e.avatar_url, e.address as employer_address, e.avg_rating, e.digital_signature_status 
+                SELECT p.*, e.employer_name, e.avatar_url, e.address as employer_address, e.avg_rating, e.digital_signature_status,
+                       COALESCE(rc.applied_count, 0) AS applied_count
                 FROM job_posts p
                 LEFT JOIN user_employers e ON p.employer_id = e.employer_id
+                LEFT JOIN (
+                    SELECT job_post_id, COUNT(*) AS applied_count
+                    FROM job_requests
+                    WHERE COALESCE(request_status, '') NOT IN ('invited', 'invitation_rejected')
+                    GROUP BY job_post_id
+                ) rc ON rc.job_post_id = p.job_post_id
                 WHERE p.employer_id = :emp_id 
                 ORDER BY p.job_post_id DESC
             ");

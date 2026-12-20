@@ -1,5 +1,9 @@
 <?php
 ob_start();
+require_once __DIR__ . '/../../../services/PermissionService.php';
+$canViewFullDashboard = PermissionService::can($currentUser, 'dashboard');
+$grantedPerms = PermissionService::getAccountPermissions($currentUser['account_id'] ?? 0, $currentUser['role_code'] ?? '');
+$permCatalog = PermissionService::getCatalog();
 $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingReviewsCount;
 ?>
 
@@ -9,14 +13,45 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         <h1 class="workspace-page-title">
             Chào mừng, <?= htmlspecialchars($currentUser['display_name'] ?? $currentUser['username'] ?? 'Quản trị viên') ?>
         </h1>
-        <p class="workspace-page-subtitle">
-            Trung tâm giám sát vận hành, kiểm duyệt nội dung và hỗ trợ người dùng toàn hệ thống JobLink.
-        </p>
     </div>
 </div>
 
 <!-- KHU 2 CỦA KHU 3: BODY CHỨA TOÀN BỘ NỘI DUNG THỰC THI (CUỘN ĐỘC LẬP) -->
 <div class="workspace-zone-body">
+
+<?php if (!$canViewFullDashboard): ?>
+    <?php
+        $usablePerms = array_values(array_filter($grantedPerms, function($k) use ($permCatalog) {
+            return $k !== 'dashboard' && isset($permCatalog[$k]);
+        }));
+    ?>
+    <div class="card" style="padding: 1.5rem; border-radius: 14px; border: 1px solid #e2e8f0;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin: 0 0 0.35rem;">Các chức năng được phân quyền (<?= count($usablePerms) ?>)</h3>
+        <p style="font-size: 0.88rem; color: #64748b; margin: 0 0 1.25rem;">Bấm vào từng mục bên dưới hoặc chọn từ thanh menu bên trái để bắt đầu làm việc.</p>
+        <?php if (empty($usablePerms)): ?>
+            <div style="background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 1rem 1.25rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600;">
+                Tài khoản của bạn hiện chưa được cấp quyền chức năng nào. Vui lòng liên hệ Quản trị viên để được phân quyền.
+            </div>
+        <?php else: ?>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.9rem;">
+                <?php foreach ($usablePerms as $pk): $pItem = $permCatalog[$pk]; ?>
+                    <a href="<?= url($pItem['url']) ?>" class="workspace-nav-link" data-title="<?= htmlspecialchars($pItem['label']) ?>"
+                       style="display: block; padding: 1rem 1.1rem; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; transition: all 0.15s ease;">
+                        <div style="font-size: 0.72rem; font-weight: 700; color: #0d9488; margin-bottom: 0.25rem;"><?= htmlspecialchars($pItem['group']) ?></div>
+                        <div style="font-size: 0.96rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;"><?= htmlspecialchars($pItem['label']) ?></div>
+                        <div style="font-size: 0.8rem; color: #64748b; line-height: 1.4;"><?= htmlspecialchars($pItem['desc']) ?></div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php
+$content = ob_get_clean();
+require_once __DIR__ . '/../layouts/admin_layout.php';
+return;
+endif;
+?>
 
 <?php if ($totalPendingTasks > 0): ?>
     <!-- THANH CẢNH BÁO VIỆC CẦN XỬ LÝ (STRIP NHẬN DIỆN MÀU VÀNG NỔI BẬT) -->
@@ -123,7 +158,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
         </div>
     </a>
 
-    <!-- Card 4: Kiểm duyệt đánh giá -->
+    <!-- Card 4: Quản lý đánh giá -->
     <a href="<?= url('/admin/reviews') ?>" class="kpi-card">
         <div>
             <div class="kpi-header">
@@ -134,16 +169,12 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
             </div>
             <div class="kpi-value-row">
                 <span class="kpi-value"><?= number_format(count($reviews)) ?></span>
-                <?php if ($pendingReviewsCount > 0): ?>
-                    <span class="kpi-badge kpi-badge-warning"><?= $pendingReviewsCount ?> chờ duyệt</span>
-                <?php else: ?>
-                    <span class="kpi-badge kpi-badge-success">Đã duyệt hết</span>
-                <?php endif; ?>
+                <span class="kpi-badge kpi-badge-success">Hiển thị trực tiếp</span>
             </div>
         </div>
         <div class="kpi-meta">
-            <span><strong style="color: #16a34a;"><?= $approvedReviewsCount ?></strong> đã duyệt</span> &bull;
-            <span><strong style="color: #dc2626;"><?= $rejectedReviewsCount ?></strong> ẩn/từ chối</span>
+            <span><strong style="color: #0d9488;"><?= $employerReviewsCount ?? 0 ?></strong> NLĐ → DN</span> &bull;
+            <span><strong style="color: #d97706;"><?= $candidateReviewsCount ?? 0 ?></strong> DN → NLĐ</span>
         </div>
     </a>
 </div>
@@ -176,10 +207,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
 
         <a href="<?= url('/admin/reviews') ?>" class="action-btn-card">
             <div class="action-icon" style="color: #0d9488;"><?= icon('reviews', '', 17) ?></div>
-            <span>Kiểm duyệt đánh giá</span>
-            <?php if ($pendingReviewsCount > 0): ?>
-                <span class="action-badge-count"><?= $pendingReviewsCount ?></span>
-            <?php endif; ?>
+            <span>Quản lý đánh giá</span>
         </a>
 
         <a href="<?= url('/admin/accounts') ?>" class="action-btn-card">
@@ -492,7 +520,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
             <div style="display:flex; align-items:center; gap:10px;">
                 <div style="width:36px; height:36px; border-radius:50%; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:18px;">📣</div>
                 <div>
-                    <h3 class="pending-modal-title">danh sách Việc cần xử lý (<?= $totalPendingTasks ?>)</h3>
+                    <h3 class="pending-modal-title">Danh sách việc cần xử lý (<?= $totalPendingTasks ?>)</h3>
                     <p class="pending-modal-subtitle">Các mục chờ quản trị viên phê duyệt trên hệ thống JobLink</p>
                 </div>
             </div>
@@ -504,7 +532,7 @@ $totalPendingTasks = count($pendingJobs) + count($pendingEmployers) + $pendingRe
                 <div class="pending-task-group">
                     <div class="pending-task-group-title">
                         <span style="color:#16a34a;"><?= icon('building', '', 16) ?></span>
-                        <strong>1. doanh nghiệp Chờ xác minh GPKD (<?= count($pendingEmployers) ?>)</strong>
+                        <strong>1. Doanh nghiệp chờ xác minh GPKD (<?= count($pendingEmployers) ?>)</strong>
                     </div>
                     <div class="pending-task-items">
                         <?php foreach ($pendingEmployers as $emp): ?>

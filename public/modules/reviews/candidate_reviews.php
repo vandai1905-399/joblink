@@ -7,9 +7,6 @@
             <?= icon('sparkle', '', 11) ?> Dành riêng cho Part-time và thời vụ
         </span>
     </div>
-    <p style="color: var(--slate-500); font-size: 0.95rem; margin: 0;">
-        Đánh giá 2 chiều về thái độ làm việc, tác phong và kỹ năng của người lao động sau các ca làm việc Part-time và Thời vụ.
-    </p>
 </div>
 
 <!-- THÔNG BÁO QUY ĐỊNH PHẠM VI ÁP DỤNG -->

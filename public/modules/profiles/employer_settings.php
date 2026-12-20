@@ -1,60 +1,390 @@
-<?php ob_start();
-$activeTab = $_GET['tab'] ?? 'cert';
+<?php
+ob_start();
+$allowedTabs = ['cert', 'contracts', 'mail', 'history'];
+$requestedTab = (string)($_GET['tab'] ?? 'cert');
+$activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'cert';
+$isCertVerified = !empty($certificate) && (($certificate['status'] ?? '') === 'active');
+$activeContractsCount = count(array_filter($contracts ?? [], fn($c) => ($c['status'] ?? '') === 'active'));
+$pendingSignContractsCount = count(array_filter($contracts ?? [], fn($c) => empty($c['employer_signed'])));
 ?>
 
-<div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
-        <?= icon('settings', 'text-primary', 26) ?> Thiết lập doanh nghiệp, chữ ký số và Hợp đồng
-    </h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
-        Quản lý chữ ký số, ký kết hợp đồng điện tử với Sàn JobLink và cài đặt thông báo Gmail.
-    </p>
+<style>
+.es-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.15rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+.es-page-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--dark, #0f172a);
+    margin: 0;
+    line-height: 1.25;
+}
+.es-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+.es-status-pill.is-verified {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+.es-status-pill.is-pending {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+/* Thanh tab riêng biệt (không dùng .btn để tránh chữ trắng trên nền trắng) */
+.es-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+}
+.es-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.68rem 1rem;
+    background: transparent;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    margin-bottom: -1px;
+    color: #475569;
+    font-size: 0.86rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.es-tab-btn svg {
+    color: #64748b;
+    flex-shrink: 0;
+}
+.es-tab-btn:hover {
+    color: #0f766e;
+    background: #f8fafc;
+}
+.es-tab-btn:hover svg {
+    color: #0d9488;
+}
+.es-tab-btn.is-active {
+    color: #0f766e;
+    background: #f0fdfa;
+    border-bottom-color: #0d9488;
+}
+.es-tab-btn.is-active svg {
+    color: #0d9488;
+}
+.es-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 21px;
+    height: 19px;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: #f1f5f9;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+}
+.es-tab-btn.is-active .es-tab-count {
+    background: #0d9488;
+    color: #ffffff;
+}
+/* Grid 2 cột Tab 1 */
+.es-cert-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+.es-panel-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.2rem 1.3rem;
+}
+.es-panel-card.is-verified-card {
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+.es-panel-card.is-platform-card {
+    border-color: #99f6e4;
+    background: #f8fffe;
+}
+.es-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.95rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+.es-card-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.es-form-label {
+    font-weight: 700;
+    font-size: 0.83rem;
+    color: #334155;
+    margin-bottom: 0.35rem;
+    display: block;
+}
+.es-input,
+.es-select {
+    width: 100%;
+    height: 38px;
+    padding: 0 0.75rem;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    color: #0f172a;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    box-sizing: border-box;
+    font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.es-input:focus,
+.es-select:focus {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+}
+.es-kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+    font-size: 0.84rem;
+    color: #1e293b;
+}
+.es-kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
+    padding-bottom: 0.35rem;
+}
+.es-kv-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+.es-kv-label {
+    color: #64748b;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.es-kv-value {
+    color: #0f172a;
+    font-weight: 700;
+    text-align: right;
+    word-break: break-word;
+}
+.es-hash-box {
+    margin-top: 0.65rem;
+    padding: 0.5rem 0.65rem;
+    background: #ffffff;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #047857;
+    word-break: break-all;
+}
+/* Bảng hợp đồng hiển thị trực tiếp, không lồng khung card */
+.es-table-wrap {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow-x: auto;
+}
+.es-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+}
+.es-table thead th {
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.72rem 0.75rem;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+}
+.es-table thead th:first-child { border-top-left-radius: 11px; }
+.es-table thead th:last-child { border-top-right-radius: 11px; text-align: right; }
+.es-table tbody td {
+    padding: 0.75rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+}
+.es-table tbody tr:last-child td { border-bottom: none; }
+.es-table tbody tr:hover td { background: #f8fafc; }
+.es-btn-view-contract {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.34rem 0.72rem;
+    border-radius: 7px;
+    border: 1px solid #0284c7;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+}
+.es-btn-view-contract:hover {
+    background: #0369a1;
+    border-color: #0369a1;
+}
+.es-btn-sign-contract {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.34rem 0.72rem;
+    border-radius: 7px;
+    border: 1px solid #0d9488;
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+}
+.es-btn-sign-contract:hover {
+    background: #0f766e;
+    border-color: #0f766e;
+}
+/* Con dấu chữ ký số 2 bên trong modal xem hợp đồng */
+.es-seals-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+    margin-top: 1rem;
+}
+.es-seal-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem;
+    background: #f8fafc;
+}
+.es-seal-box.is-signed {
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+.es-seal-title {
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #475569;
+    margin-bottom: 0.35rem;
+}
+.es-seal-box.is-signed .es-seal-title {
+    color: #166534;
+}
+@media (max-width: 960px) {
+    .es-cert-grid,
+    .es-seals-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="es-page-header">
+    <h1 class="es-page-title">Chữ ký số &amp; Hợp đồng với sàn JobLink</h1>
+    <?php if ($isCertVerified): ?>
+        <span class="es-status-pill is-verified">
+            <?= icon('check_circle', '', 14) ?> Đã xác thực chữ ký số
+        </span>
+    <?php else: ?>
+        <span class="es-status-pill is-pending">
+            <?= icon('clock', '', 14) ?> Chưa xác thực chữ ký số
+        </span>
+    <?php endif; ?>
 </div>
 
 <!-- TAB NAVIGATION -->
-<div style="display: flex; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 1.75rem; flex-wrap: wrap;">
-    <a href="?tab=cert" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'cert' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'cert' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'cert' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('certificate', '', 16) ?> <span>1. Chữ ký số doanh nghiệp</span>
-    </a>
-    <a href="?tab=contracts" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'contracts' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'contracts' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'contracts' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('file_signature', '', 16) ?> <span>2. Hợp đồng điện tử với sàn (<?= count($contracts) ?>)</span>
-    </a>
-    <a href="?tab=mail" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'mail' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'mail' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'mail' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('mail', '', 16) ?> <span>3. Thông báo Gmail tuyển dụng</span>
-    </a>
-    <a href="?tab=history" class="btn" style="border-radius: 8px 8px 0 0; font-weight: 700; padding: 0.75rem 1.25rem; text-decoration: none; border: none; border-bottom: 3px solid <?= $activeTab === 'history' ? '#0d9488' : 'transparent' ?>; background: <?= $activeTab === 'history' ? '#f0fdfa' : 'transparent' ?>; color: <?= $activeTab === 'history' ? '#0d9488' : '#64748b' ?>;">
-        <?= icon('clock', '', 16) ?> <span>4. Lịch sử thay đổi (<?= count($historyLogs ?? []) ?>)</span>
-    </a>
+<div class="es-tabs-bar" role="tablist" aria-label="Quản lý chữ ký số và thiết lập doanh nghiệp">
+    <button type="button" class="es-tab-btn<?= $activeTab === 'cert' ? ' is-active' : '' ?>" data-es-tab="cert" role="tab" aria-selected="<?= $activeTab === 'cert' ? 'true' : 'false' ?>">
+        <?= icon('certificate', '', 15) ?>
+        <span>Xác thực chữ ký số</span>
+    </button>
+    <button type="button" class="es-tab-btn<?= $activeTab === 'contracts' ? ' is-active' : '' ?>" data-es-tab="contracts" role="tab" aria-selected="<?= $activeTab === 'contracts' ? 'true' : 'false' ?>">
+        <?= icon('file_signature', '', 15) ?>
+        <span>Hợp đồng điện tử với sàn</span>
+        <span class="es-tab-count"><?= count($contracts ?? []) ?></span>
+    </button>
+    <button type="button" class="es-tab-btn<?= $activeTab === 'mail' ? ' is-active' : '' ?>" data-es-tab="mail" role="tab" aria-selected="<?= $activeTab === 'mail' ? 'true' : 'false' ?>">
+        <?= icon('mail', '', 15) ?>
+        <span>Thông báo Gmail</span>
+    </button>
+    <button type="button" class="es-tab-btn<?= $activeTab === 'history' ? ' is-active' : '' ?>" data-es-tab="history" role="tab" aria-selected="<?= $activeTab === 'history' ? 'true' : 'false' ?>">
+        <?= icon('clock', '', 15) ?>
+        <span>Lịch sử thay đổi</span>
+        <span class="es-tab-count"><?= count($historyLogs ?? []) ?></span>
+    </button>
 </div>
 
-<!-- TAB 1: CHỮ KÝ SỐ DOANH NGHIỆP -->
-<?php if ($activeTab === 'cert'): ?>
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start;">
-        <!-- FORM ĐĂNG KÝ / CẬP NHẬT CHỨNG THƯ SỐ -->
-        <div class="card">
-            <div style="margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
-                <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a;">Đăng ký / Cập nhật chữ ký số</h3>
-                <p style="margin: 0.25rem 0 0 0; font-size: 0.82rem; color: #64748b;">
-                    Hỗ trợ tất cả các nhà cung cấp chữ ký số hợp chuẩn tại Việt nam (VNPT, Viettel, FPT, BKAV, MISA...)
-                </p>
+<!-- ========================================================================= -->
+<!-- TAB 1: CHỮ KÝ SỐ DOANH NGHIỆP & XÁC THỰC VỚI SÀN JOBLINK                  -->
+<!-- ========================================================================= -->
+<div id="esPanelCert" class="es-tab-panel"<?= $activeTab !== 'cert' ? ' style="display: none;"' : '' ?>>
+    <div class="es-cert-grid">
+        <!-- CỘT TRÁI: ĐĂNG KÝ / CẬP NHẬT CHỮ KÝ SỐ DOANH NGHIỆP -->
+        <div class="es-panel-card">
+            <div class="es-card-head">
+                <h3 class="es-card-title"><?= icon('certificate', '', 17) ?> Đăng ký / Cập nhật chứng thư số</h3>
             </div>
 
-            <form action="<?= url('/employer/digital-signature/register') ?>" method="POST" style="display: flex; flex-direction: column; gap: 1rem;">
+            <form action="<?= url('/employer/digital-signature/register') ?>" method="POST" style="display: flex; flex-direction: column; gap: 0.9rem;">
                 <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Tên doanh nghiệp theo GPKD *</label>
-                    <input type="text" name="certificate_owner" class="form-control" required value="<?= htmlspecialchars($certificate['certificate_owner'] ?? $employer['employer_name']) ?>" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1;">
+                    <label class="es-form-label" for="es_cert_owner">Tên doanh nghiệp theo GPKD *</label>
+                    <input type="text" id="es_cert_owner" name="certificate_owner" class="es-input" required value="<?= htmlspecialchars($certificate['certificate_owner'] ?? ($employer['employer_name'] ?? '')) ?>">
                 </div>
 
                 <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Mã số thuế doanh nghiệp *</label>
-                    <input type="text" name="tax_code" class="form-control" required value="<?= htmlspecialchars($certificate['tax_code'] ?? ($employer['business_license_number'] ?? '')) ?>" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1;">
+                    <label class="es-form-label" for="es_tax_code">Mã số thuế doanh nghiệp *</label>
+                    <input type="text" id="es_tax_code" name="tax_code" class="es-input" required value="<?= htmlspecialchars($certificate['tax_code'] ?? ($employer['business_license_number'] ?? '')) ?>">
                 </div>
 
                 <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Nhà cung cấp chữ ký số *</label>
-                    <select name="issuer_ca" class="form-control" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1;">
+                    <label class="es-form-label" for="es_issuer_ca">Nhà cung cấp chữ ký số (CA) *</label>
+                    <select id="es_issuer_ca" name="issuer_ca" class="es-select">
                         <?php foreach (DigitalSignatureService::SUPPORTED_CAS as $k => $caName): ?>
-                            <option value="<?= $k ?>" <?= ($certificate['issuer_ca'] ?? 'VNPT-CA') === $k ? 'selected' : '' ?>>
+                            <option value="<?= htmlspecialchars($k) ?>" <?= ($certificate['issuer_ca'] ?? 'VNPT-CA') === $k ? 'selected' : '' ?>>
                                 <?= htmlspecialchars($caName) ?>
                             </option>
                         <?php endforeach; ?>
@@ -62,230 +392,371 @@ $activeTab = $_GET['tab'] ?? 'cert';
                 </div>
 
                 <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Số serial chứng thư số / USB Token (Nếu có)</label>
-                    <input type="text" name="serial_number" class="form-control" placeholder="Tự động khởi tạo nếu để trống..." value="<?= htmlspecialchars($certificate['serial_number'] ?? '') ?>" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #cbd5e1; font-family: monospace;">
+                    <label class="es-form-label" for="es_serial_number">Số serial chứng thư số / USB Token (nếu có)</label>
+                    <input type="text" id="es_serial_number" name="serial_number" class="es-input" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace;" placeholder="Tự động khởi tạo nếu để trống..." value="<?= htmlspecialchars($certificate['serial_number'] ?? '') ?>">
                 </div>
 
-                <div style="text-align: right; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
+                <div style="text-align: right; border-top: 1px solid #f1f5f9; padding-top: 0.85rem; margin-top: 0.25rem;">
                     <button type="submit" class="btn btn-primary" style="font-weight: 700;">
-                        <?= icon('certificate', '', 15) ?> Lưu và Xác thực chữ ký số
+                        <?= icon('certificate', '', 15) ?> Lưu &amp; Xác thực chữ ký số
                     </button>
                 </div>
             </form>
         </div>
 
-        <!-- THẺ THÔNG TIN TRẠNG THÁI CHỮ KÝ SỐ HIỆN TẠI -->
+        <!-- CỘT PHẢI: TRẠNG THÁI XÁC THỰC 2 CHIỀU (DOANH NGHIỆP <-> SÀN JOBLINK) -->
         <div style="display: flex; flex-direction: column; gap: 1rem;">
-            <div class="card" style="border: 2px solid <?= !empty($certificate) ? '#10b981' : '#cbd5e1' ?>; background: <?= !empty($certificate) ? '#f0fdf4' : '#fff' ?>;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+            <!-- 1. Chứng thư số của Doanh nghiệp -->
+            <div class="es-panel-card<?= $isCertVerified ? ' is-verified-card' : '' ?>">
+                <div class="es-card-head" style="border-bottom-color: <?= $isCertVerified ? '#bbf7d0' : '#e2e8f0' ?>;">
                     <div>
-                        <span style="font-size: 0.75rem; font-weight: 700; color: #166534; text-transform: uppercase;">Chứng thư số hiện tại</span>
-                        <h4 style="margin: 0.2rem 0 0 0; font-size: 1.1rem; color: #0f172a;">
-                            <?= htmlspecialchars($employer['employer_name']) ?>
+                        <div style="font-size: 0.72rem; font-weight: 700; color: <?= $isCertVerified ? '#166534' : '#64748b' ?>; text-transform: uppercase;">Chứng thư số doanh nghiệp</div>
+                        <h4 style="margin: 0.2rem 0 0 0; font-size: 1rem; font-weight: 800; color: #0f172a;">
+                            <?= htmlspecialchars($employer['employer_name'] ?? 'Doanh nghiệp') ?>
                         </h4>
                     </div>
-                    <?php if (!empty($certificate) && $certificate['status'] === 'active'): ?>
-                        <span class="badge badge-success" style="font-size: 0.8rem; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 0.35rem;">
-                            <?= icon('check_circle', '', 14) ?> ĐÃ XÁC THỰC
+                    <?php if ($isCertVerified): ?>
+                        <span class="badge badge-success" style="font-size: 0.75rem; padding: 0.25rem 0.6rem; display: inline-flex; align-items: center; gap: 0.3rem;">
+                            <?= icon('check_circle', '', 13) ?> Đã xác thực
                         </span>
                     <?php else: ?>
-                        <span class="badge badge-warning" style="font-size: 0.8rem;">Chưa xác thực</span>
+                        <span class="badge badge-warning" style="font-size: 0.75rem;">Chưa xác thực</span>
                     <?php endif; ?>
                 </div>
 
                 <?php if (!empty($certificate)): ?>
-                    <div style="font-size: 0.85rem; line-height: 1.8; color: #1e293b;">
-                        <div><strong>Nhà cung cấp:</strong> <span style="color: #0d9488; font-weight: 700;"><?= htmlspecialchars($certificate['issuer_ca']) ?></span></div>
-                        <div><strong>Mã số thuế:</strong> <code><?= htmlspecialchars($certificate['tax_code']) ?></code></div>
-                        <div><strong>Số serial:</strong> <code style="word-break: break-all;"><?= htmlspecialchars($certificate['serial_number']) ?></code></div>
-                        <div><strong>Hiệu lực:</strong> <?= date('d/m/Y', strtotime($certificate['valid_from'])) ?> - <?= date('d/m/Y', strtotime($certificate['valid_to'])) ?></div>
-                        <div style="margin-top: 0.5rem; padding: 0.5rem; background: #fff; border: 1px solid #bbf7d0; border-radius: 6px; font-size: 0.75rem; font-family: monospace; color: #059669; word-break: break-all;">
-                            SHA-256: <?= htmlspecialchars($certificate['cert_fingerprint']) ?>
+                    <div class="es-kv-list">
+                        <div class="es-kv-row">
+                            <span class="es-kv-label">Nhà cung cấp</span>
+                            <span class="es-kv-value" style="color: #0d9488;"><?= htmlspecialchars($certificate['issuer_ca'] ?? '') ?></span>
+                        </div>
+                        <div class="es-kv-row">
+                            <span class="es-kv-label">Mã số thuế</span>
+                            <span class="es-kv-value"><code><?= htmlspecialchars($certificate['tax_code'] ?? '') ?></code></span>
+                        </div>
+                        <div class="es-kv-row">
+                            <span class="es-kv-label">Số serial</span>
+                            <span class="es-kv-value"><code><?= htmlspecialchars($certificate['serial_number'] ?? '') ?></code></span>
+                        </div>
+                        <div class="es-kv-row">
+                            <span class="es-kv-label">Thời hạn hiệu lực</span>
+                            <span class="es-kv-value">
+                                <?= !empty($certificate['valid_from']) ? date('d/m/Y', strtotime($certificate['valid_from'])) : '--' ?>
+                                –
+                                <?= !empty($certificate['valid_to']) ? date('d/m/Y', strtotime($certificate['valid_to'])) : '--' ?>
+                            </span>
                         </div>
                     </div>
+                    <?php if (!empty($certificate['cert_fingerprint'])): ?>
+                        <div class="es-hash-box">
+                            SHA-256: <?= htmlspecialchars($certificate['cert_fingerprint']) ?>
+                        </div>
+                    <?php endif; ?>
                 <?php else: ?>
-                    <p style="color: #64748b; font-size: 0.88rem; line-height: 1.6; margin: 0;">
-                        Doanh nghiệp của bạn chưa đăng ký chữ ký số. Hãy điền thông tin bên cạnh để xác thực ngay!
+                    <p style="color: #64748b; font-size: 0.85rem; line-height: 1.55; margin: 0;">
+                        Doanh nghiệp chưa đăng ký chữ ký số. Nhập thông tin bên trái để xác thực với sàn JobLink và kích hoạt ký hợp đồng điện tử.
                     </p>
                 <?php endif; ?>
             </div>
 
-            <!-- QUYỀN LỢI KHI XÁC THỰC SỐ -->
-            <div class="card" style="background: linear-gradient(135deg, #f0fdfa 0%, #e6fffa 100%); border: 1px solid #99f6e4;">
-                <h4 style="margin: 0 0 0.65rem 0; font-size: 0.95rem; color: #0f766e; display: flex; align-items: center; gap: 0.35rem;">
-                    <?= icon('award', '', 18) ?> Quyền lợi doanh nghiệp Đã xác thực chữ ký số
-                </h4>
-                <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.83rem; color: #115e59; line-height: 1.6; display: flex; flex-direction: column; gap: 0.35rem;">
-                    <li><strong>Ưu tiên hiển thị Top 1:</strong> Tin tuyển dụng luôn xuất hiện đầu tiên trên Trang chủ và kết quả tìm kiếm.</li>
-                    <li><strong>Huy hiệu Tích xanh:</strong> Tăng 85% độ tin cậy từ người lao động ứng tuyển.</li>
-                    <li><strong>Ký hợp đồng pháp lý:</strong> Ký hợp đồng điện tử trực tiếp với Ban quản trị sàn theo Luật giao dịch Điện tử.</li>
-                </ul>
+            <!-- 2. Chứng thư số đối chiếu của Sàn JobLink (Xác thực với Web) -->
+            <div class="es-panel-card is-platform-card">
+                <div class="es-card-head" style="border-bottom-color: #ccfbf1;">
+                    <div>
+                        <div style="font-size: 0.72rem; font-weight: 700; color: #0f766e; text-transform: uppercase;">Đối tác xác thực · Sàn JobLink</div>
+                        <h4 style="margin: 0.2rem 0 0 0; font-size: 0.96rem; font-weight: 800; color: #0f172a;">
+                            <?= htmlspecialchars($platformCertificate['certificate_owner'] ?? 'Ban quản trị hệ thống JobLink Việt Nam') ?>
+                        </h4>
+                    </div>
+                    <span class="badge badge-primary" style="font-size: 0.74rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+                        <?= icon('shield_check', '', 13) ?> Root CA hợp lệ
+                    </span>
+                </div>
+
+                <div class="es-kv-list">
+                    <div class="es-kv-row">
+                        <span class="es-kv-label">Đơn vị chứng thực</span>
+                        <span class="es-kv-value" style="color: #0f766e;"><?= htmlspecialchars($platformCertificate['issuer_ca'] ?? 'JobLink Root CA Authority') ?></span>
+                    </div>
+                    <div class="es-kv-row">
+                        <span class="es-kv-label">Số serial sàn</span>
+                        <span class="es-kv-value"><code><?= htmlspecialchars($platformCertificate['serial_number'] ?? 'JL-ROOT-CA-2026-9988') ?></code></span>
+                    </div>
+                    <div class="es-kv-row">
+                        <span class="es-kv-label">Hợp đồng với sàn</span>
+                        <span class="es-kv-value">
+                            <?= $activeContractsCount ?> hiệu lực<?php if ($pendingSignContractsCount > 0): ?> · <span style="color: #d97706;"><?= $pendingSignContractsCount ?> chờ ký</span><?php endif; ?>
+                        </span>
+                    </div>
+                </div>
+
+                <div style="margin-top: 0.85rem; display: flex; justify-content: flex-end;">
+                    <button type="button" class="es-btn-sign-contract js-switch-es-tab" data-target-tab="contracts">
+                        <?= icon('file_signature', '', 13) ?> Xem hợp đồng với sàn (<?= count($contracts ?? []) ?>)
+                    </button>
+                </div>
             </div>
         </div>
     </div>
-<?php elseif ($activeTab === 'contracts'): ?>
-    <!-- TAB 2: HỢP ĐỒNG ĐIỆN TỬ VỚI SÀN -->
-    <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
-            <div>
-                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Hợp đồng điện tử giữa doanh nghiệp và Sàn JobLink</h3>
-                <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
-                    Ký kết bằng chữ ký số của doanh nghiệp. Giá trị pháp lý tương đương hợp đồng văn bản giấy.
-                </p>
-            </div>
-            <span class="badge badge-success"><?= icon('shield_check', '', 14) ?> Bảo mật và Toàn vẹn</span>
-        </div>
+</div>
 
-        <div class="table-responsive">
-            <table class="table">
-                <thead>
+<!-- ========================================================================= -->
+<!-- TAB 2: HỢP ĐỒNG ĐIỆN TỬ VỚI SÀN                                           -->
+<!-- ========================================================================= -->
+<div id="esPanelContracts" class="es-tab-panel"<?= $activeTab !== 'contracts' ? ' style="display: none;"' : '' ?>>
+    <div class="es-table-wrap">
+        <table class="table es-table">
+            <thead>
+                <tr>
+                    <th>Mã hợp đồng</th>
+                    <th>Tên hợp đồng</th>
+                    <th>Thời hạn hiệu lực</th>
+                    <th>Chữ ký sàn JobLink</th>
+                    <th>Chữ ký doanh nghiệp</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($contracts)): ?>
                     <tr>
-                        <th>Mã hợp đồng</th>
-                        <th>Tiêu đề</th>
-                        <th>Thời hạn</th>
-                        <th>Chữ ký sàn JobLink</th>
-                        <th>Chữ ký doanh nghiệp</th>
-                        <th>Trạng thái</th>
-                        <th>Hành động</th>
+                        <td colspan="7" style="text-align: center; padding: 2.5rem 1rem; color: #64748b;">
+                            Doanh nghiệp chưa có hợp đồng điện tử nào với sàn JobLink.
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    <?php if (empty($contracts)): ?>
+                <?php else: ?>
+                    <?php foreach ($contracts as $c): ?>
                         <tr>
-                            <td colspan="7" style="text-align: center; padding: 2rem; color: #64748b;">
-                                Doanh nghiệp chưa có hợp đồng điện tử nào với sàn. Ban quản trị sẽ tạo dự thảo và gửi tới quý công ty sớm nhất!
+                            <td style="white-space: nowrap;">
+                                <button type="button"
+                                        onclick='previewEmpContract(<?= htmlspecialchars(json_encode($c, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>)'
+                                        style="background: none; border: none; padding: 0; color: #0d9488; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; font-size: 0.86rem;">
+                                    <?= htmlspecialchars($c['contract_code']) ?>
+                                </button>
+                            </td>
+                            <td>
+                                <strong style="color: #0f172a;"><?= htmlspecialchars($c['contract_title']) ?></strong>
+                            </td>
+                            <td style="font-size: 0.8rem; color: #475569; white-space: nowrap;">
+                                <div>Bắt đầu: <?= !empty($c['start_date']) ? date('d/m/Y', strtotime($c['start_date'])) : '--' ?></div>
+                                <div>Kết thúc: <?= !empty($c['end_date']) ? date('d/m/Y', strtotime($c['end_date'])) : 'Vô thời hạn' ?></div>
+                            </td>
+                            <td>
+                                <?php if (!empty($c['admin_signed'])): ?>
+                                    <span class="badge badge-success" style="font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                        <?= icon('check_circle', '', 12) ?> Sàn đã ký
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge badge-warning" style="font-size: 0.75rem;">Chờ sàn ký</span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php if (!empty($c['employer_signed'])): ?>
+                                    <span class="badge badge-success" style="font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                        <?= icon('check_circle', '', 12) ?> DN đã ký
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge badge-danger" style="font-size: 0.75rem;">Chưa ký</span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php if (($c['status'] ?? '') === 'active'): ?>
+                                    <span class="badge badge-success" style="font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                        <?= icon('shield_check', '', 12) ?> Có hiệu lực
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge badge-warning" style="font-size: 0.75rem;">Chờ ký hoàn tất</span>
+                                <?php endif; ?>
+                            </td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <div style="display: inline-flex; gap: 0.4rem; align-items: center;">
+                                    <button type="button"
+                                            class="es-btn-view-contract"
+                                            onclick='previewEmpContract(<?= htmlspecialchars(json_encode($c, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>)'>
+                                        Xem hợp đồng
+                                    </button>
+                                    <?php if (empty($c['employer_signed'])): ?>
+                                        <form action="<?= url('/employer/contracts/sign/' . $c['contract_id']) ?>" method="POST" style="display:inline; margin: 0;">
+                                            <button type="submit" class="es-btn-sign-contract">
+                                                <?= icon('file_signature', '', 12) ?> Ký số ngay
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
                             </td>
                         </tr>
-                    <?php else: ?>
-                        <?php foreach ($contracts as $c): ?>
-                            <tr>
-                                <td><strong style="color: #0d9488; font-family: monospace;"><?= htmlspecialchars($c['contract_code']) ?></strong></td>
-                                <td><strong><?= htmlspecialchars($c['contract_title']) ?></strong></td>
-                                <td style="font-size: 0.8rem;"><?= date('d/m/Y', strtotime($c['start_date'])) ?> - <?= !empty($c['end_date']) ? date('d/m/Y', strtotime($c['end_date'])) : 'Vô thời hạn' ?></td>
-                                <td>
-                                    <?php if ($c['admin_signed']): ?>
-                                        <span class="badge badge-success"><?= icon('check_circle', '', 12) ?> Sàn đã ký</span>
-                                    <?php else: ?>
-                                        <span class="badge badge-warning">Chờ sàn ký</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?php if ($c['employer_signed']): ?>
-                                        <span class="badge badge-success"><?= icon('check_circle', '', 12) ?> DN Đã ký</span>
-                                    <?php else: ?>
-                                        <span class="badge badge-danger">Chưa ký</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?php if ($c['status'] === 'active'): ?>
-                                        <span class="badge badge-success"><?= icon('shield_check', '', 12) ?> Có hiệu lực</span>
-                                    <?php else: ?>
-                                        <span class="badge badge-warning">Chờ ký hoàn tất</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <div style="display: flex; gap: 0.35rem; align-items: center;">
-                                        <button type="button" class="btn btn-outline btn-sm" onclick="previewEmpContract(<?= htmlspecialchars(json_encode($c)) ?>)" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">
-                                            Xem hđ
-                                        </button>
-                                        <?php if (!$c['employer_signed']): ?>
-                                            <form action="<?= url('/employer/contracts/sign/' . $c['contract_id']) ?>" method="POST" style="display:inline;">
-                                                <button type="submit" class="btn btn-primary btn-sm" style="font-size: 0.75rem; padding: 0.25rem 0.55rem; font-weight: 700;">
-                                                    <?= icon('file_signature', '', 12) ?> Ký số ngay
-                                                </button>
-                                            </form>
-                                        <?php endif; ?>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
     </div>
-<?php else: ?>
-    <!-- TAB 3: THÔNG BÁO GMAIL -->
-    <div class="card" style="max-width: 780px;">
-        <h3 style="margin: 0 0 1rem 0; font-size: 1.15rem; color: #0f172a;">Cài đặt nhận email thông báo Tuyển dụng qua Gmail</h3>
-        <p style="color: #64748b; font-size: 0.88rem; line-height: 1.6; margin-bottom: 1.5rem;">
-            Email sẽ được tự động gửi đến hòm thư: <strong><?= htmlspecialchars($employer['contact_email'] ?? $_SESSION['user']['email'] ?? 'Gmail của bạn') ?></strong>.
+</div>
+
+<!-- ========================================================================= -->
+<!-- TAB 3: THÔNG BÁO GMAIL                                                    -->
+<!-- ========================================================================= -->
+<div id="esPanelMail" class="es-tab-panel"<?= $activeTab !== 'mail' ? ' style="display: none;"' : '' ?>>
+    <div class="es-panel-card" style="max-width: 760px;">
+        <div class="es-card-head">
+            <h3 class="es-card-title"><?= icon('mail', '', 17) ?> Cài đặt nhận email thông báo tuyển dụng</h3>
+        </div>
+        <p style="color: #64748b; font-size: 0.86rem; line-height: 1.55; margin: 0 0 1.1rem 0;">
+            Email tự động gửi tới: <strong style="color: #0f172a;"><?= htmlspecialchars($employer['contact_email'] ?? ($_SESSION['user']['email'] ?? 'Email doanh nghiệp')) ?></strong>
         </p>
 
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
-            <label style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;">
-                <input type="checkbox" checked style="width: 18px; height: 18px;">
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <label style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 0.85rem 1rem; border-radius: 9px; border: 1px solid #e2e8f0; cursor: pointer;">
+                <input type="checkbox" checked style="width: 17px; height: 17px; accent-color: #0d9488;">
                 <div>
-                    <strong style="color: #0f172a; font-size: 0.92rem;">Thông báo hồ sơ ứng tuyển mới</strong>
-                    <div style="color: #64748b; font-size: 0.8rem;">Gửi email ngay khi có người lao động nộp đơn ứng tuyển vào tin tuyển dụng.</div>
+                    <strong style="color: #0f172a; font-size: 0.88rem;">Thông báo hồ sơ ứng tuyển mới</strong>
+                    <div style="color: #64748b; font-size: 0.78rem;">Gửi email ngay khi có người lao động nộp đơn vào tin tuyển dụng.</div>
                 </div>
             </label>
 
-            <label style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;">
-                <input type="checkbox" checked style="width: 18px; height: 18px;">
+            <label style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 0.85rem 1rem; border-radius: 9px; border: 1px solid #e2e8f0; cursor: pointer;">
+                <input type="checkbox" checked style="width: 17px; height: 17px; accent-color: #0d9488;">
                 <div>
-                    <strong style="color: #0f172a; font-size: 0.92rem;">Thông báo tin nhắn trực tiếp</strong>
-                    <div style="color: #64748b; font-size: 0.8rem;">Gửi email kèm trích đoạn nội dung khi người lao động gửi tin nhắn trao đổi.</div>
+                    <strong style="color: #0f172a; font-size: 0.88rem;">Thông báo tin nhắn trực tiếp</strong>
+                    <div style="color: #64748b; font-size: 0.78rem;">Gửi email khi người lao động nhắn tin trao đổi.</div>
                 </div>
             </label>
 
-            <label style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer;">
-                <input type="checkbox" checked style="width: 18px; height: 18px;">
+            <label style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 0.85rem 1rem; border-radius: 9px; border: 1px solid #e2e8f0; cursor: pointer;">
+                <input type="checkbox" checked style="width: 17px; height: 17px; accent-color: #0d9488;">
                 <div>
-                    <strong style="color: #0f172a; font-size: 0.92rem;">Nhắc nhở lịch phỏng vấn trước 2 giờ</strong>
-                    <div style="color: #64748b; font-size: 0.8rem;">Gửi email nhắc nhở nhà tuyển dụng và người lao động trước ca phỏng vấn.</div>
+                    <strong style="color: #0f172a; font-size: 0.88rem;">Nhắc nhở lịch phỏng vấn trước 2 giờ</strong>
+                    <div style="color: #64748b; font-size: 0.78rem;">Gửi email nhắc lịch phỏng vấn cho cả doanh nghiệp và ứng viên.</div>
                 </div>
             </label>
         </div>
 
-        <div style="margin-top: 1.5rem; text-align: right;">
-            <button type="button" class="btn btn-primary" onclick="alert('Đã lưu tùy chọn thông báo Gmail thành công!')" style="font-weight: 700;">
-                Lưu tùy chọn Gmail
+        <div style="margin-top: 1.25rem; text-align: right;">
+            <button type="button" class="btn btn-primary" onclick="if(window.JobLinkDialog){JobLinkDialog.toast('Đã lưu tùy chọn thông báo Gmail!', 'success');}else{alert('Đã lưu tùy chọn thông báo Gmail!');}" style="font-weight: 700;">
+                Lưu tùy chọn
             </button>
         </div>
     </div>
-<?php endif; ?>
+</div>
 
-<!-- TAB 5: LỊCH SỬ THAY ĐỔI THÔNG TIN DOANH NGHIỆP -->
-<?php if ($activeTab === 'history'): ?>
-    <div class="card" style="box-shadow: 0 4px 16px rgba(0,0,0,0.04); border-radius: 14px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
-            <div>
-                <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a; display: flex; align-items: center; gap: 0.5rem;">
-                    <?= icon('clock', 'text-primary', 20) ?>
-                    <span>Nhật ký Thay đổi thông tin doanh nghiệp</span>
-                </h3>
-                <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
-                    Ghi nhận chi tiết thời gian, nội dung cũ, nội dung mới và người thực hiện (doanh nghiệp tự cập nhật hoặc bị Admin can thiệp).
-                </p>
+<!-- ========================================================================= -->
+<!-- TAB 4: LỊCH SỬ THAY ĐỔI THÔNG TIN DOANH NGHIỆP                            -->
+<!-- ========================================================================= -->
+<div id="esPanelHistory" class="es-tab-panel"<?= $activeTab !== 'history' ? ' style="display: none;"' : '' ?>>
+    <?= class_exists('ProfileHistoryService') ? ProfileHistoryService::renderHistoryTableHtml($historyLogs ?? [], 'Chưa có lịch sử thay đổi thông tin doanh nghiệp nào.') : '' ?>
+</div>
+
+<!-- MODAL XEM HỢP ĐỒNG & CON DẤU CHỮ KÝ SỐ 2 BÊN -->
+<div id="empContractModal" style="display:none; position:fixed; z-index:9999; inset: 0; background:rgba(15, 23, 42, 0.55); align-items:center; justify-content:center; padding: 1rem; backdrop-filter:blur(3px);">
+    <div style="background:#fff; border-radius:14px; width:100%; max-width:760px; padding:1.5rem 1.75rem; box-shadow:0 24px 48px -12px rgba(15, 23, 42, 0.25); position:relative; max-height:90vh; overflow-y:auto;">
+        <button type="button" onclick="closeEmpContractModal()" style="position:absolute; top:1rem; right:1.1rem; border:none; background:transparent; font-size:1.45rem; cursor:pointer; color:#64748b; line-height: 1;">&times;</button>
+        <h3 id="modalContractTitle" style="margin:0 2rem 0.25rem 0; font-size: 1.15rem; font-weight: 800; color:#0f172a;"></h3>
+        <div id="modalContractCode" style="color:#0d9488; font-weight:700; font-size: 0.84rem; margin-bottom:1rem; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;"></div>
+        <div id="modalContractBody" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:1rem 1.15rem; font-size:0.86rem; color:#1e293b; white-space:pre-wrap; line-height:1.6; max-height:260px; overflow-y:auto;"></div>
+
+        <div class="es-seals-grid">
+            <div id="modalSealAdmin" class="es-seal-box">
+                <div class="es-seal-title">Chữ ký số Sàn JobLink (Bên A)</div>
+                <div id="modalSealAdminBody" style="font-size: 0.8rem; color: #334155; line-height: 1.5;"></div>
             </div>
-            <span class="badge badge-primary" style="font-size: 0.8rem; font-weight: 700;">Tổng cộng: <?= count($historyLogs ?? []) ?> lần thay đổi</span>
+            <div id="modalSealEmployer" class="es-seal-box">
+                <div class="es-seal-title">Chữ ký số Doanh nghiệp (Bên B)</div>
+                <div id="modalSealEmployerBody" style="font-size: 0.8rem; color: #334155; line-height: 1.5;"></div>
+            </div>
         </div>
 
-        <?= class_exists('ProfileHistoryService') ? ProfileHistoryService::renderHistoryTableHtml($historyLogs ?? [], 'Chưa có lịch sử thay đổi thông tin doanh nghiệp nào.') : '' ?>
-    </div>
-<?php endif; ?>
-
-<!-- MODAL PREVIEW CONTRACT -->
-<div id="empContractModal" style="display:none; position:fixed; z-index:9999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-    <div style="background:#fff; border-radius:12px; width:95%; max-width:760px; padding:2rem; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); position:relative; max-height:90vh; overflow-y:auto;">
-        <button onclick="closeEmpContractModal()" style="position:absolute; top:1.2rem; right:1.2rem; border:none; background:transparent; font-size:1.5rem; cursor:pointer; color:#64748b;">&times;</button>
-        <h3 id="modalContractTitle" style="margin-top:0; color:#0f172a;"></h3>
-        <div id="modalContractCode" style="color:#0d9488; font-weight:700; margin-bottom:1rem; font-family:monospace;"></div>
-        <div id="modalContractBody" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:1.25rem; font-size:0.88rem; color:#1e293b; white-space:pre-wrap; line-height:1.6; max-height:280px; overflow-y:auto;"></div>
-        <div style="margin-top:1.5rem; text-align:right;">
+        <div style="margin-top:1.25rem; text-align:right;">
             <button type="button" class="btn btn-outline btn-sm" onclick="closeEmpContractModal()">Đóng</button>
         </div>
     </div>
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tabBtns = document.querySelectorAll('.es-tab-btn');
+    const panelMap = {
+        cert: document.getElementById('esPanelCert'),
+        contracts: document.getElementById('esPanelContracts'),
+        mail: document.getElementById('esPanelMail'),
+        history: document.getElementById('esPanelHistory')
+    };
+
+    function switchEsTab(tabKey) {
+        if (!panelMap[tabKey]) tabKey = 'cert';
+        tabBtns.forEach(btn => {
+            const active = btn.getAttribute('data-es-tab') === tabKey;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        Object.keys(panelMap).forEach(k => {
+            if (panelMap[k]) panelMap[k].style.display = (k === tabKey) ? '' : 'none';
+        });
+        try {
+            const u = new URL(window.location.href);
+            u.searchParams.set('tab', tabKey);
+            window.history.replaceState({}, '', u.toString());
+        } catch (e) {}
+    }
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchEsTab(btn.getAttribute('data-es-tab')));
+    });
+
+    document.querySelectorAll('.js-switch-es-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchEsTab(btn.getAttribute('data-target-tab')));
+    });
+
+    const contractModal = document.getElementById('empContractModal');
+    if (contractModal) {
+        contractModal.addEventListener('click', function (e) {
+            if (e.target === contractModal) closeEmpContractModal();
+        });
+    }
+});
+
+function escapeContractHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 function previewEmpContract(c) {
-    document.getElementById('modalContractTitle').textContent = c.contract_title;
-    document.getElementById('modalContractCode').textContent = 'MÃ SỐ: ' + c.contract_code;
-    document.getElementById('modalContractBody').textContent = c.contract_content;
+    document.getElementById('modalContractTitle').textContent = c.contract_title || 'Hợp đồng điện tử';
+    document.getElementById('modalContractCode').textContent = 'Mã hợp đồng: ' + (c.contract_code || '');
+    document.getElementById('modalContractBody').textContent = c.contract_content || '';
+
+    const adminBox = document.getElementById('modalSealAdmin');
+    const adminBody = document.getElementById('modalSealAdminBody');
+    if (Number(c.admin_signed)) {
+        adminBox.classList.add('is-signed');
+        adminBody.innerHTML =
+            '<div style="font-weight:700;color:#15803d;">Đã ký số hợp lệ</div>' +
+            '<div>Người ký: <strong>' + escapeContractHtml(c.admin_signer_name || 'Ban quản trị JobLink') + '</strong></div>' +
+            (c.admin_signed_at ? '<div>Thời gian: ' + escapeContractHtml(c.admin_signed_at) + '</div>' : '') +
+            (c.admin_signature_hash ? '<div style="margin-top:4px;font-family:monospace;font-size:0.7rem;color:#047857;word-break:break-all;">Hash: ' + escapeContractHtml(c.admin_signature_hash) + '</div>' : '');
+    } else {
+        adminBox.classList.remove('is-signed');
+        adminBody.innerHTML = '<span style="color:#b45309;font-weight:600;">Chờ Ban quản trị sàn ký số</span>';
+    }
+
+    const empBox = document.getElementById('modalSealEmployer');
+    const empBody = document.getElementById('modalSealEmployerBody');
+    if (Number(c.employer_signed)) {
+        empBox.classList.add('is-signed');
+        empBody.innerHTML =
+            '<div style="font-weight:700;color:#15803d;">Đã ký số hợp lệ</div>' +
+            '<div>Đơn vị ký: <strong>' + escapeContractHtml(c.employer_signer_name || 'Doanh nghiệp') + '</strong></div>' +
+            (c.employer_signed_at ? '<div>Thời gian: ' + escapeContractHtml(c.employer_signed_at) + '</div>' : '') +
+            (c.employer_signature_hash ? '<div style="margin-top:4px;font-family:monospace;font-size:0.7rem;color:#047857;word-break:break-all;">Hash: ' + escapeContractHtml(c.employer_signature_hash) + '</div>' : '');
+    } else {
+        empBox.classList.remove('is-signed');
+        empBody.innerHTML = '<span style="color:#dc2626;font-weight:600;">Doanh nghiệp chưa ký số</span>';
+    }
+
     document.getElementById('empContractModal').style.display = 'flex';
 }
+
 function closeEmpContractModal() {
     document.getElementById('empContractModal').style.display = 'none';
 }

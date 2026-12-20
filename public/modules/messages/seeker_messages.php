@@ -1,8 +1,7 @@
 <?php ob_start(); ?>
 
 <div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Tin nhắn và Thông báo</h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem;">Lịch sử trao đổi với Nhà tuyển dụng và thông báo từ hệ thống JobLink</p>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin: 0;">Tin nhắn và Thông báo</h1>
 </div>
 
 <div class="card" style="padding: 1.5rem;">

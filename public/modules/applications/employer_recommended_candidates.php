@@ -323,7 +323,7 @@ ob_start();
                             <div style="display: flex; gap: 0.75rem; align-items: center;">
                                 <img src="<?= htmlspecialchars(getAvatarUrl($rec['avatar_url'] ?? '', 'JOB_SEEKER', $rec['gender'] ?? '')) ?>" alt="avatar" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; flex-shrink: 0;" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'JOB_SEEKER', $rec['gender'] ?? '') ?>';">
                                 <div style="min-width: 0;">
-                                    <a href="<?= url('/employer/candidates/' . $rec['seeker_id'] . ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : '')) ?>" style="font-weight: 700; font-size: 1.02rem; color: #0f172a; text-decoration: none;" title="Xem hồ sơ chi tiết (Hiện thông tin %)">
+                                    <a href="<?= url('/employer/candidates/' . $rec['seeker_id'] . ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : '')) ?>" class="workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($rec['full_name']) ?>" style="font-weight: 700; font-size: 1.02rem; color: #0f172a; text-decoration: none;" onmouseover="this.style.color='#0d9488';this.style.textDecoration='underline'" onmouseout="this.style.color='#0f172a';this.style.textDecoration='none'" title="Bấm vào tên để xem hồ sơ chi tiết">
                                         <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;"><?= htmlspecialchars($rec['full_name']) ?></span>
                                     </a>
                                     <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
@@ -387,25 +387,18 @@ ob_start();
                     </div>
 
                     <!-- Footer card -->
-                    <div style="border-top: 1px solid #f1f5f9; padding-top: 0.85rem; margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
-                        <a href="<?= url('/employer/candidates/' . $rec['seeker_id'] . ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : '')) ?>" style="font-size: 0.82rem; color: #0d9488; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;" title="Xem hồ sơ hiển thị đầy đủ thông tin %">
-                            <?= icon('user', '', 13) ?> Xem hồ sơ (%)
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 0.85rem; margin-top: 0.5rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.45rem;">
+                        <a href="<?= url('/employer/messages?partner_id=' . ($rec['account_id'] ?? 0) . '&seeker_id=' . ($rec['seeker_id'] ?? 0) . '&job_id=' . $selectedJobId . '&open_meeting_modal=1') ?>" class="btn btn-primary btn-sm" style="font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 4px; background: #0d9488; border-color: #0d9488; white-space: nowrap;">
+                            <?= icon('calendar', '', 13) ?> Hẹn lịch PV
                         </a>
-                            <?= icon('user', '', 13) ?> Hồ sơ
-                        </a>
-                        <div style="display: flex; gap: 0.4rem;">
-                            <a href="<?= url('/employer/messages?partner_id=' . ($rec['account_id'] ?? 0) . '&seeker_id=' . ($rec['seeker_id'] ?? 0) . '&job_id=' . $selectedJobId . '&open_meeting_modal=1') ?>" class="btn btn-primary btn-sm" style="font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 4px; background: #0d9488; border-color: #0d9488;">
-                                <?= icon('calendar', '', 13) ?> Hẹn lịch PV
-                            </a>
-                            <button type="button" class="btn btn-outline btn-sm btn-open-invite-modal"
-                                    data-seeker-id="<?= $rec['seeker_id'] ?>"
-                                    data-job-id="<?= $selectedJobId ?>"
-                                    data-seeker-name="<?= htmlspecialchars($rec['full_name']) ?>"
-                                    data-job-title="<?= htmlspecialchars($activeJobs[0]['job_title'] ?? '') ?>"
-                                    style="font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 4px; color: #0284c7; border-color: #bae6fd;">
-                                <?= icon('mail', '', 13) ?> Mời làm việc
-                            </button>
-                        </div>
+                        <button type="button" class="btn btn-outline btn-sm btn-open-invite-modal"
+                                data-seeker-id="<?= $rec['seeker_id'] ?>"
+                                data-job-id="<?= $selectedJobId ?>"
+                                data-seeker-name="<?= htmlspecialchars($rec['full_name']) ?>"
+                                data-job-title="<?= htmlspecialchars($activeJobs[0]['job_title'] ?? '') ?>"
+                                style="font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 4px; color: #0284c7; border-color: #bae6fd; white-space: nowrap;">
+                            <?= icon('mail', '', 13) ?> Mời làm việc
+                        </button>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -454,7 +447,7 @@ ob_start();
                             <div style="display: flex; gap: 0.75rem; align-items: center;">
                                 <img src="<?= htmlspecialchars(getAvatarUrl($rec['avatar_url'] ?? '', 'JOB_SEEKER', $rec['gender'] ?? '')) ?>" alt="avatar" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; flex-shrink: 0;" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'JOB_SEEKER', $rec['gender'] ?? '') ?>';">
                                 <div style="min-width: 0;">
-                                    <a href="<?= url('/employer/candidates/' . $rec['seeker_id'] . ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : '')) ?>" style="font-weight: 700; font-size: 1.02rem; color: #0f172a; text-decoration: none;" title="Xem hồ sơ chi tiết (Hiện thông tin %)">
+                                    <a href="<?= url('/employer/candidates/' . $rec['seeker_id'] . ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : '')) ?>" class="workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($rec['full_name']) ?>" style="font-weight: 700; font-size: 1.02rem; color: #0f172a; text-decoration: none;" onmouseover="this.style.color='#0d9488';this.style.textDecoration='underline'" onmouseout="this.style.color='#0f172a';this.style.textDecoration='none'" title="Bấm vào tên để xem hồ sơ chi tiết">
                                         <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;"><?= htmlspecialchars($rec['full_name']) ?></span>
                                     </a>
                                     <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
@@ -518,22 +511,15 @@ ob_start();
                     </div>
 
                     <!-- Footer card -->
-                    <div style="border-top: 1px solid #f1f5f9; padding-top: 0.85rem; margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
-                        <a href="<?= url('/employer/candidates/' . $rec['seeker_id'] . ($selectedJobId > 0 ? '?job_id=' . $selectedJobId : '')) ?>" style="font-size: 0.82rem; color: #64748b; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;" title="Xem hồ sơ hiển thị đầy đủ thông tin %">
-                            <?= icon('user', '', 13) ?> Xem hồ sơ (%)
-                        </a>
-                            <?= icon('user', '', 13) ?> Xem hồ sơ
-                        </a>
-                        <div style="display: flex; gap: 0.4rem;">
-                            <button type="button" class="btn btn-outline btn-sm btn-open-invite-modal"
-                                    data-seeker-id="<?= $rec['seeker_id'] ?>"
-                                    data-job-id="<?= $selectedJobId ?>"
-                                    data-seeker-name="<?= htmlspecialchars($rec['full_name']) ?>"
-                                    data-job-title="<?= htmlspecialchars($activeJobs[0]['job_title'] ?? '') ?>"
-                                    style="font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 4px; color: #ffffff; background: #d97706; border-color: #d97706;">
-                                <?= icon('mail', '', 13) ?> Vẫn mời phỏng vấn
-                            </button>
-                        </div>
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 0.85rem; margin-top: 0.5rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.45rem;">
+                        <button type="button" class="btn btn-outline btn-sm btn-open-invite-modal"
+                                data-seeker-id="<?= $rec['seeker_id'] ?>"
+                                data-job-id="<?= $selectedJobId ?>"
+                                data-seeker-name="<?= htmlspecialchars($rec['full_name']) ?>"
+                                data-job-title="<?= htmlspecialchars($activeJobs[0]['job_title'] ?? '') ?>"
+                                style="font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; display: inline-flex; align-items: center; gap: 4px; color: #ffffff; background: #d97706; border-color: #d97706; white-space: nowrap;">
+                            <?= icon('mail', '', 13) ?> Vẫn mời phỏng vấn
+                        </button>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -599,7 +585,7 @@ ob_start();
                             <img src="<?= htmlspecialchars(getAvatarUrl($cand['seeker_avatar'] ?? '', 'JOB_SEEKER', $cand['gender'] ?? '')) ?>" alt="avatar" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid <?= $isNearlyQualified ? '#059669' : '#e2e8f0' ?>; flex-shrink: 0;" onerror="this.onerror=null; this.src='<?= getAvatarUrl('', 'JOB_SEEKER', $cand['gender'] ?? '') ?>';">
                             <div style="flex: 1; min-width: 0;">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <a href="<?= url('/employer/candidates/' . $cand['seeker_id']) ?>" style="font-weight: 700; font-size: 1.02rem; color: #0f172a; text-decoration: none;" title="Bấm xem hồ sơ chi tiết">
+                                    <a href="<?= url('/employer/candidates/' . $cand['seeker_id']) ?>" class="workspace-nav-link" data-title="Hồ sơ: <?= htmlspecialchars($cand['seeker_name']) ?>" style="font-weight: 700; font-size: 1.02rem; color: #0f172a; text-decoration: none;" onmouseover="this.style.color='#0d9488';this.style.textDecoration='underline'" onmouseout="this.style.color='#0f172a';this.style.textDecoration='none'" title="Bấm vào tên để xem hồ sơ chi tiết">
                                         <span><?= htmlspecialchars($cand['seeker_name']) ?></span>
                                     </a>
                                 </div>
@@ -672,9 +658,6 @@ ob_start();
                         </a>
 
                         <div style="display: flex; gap: 0.4rem;">
-                            <a href="<?= url('/employer/candidates/' . $cand['seeker_id']) ?>" class="btn btn-outline btn-sm" style="font-size: 0.78rem; padding: 0.35rem 0.6rem; color: #64748b; display: inline-flex; align-items: center; gap: 4px;">
-                                <?= icon('user', '', 13) ?> Hồ sơ
-                            </a>
                             <!-- NÚT MỜI PHỎNG VẤN LẠI -->
                             <a href="<?= url('/employer/messages?partner_id=' . ($cand['account_id'] ?? 0) . '&seeker_id=' . ($cand['seeker_id'] ?? 0) . '&job_id=' . ($bestJob['job_post_id'] ?? ($activeJobs[0]['job_post_id'] ?? 0)) . '&open_meeting_modal=1') ?>"
                                class="btn btn-success btn-sm"
@@ -1059,115 +1042,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Hàm hiển thị Modal giải thích % điểm số khi click vào % hoặc nút xem lý do %
-function showScoreModalFromCard(el) {
-    if (!el) return;
-    const score = el.getAttribute('data-score') || '0';
-    const name = el.getAttribute('data-name') || 'Người lao động';
-    const job = el.getAttribute('data-job') || 'Vị trí tuyển dụng';
-    let matched = [];
-    let missing = [];
-    let reasons = [];
-    try { matched = JSON.parse(el.getAttribute('data-matched') || '[]'); } catch(e){}
-    try { missing = JSON.parse(el.getAttribute('data-missing') || '[]'); } catch(e){}
-    try { reasons = JSON.parse(el.getAttribute('data-reasons') || '[]'); } catch(e){}
-
-    const exp = el.getAttribute('data-exp') || '0';
-    const edu = el.getAttribute('data-edu') || '';
-    const address = el.getAttribute('data-address') || '';
-
-    const modalScoreVal = document.getElementById('modalScoreVal');
-    if (modalScoreVal) modalScoreVal.textContent = score + '%';
-    const modalCandidateName = document.getElementById('modalCandidateName');
-    if (modalCandidateName) modalCandidateName.textContent = name;
-    const modalJobTitle = document.getElementById('modalJobTitle');
-    if (modalJobTitle) modalJobTitle.textContent = job;
-
-    let matchedHtml = '• Trùng khớp ' + (matched.length > 0 ? ('<b>' + matched.length + ' kỹ năng</b>: ' + matched.join(', ')) : 'các tiêu chí cơ bản') + '<br>';
-    matchedHtml += '• Kinh nghiệm thực tế: <b>' + exp + ' năm KN</b> đáp ứng điều kiện tuyển dụng<br>';
-    if (address) matchedHtml += '• Khu vực cư trú: ' + address + ' thuận tiện di chuyển';
-    const modalMatchedText = document.getElementById('modalMatchedText');
-    if (modalMatchedText) modalMatchedText.innerHTML = matchedHtml;
-
-    let missingHtml = '';
-    if (missing.length > 0) {
-        missingHtml += '• Còn thiếu kỹ năng: <b>' + missing.join(', ') + '</b><br>';
-    }
-    if (reasons.length > 0) {
-        missingHtml += '• Đánh giá thêm: ' + reasons[reasons.length - 1];
-    } else {
-        missingHtml = 'Không có thiếu sót lớn. Người lao động đáp ứng trọn vẹn tiêu chuẩn!';
-    }
-    const modalMissingText = document.getElementById('modalMissingText');
-    if (modalMissingText) modalMissingText.innerHTML = missingHtml;
-
-    let resultHtml = 'Độ tương thích thực tế: <b>' + score + '%</b>. ';
-    if (parseInt(score) >= 85) {
-        resultHtml += 'Người lao động thuộc nhóm <b>Rất phù hợp (Hạng xuất sắc)</b>. Đề xuất gửi lời mời phỏng vấn và tiếp nhận ngay!';
-    } else if (parseInt(score) >= 70) {
-        resultHtml += 'Người lao động thuộc nhóm <b>Phù hợp cao</b>. Đạt chuẩn tiêu chí doanh nghiệp, có thể đào tạo thêm trong 1-2 tuần.';
-    } else {
-        resultHtml += 'Người lao động thuộc nhóm <b>Tiềm năng (Dưới hạn mức yêu cầu)</b>. Cân nhắc đào tạo bổ sung nếu tuyển dụng.';
-    }
-    const modalResultText = document.getElementById('modalResultText');
-    if (modalResultText) modalResultText.innerHTML = resultHtml;
-
-    const modal = document.getElementById('cardScoreReasonModal');
-    if (modal) modal.style.display = 'flex';
-}
 </script>
 
-<!-- MODAL GIẢI THÍCH CHI TIẾT: CLICK VÔ % TẠI SAO CÓ GIÁ TRỊ ĐÓ -->
-<div id="cardScoreReasonModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 10003; justify-content: center; align-items: center; padding: 1rem; backdrop-filter: blur(4px);">
-    <div style="background: #ffffff; border-radius: 14px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); padding: 1.5rem;">
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
-            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a; display: flex; align-items: center; gap: 0.4rem; font-weight: 800;">
-                <span style="color: #0d9488;"><?= icon('sparkle', '', 18) ?></span>
-                <span>Tại sao hồ sơ Đạt <span id="modalScoreVal" style="color: #0d9488;">--%</span> Tương thích?</span>
-            </h3>
-            <button type="button" onclick="document.getElementById('cardScoreReasonModal').style.display='none'" style="border: none; background: #f1f5f9; color: #64748b; font-size: 1.2rem; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1;">
-                ✕
-            </button>
-        </div>
-
-        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.85rem; margin-bottom: 1rem; font-size: 0.84rem; color: #475569;">
-            <div>Người lao động: <strong id="modalCandidateName" style="color: #0f172a;"></strong></div>
-            <div style="margin-top: 2px;">Vị trí đối chiếu: <strong id="modalJobTitle" style="color: #0d9488;"></strong></div>
-        </div>
-
-        <!-- 3 KHỐI: ĐẠT ĐƯỢC - KHÔNG ĐẠT ĐƯỢC -> KẾT QUẢ -->
-        <div style="display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.25rem;">
-            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 0.85rem;">
-                <strong style="color: #166534; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ✓ 1. Tiêu chí đạt được (Cộng điểm):
-                </strong>
-                <div id="modalMatchedText" style="font-size: 0.82rem; color: #14532d; line-height: 1.45;"></div>
-            </div>
-
-            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.85rem;">
-                <strong style="color: #92400e; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ✕ 2. Tiêu chí chưa đạt / Cần lưu ý (Trừ điểm hoặc cần đào tạo):
-                </strong>
-                <div id="modalMissingText" style="font-size: 0.82rem; color: #78350f; line-height: 1.45;"></div>
-            </div>
-
-            <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 0.85rem;">
-                <strong style="color: #0f766e; font-size: 0.85rem; display: flex; align-items: center; gap: 4px; margin-bottom: 0.35rem;">
-                    ➔ 3. Kết quả đánh giá và Khuyến nghị:
-                </strong>
-                <div id="modalResultText" style="font-size: 0.82rem; color: #115e59; line-height: 1.45;"></div>
-            </div>
-        </div>
-
-        <div style="text-align: right;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('cardScoreReasonModal').style.display='none'" style="font-weight: 700;">
-                Đã hiểu
-            </button>
-        </div>
-
-    </div>
-</div>
+<?php require_once __DIR__ . '/_score_reason_modal.php'; ?>
 </div> <!-- /workspace-zone-body -->
 
 <?php

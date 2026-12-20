@@ -348,33 +348,49 @@ class UserAccount {
 
             $id = intval($accountId);
 
-            // 1. Xoá hồ sơ Người lao động và dữ liệu phụ thuộc
-            $seeker = $db->query("SELECT seeker_id FROM user_seekers WHERE account_id = $id")->fetch(PDO::FETCH_ASSOC);
+            // 1. Xoá hồ sơ Người lao động và dữ liệu phụ thuộc theo thứ tự khóa ngoại
+            $seekerStmt = $db->prepare("SELECT seeker_id FROM user_seekers WHERE account_id = :id");
+            $seekerStmt->execute([':id' => $id]);
+            $seeker = $seekerStmt->fetch(PDO::FETCH_ASSOC);
             if ($seeker && !empty($seeker['seeker_id'])) {
                 $sid = intval($seeker['seeker_id']);
-                $db->exec("DELETE FROM job_requests WHERE seeker_id = $sid");
-                $db->exec("DELETE FROM job_saved WHERE seeker_id = $sid");
-                $db->exec("DELETE FROM reviews WHERE seeker_id = $sid");
-                $db->exec("DELETE FROM user_seekers WHERE account_id = $id");
+                $db->prepare("DELETE FROM candidate_meetings WHERE request_id IN (SELECT request_id FROM job_requests WHERE seeker_id = :sid)")->execute([':sid' => $sid]);
+                $db->prepare("DELETE FROM reviews WHERE seeker_id = :sid")->execute([':sid' => $sid]);
+                $db->prepare("DELETE FROM job_requests WHERE seeker_id = :sid")->execute([':sid' => $sid]);
+                $db->prepare("DELETE FROM job_saved WHERE seeker_id = :sid")->execute([':sid' => $sid]);
+                $db->prepare("DELETE FROM user_seekers WHERE account_id = :id")->execute([':id' => $id]);
             }
 
-            // 2. Xoá hồ sơ Nhà tuyển dụng và dữ liệu phụ thuộc
-            $employer = $db->query("SELECT employer_id FROM user_employers WHERE account_id = $id")->fetch(PDO::FETCH_ASSOC);
+            // 2. Xoá hồ sơ Nhà tuyển dụng và toàn bộ dữ liệu phụ thuộc (tin đăng, ứng tuyển, hợp đồng, chữ ký số...)
+            $empStmt = $db->prepare("SELECT employer_id FROM user_employers WHERE account_id = :id");
+            $empStmt->execute([':id' => $id]);
+            $employer = $empStmt->fetch(PDO::FETCH_ASSOC);
             if ($employer && !empty($employer['employer_id'])) {
                 $eid = intval($employer['employer_id']);
-                $db->exec("DELETE FROM reviews WHERE employer_id = $eid");
-                $db->exec("DELETE FROM job_posts WHERE employer_id = $eid");
-                $db->exec("DELETE FROM user_employers WHERE account_id = $id");
+                $db->prepare("DELETE FROM candidate_meetings WHERE request_id IN (SELECT request_id FROM job_requests WHERE job_post_id IN (SELECT job_post_id FROM job_posts WHERE employer_id = :eid))")->execute([':eid' => $eid]);
+                $db->prepare("DELETE FROM reviews WHERE employer_id = :eid OR job_post_id IN (SELECT job_post_id FROM job_posts WHERE employer_id = :eid2)")->execute([':eid' => $eid, ':eid2' => $eid]);
+                $db->prepare("DELETE FROM job_requests WHERE job_post_id IN (SELECT job_post_id FROM job_posts WHERE employer_id = :eid)")->execute([':eid' => $eid]);
+                $db->prepare("DELETE FROM job_saved WHERE job_post_id IN (SELECT job_post_id FROM job_posts WHERE employer_id = :eid)")->execute([':eid' => $eid]);
+                $db->prepare("UPDATE job_posts SET authorized_by_employer_id = NULL WHERE authorized_by_employer_id = :eid")->execute([':eid' => $eid]);
+                $db->prepare("DELETE FROM job_posts WHERE employer_id = :eid")->execute([':eid' => $eid]);
+                $db->prepare("DELETE FROM platform_contracts WHERE employer_id = :eid")->execute([':eid' => $eid]);
+                $db->prepare("DELETE FROM employer_matching_criteria WHERE employer_id = :eid")->execute([':eid' => $eid]);
+                $db->prepare("DELETE FROM digital_signatures WHERE employer_id = :eid")->execute([':eid' => $eid]);
+                $db->prepare("DELETE FROM user_employers WHERE account_id = :id")->execute([':id' => $id]);
             }
 
             // 3. Xoá hồ sơ Nhân viên
-            $db->exec("DELETE FROM user_staffs WHERE account_id = $id");
+            $db->prepare("DELETE FROM user_staffs WHERE account_id = :id")->execute([':id' => $id]);
 
-            // 4. Xoá các dữ liệu liên kết tài khoản (lịch hẹn, tin nhắn, đánh giá)
-            $db->exec("DELETE FROM candidate_meetings WHERE created_by_account_id = $id");
-            $db->exec("DELETE FROM job_requests WHERE processed_by_account_id = $id");
-            $db->exec("DELETE FROM messages WHERE sender_account_id = $id OR receiver_account_id = $id");
-            $db->exec("DELETE FROM reviews WHERE reviewer_account_id = $id OR replied_by_account_id = $id");
+            // 4. Xoá / gỡ liên kết các dữ liệu gắn trực tiếp với account_id
+            $db->prepare("DELETE FROM candidate_meetings WHERE created_by_account_id = :id")->execute([':id' => $id]);
+            $db->prepare("UPDATE job_requests SET processed_by_account_id = NULL WHERE processed_by_account_id = :id")->execute([':id' => $id]);
+            $db->prepare("UPDATE reviews SET replied_by_account_id = NULL WHERE replied_by_account_id = :id")->execute([':id' => $id]);
+            $db->prepare("DELETE FROM reviews WHERE reviewer_account_id = :id")->execute([':id' => $id]);
+            $db->prepare("DELETE FROM messages WHERE sender_account_id = :id1 OR receiver_account_id = :id2")->execute([':id1' => $id, ':id2' => $id]);
+            $db->prepare("DELETE FROM digital_signatures WHERE account_id = :id")->execute([':id' => $id]);
+            $db->prepare("DELETE FROM ai_chat_logs WHERE account_id = :id")->execute([':id' => $id]);
+            $db->prepare("DELETE FROM profile_change_logs WHERE target_account_id = :id")->execute([':id' => $id]);
 
             // 5. Xoá tài khoản gốc trong user_accounts
             $stmt = $db->prepare("DELETE FROM user_accounts WHERE account_id = :id");

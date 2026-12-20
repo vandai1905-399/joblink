@@ -107,6 +107,8 @@ function openAiFitModal(jobId, initialData = null) {
     .catch(err => {
         body.innerHTML = `<p style="color:#ef4444; text-align:center;">Lỗi kết nối máy chủ.</p>`;
     });
+}
+
 function dedupeSkills(arr) {
     const seen = new Set();
     const res = [];

@@ -5,6 +5,14 @@ require_once __DIR__ . '/../../../config/Database.php';
 
 class UserSeeker {
 
+    private static $accountCache = [];
+    private static $idCache = [];
+
+    public static function clearCache() {
+        self::$accountCache = [];
+        self::$idCache = [];
+    }
+
     public static function create($data) {
         $db = Database::getConnection();
         if (!$db) return false;
@@ -28,12 +36,12 @@ class UserSeeker {
         try {
             $stmt = $db->prepare("
                 INSERT INTO user_seekers (
-                    account_id, full_name, date_of_birth, gender, email, phone_number,
+                    account_id, full_name, date_of_birth, gender, email, phone_number, id_card_number,
                     address, avatar_url, trust_score, agreement_signed, skills, skill_proofs,
                     experience_years, experience_summary, work_history, desired_position, expected_salary,
                     preferred_employment_type, preferred_location, bio, education_level, created_at
                 ) VALUES (
-                    :account_id, :full_name, :dob, :gender, :email, :phone,
+                    :account_id, :full_name, :dob, :gender, :email, :phone, :id_card_number,
                     :address, :avatar_url, :trust_score, :agreement_signed, :skills, :skill_proofs,
                     :experience_years, :experience_summary, :work_history, :desired_position, :expected_salary,
                     :preferred_employment_type, :preferred_location, :bio, :education_level, NOW()
@@ -46,6 +54,7 @@ class UserSeeker {
                 ':gender' => $data['gender'] ?? 'Khác',
                 ':email' => $data['email'] ?? null,
                 ':phone' => $data['phone_number'] ?? null,
+                ':id_card_number' => !empty($data['id_card_number']) ? trim($data['id_card_number']) : null,
                 ':address' => $data['address'] ?? null,
                 ':avatar_url' => $data['avatar_url'] ?? null,
                 ':trust_score' => $data['trust_score'] ?? 100,
@@ -83,14 +92,20 @@ class UserSeeker {
     }
 
     public static function findByAccountId($accountId) {
+        $aid = intval($accountId);
+        if ($aid > 0 && array_key_exists($aid, self::$accountCache)) {
+            return self::$accountCache[$aid];
+        }
         $db = Database::getConnection();
         if (!$db) return null;
 
         try {
             $stmt = $db->prepare("SELECT * FROM user_seekers WHERE account_id = :acc_id");
-            $stmt->execute([':acc_id' => $accountId]);
+            $stmt->execute([':acc_id' => $aid]);
             $seeker = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($seeker) {
+                self::$accountCache[$aid] = $seeker;
+                self::$idCache[intval($seeker['seeker_id'])] = $seeker;
                 return $seeker;
             }
 
@@ -101,14 +116,18 @@ class UserSeeker {
                 JOIN user_roles r ON a.user_role_id = r.user_role_id
                 WHERE a.account_id = :acc_id
             ");
-            $stmtAcc->execute([':acc_id' => $accountId]);
+            $stmtAcc->execute([':acc_id' => $aid]);
             $acc = $stmtAcc->fetch(PDO::FETCH_ASSOC);
             if ($acc && $acc['role_code'] === 'JOB_SEEKER') {
                 self::createDefault($acc['account_id'], $acc['username'], $acc['email']);
-                $stmt->execute([':acc_id' => $accountId]);
-                return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                $stmt->execute([':acc_id' => $aid]);
+                $created = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                self::$accountCache[$aid] = $created;
+                if ($created) self::$idCache[intval($created['seeker_id'])] = $created;
+                return $created;
             }
 
+            self::$accountCache[$aid] = null;
             return null;
         } catch (PDOException $e) {
             error_log("[UserSeeker::findByAccountId Error] " . $e->getMessage());
@@ -118,13 +137,22 @@ class UserSeeker {
 
 
     public static function findById($seekerId) {
+        $sid = intval($seekerId);
+        if ($sid > 0 && array_key_exists($sid, self::$idCache)) {
+            return self::$idCache[$sid];
+        }
         $db = Database::getConnection();
         if (!$db) return null;
 
         try {
             $stmt = $db->prepare("SELECT * FROM user_seekers WHERE seeker_id = :id");
-            $stmt->execute([':id' => $seekerId]);
-            return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            $stmt->execute([':id' => $sid]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            self::$idCache[$sid] = $row;
+            if ($row && !empty($row['account_id'])) {
+                self::$accountCache[intval($row['account_id'])] = $row;
+            }
+            return $row;
         } catch (PDOException $e) {
             error_log("[UserSeeker::findById Error] " . $e->getMessage());
             return null;
@@ -151,6 +179,8 @@ class UserSeeker {
     }
 
     public static function update($seekerId, $data) {
+        self::$accountCache = [];
+        self::$idCache = [];
         $db = Database::getConnection();
         if (!$db) return false;
 

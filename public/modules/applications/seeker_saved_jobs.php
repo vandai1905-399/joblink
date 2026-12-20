@@ -1,8 +1,7 @@
 <?php ob_start(); ?>
 
 <div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark);">Danh sách việc làm đã lưu</h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem;">Các vị trí bạn đã lưu để xem lại hoặc ứng tuyển sau</p>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); margin: 0;">Danh sách việc làm đã lưu</h1>
 </div>
 
 <div class="grid-jobs">

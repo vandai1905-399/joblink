@@ -243,30 +243,49 @@ ob_start();
     color: #64748b;
 }
 .applied-table-wrap {
+    overflow-y: auto;
     overflow-x: auto;
+    max-height: 360px;
+    position: relative;
 }
 .applied-list-table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 0.86rem;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.82rem;
 }
+.applied-list-table .app-w-stt { width: 42px; }
+.applied-list-table .app-w-code { width: 64px; }
+.applied-list-table .app-w-job { width: auto; }
+.applied-list-table .app-w-emp { width: 18%; }
+.applied-list-table .app-w-salary { width: 118px; }
+.applied-list-table .app-w-date { width: 86px; }
+.applied-list-table .app-w-status { width: 178px; }
+.applied-list-table .app-w-action { width: 68px; }
 .applied-list-table thead th {
-    background: #f8fafc;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+    background: #f8fafc !important;
     color: #475569;
-    font-size: 0.74rem;
+    font-size: 0.71rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
-    padding: 0.72rem 0.85rem;
+    letter-spacing: 0.015em;
+    padding: 0.62rem 0.5rem;
     border-bottom: 1px solid #e2e8f0;
     text-align: left;
     white-space: nowrap;
 }
 .applied-list-table tbody td {
-    padding: 0.78rem 0.85rem;
+    padding: 0.68rem 0.5rem;
     border-bottom: 1px solid #f1f5f9;
     color: #334155;
     vertical-align: middle;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    line-height: 1.38;
 }
 .applied-list-table tbody tr:last-child td {
     border-bottom: none;
@@ -407,8 +426,7 @@ ob_start();
 </style>
 
 <div style="margin-bottom: 1rem;">
-    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--dark); margin: 0 0 0.25rem 0;">Tiến độ ứng tuyển và lời mời việc làm</h1>
-    <p style="color: var(--slate-500); font-size: 0.92rem; margin: 0;">Theo dõi trạng thái các vị trí đã nộp đơn và phản hồi lời mời từ nhà tuyển dụng</p>
+    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--dark); margin: 0;">Tiến độ ứng tuyển và lời mời việc làm</h1>
 </div>
 
 <!-- THANH NGANG CHUYỂN ĐỔI PHÂN MỤC -->
@@ -568,7 +586,17 @@ ob_start();
         </div>
 
         <div class="applied-table-wrap">
-            <table class="applied-list-table">
+            <table class="applied-list-table" data-no-sticky="1">
+                <colgroup>
+                    <col class="app-w-stt">
+                    <col class="app-w-code">
+                    <col class="app-w-job">
+                    <col class="app-w-emp">
+                    <col class="app-w-salary">
+                    <col class="app-w-date">
+                    <col class="app-w-status">
+                    <col class="app-w-action">
+                </colgroup>
                 <thead>
                     <tr>
                         <th class="app-col-center">STT</th>
@@ -606,21 +634,21 @@ ob_start();
                             <td class="app-col-nowrap">
                                 <span class="badge badge-slate" style="font-size: 0.74rem;">#<?= $reqId ?></span>
                             </td>
-                            <td style="font-weight: 700; color: #0f172a; min-width: 210px;">
+                            <td style="font-weight: 700; color: #0f172a;">
                                 <?= htmlspecialchars(formatJobTitle($app['job_title'])) ?>
                             </td>
-                            <td style="font-weight: 600; color: #0f766e; min-width: 155px;">
+                            <td style="font-weight: 600; color: #0f766e;">
                                 <?= htmlspecialchars($app['employer_name'] ?? '—') ?>
                             </td>
-                            <td class="app-col-nowrap" style="font-weight: 700; color: #047857;">
+                            <td style="font-weight: 700; color: #047857; font-size: 0.78rem;">
                                 <?= htmlspecialchars(formatSalary($app['salary_amount'], $app['employment_type'] ?? 'full_time')) ?>
                             </td>
                             <td class="app-col-nowrap" style="color: #475569; font-weight: 600;">
                                 <?= !empty($app['applied_at']) ? date('d/m/Y', strtotime($app['applied_at'])) : '—' ?>
                             </td>
-                            <td class="app-col-nowrap">
+                            <td>
                                 <div class="app-progress-cell">
-                                    <span class="badge <?= $prog['badge_class'] ?>" style="font-size: 0.74rem; padding: 0.22rem 0.55rem;">
+                                    <span class="badge <?= $prog['badge_class'] ?>" style="font-size: 0.72rem; padding: 0.2rem 0.48rem; white-space: normal; line-height: 1.25;">
                                         <?= $prog['percent'] ?>% · <?= htmlspecialchars($shortStatus) ?>
                                     </span>
                                     <?php if (!empty($prog['is_overdue'])): ?>

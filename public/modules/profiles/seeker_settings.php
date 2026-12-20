@@ -6,12 +6,9 @@ $scoreLevel = $trustScore >= 80 ? 'Rất uy tín (Xuất sắc)' : ($trustScore 
 ?>
 
 <div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
         <?= icon('shield_check', 'text-primary', 26) ?> Thiết lập Tài khoản và Điểm uy tín Người lao động
     </h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
-        Quản lý điểm uy tín (Trust score), bản cam kết tuân thủ quy chế phỏng vấn và cài đặt thông báo việc làm qua Gmail.
-    </p>
 </div>
 
 <!-- TAB NAVIGATION -->

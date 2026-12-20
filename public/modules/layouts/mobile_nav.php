@@ -28,7 +28,7 @@ if ($isAuth) {
             $mProfile = UserSeeker::findByAccountId($mUser['account_id']);
             $_SESSION['user']['profile'] = $mProfile;
         }
-        $mAvatar = getAvatarUrl($mProfile['avatar_url'] ?? ($mUser['avatar_url'] ?? ''), 'JOB_SEEKER', $mProfile['gender'] ?? '');
+        $mAvatar = getAvatarUrl(!empty($mUser['avatar_url']) ? $mUser['avatar_url'] : ($mProfile['avatar_url'] ?? ''), 'JOB_SEEKER', $mProfile['gender'] ?? '');
     } elseif ($mRole === 'EMPLOYER_ADMIN') {
         $mDashUrl = url('/employer/dashboard');
         $mRoleBadge = 'NTD';
@@ -38,7 +38,7 @@ if ($isAuth) {
             $mProfile = UserEmployer::findByAccountId($mUser['account_id']);
             $_SESSION['user']['profile'] = $mProfile;
         }
-        $mAvatar = getAvatarUrl($mProfile['avatar_url'] ?? ($mUser['avatar_url'] ?? ''), 'EMPLOYER_ADMIN');
+        $mAvatar = getAvatarUrl(!empty($mUser['avatar_url']) ? $mUser['avatar_url'] : ($mProfile['avatar_url'] ?? ''), 'EMPLOYER_ADMIN');
     } elseif (in_array($mRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
         $mDashUrl = url('/admin/dashboard');
         $mRoleBadge = 'Admin';

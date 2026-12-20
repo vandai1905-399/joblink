@@ -906,6 +906,8 @@ function getJobyAvatar() {
  * @return array
  */
 function getHeaderNotificationsData($user = null) {
+    static $requestCache = [];
+
     if ($user === null && isset($_SESSION['user'])) {
         $user = $_SESSION['user'];
     }
@@ -923,23 +925,19 @@ function getHeaderNotificationsData($user = null) {
         return $result;
     }
 
+    $accountId = intval($user['account_id'] ?? 0);
+    $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
+    $cacheKey = $accountId . ':' . $role;
+    if (isset($requestCache[$cacheKey])) {
+        return $requestCache[$cacheKey];
+    }
+
     $db = Database::getConnection();
     if (!$db) return $result;
 
-    $accountId = $user['account_id'] ?? 0;
-    $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
-
     try {
-        // 1. LẤY SỐ TIN NHẮN CHƯA ĐỌC và DANH SÁCH CUỘC TRÒ CHUYỆN (MESSENGER STYLE)
+        // 1. LẤY SỐ TIN NHẮN CHƯA ĐỌC và DANH SÁCH CUỘC TRÒ CHUYỆN (1 truy vấn thay vì 2)
         if ($accountId > 0) {
-            try {
-                $stmtUnread = $db->prepare("SELECT COUNT(*) FROM messages WHERE receiver_account_id = :acc AND is_read = 0");
-                $stmtUnread->execute([':acc' => $accountId]);
-                $result['unread_messages_count'] = (int)$stmtUnread->fetchColumn();
-            } catch (Exception $e) {
-                $result['unread_messages_count'] = 0;
-            }
-
             $conversations = [];
             try {
                 if (class_exists('Message')) {
@@ -949,6 +947,11 @@ function getHeaderNotificationsData($user = null) {
                 error_log("[Header message load error] " . $e->getMessage());
             }
 
+            $unreadMsgTotal = 0;
+            foreach ($conversations as $cv) {
+                $unreadMsgTotal += intval($cv['unread_count'] ?? 0);
+            }
+            $result['unread_messages_count'] = $unreadMsgTotal;
             $result['conversations'] = $conversations;
             $result['recent_messages'] = $conversations;
         }
@@ -1052,41 +1055,36 @@ function getHeaderNotificationsData($user = null) {
                 $notis = array_merge($notis, $stmtMeet->fetchAll(PDO::FETCH_ASSOC));
             }
         } elseif (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
-            // Tin tuyển dụng chờ duyệt
-            $stmtJobs = $db->query("
-                SELECT p.job_post_id, p.posted_at as created_at, p.job_title as title, e.employer_name as subtitle,
-                       'pending_job' as type, '/admin/job-posts' as link
-                FROM job_posts p
-                JOIN user_employers e ON p.employer_id = e.employer_id
-                WHERE p.post_status = 'pending'
-                ORDER BY p.posted_at DESC LIMIT 5
+            // Gộp tin tuyển dụng chờ duyệt + doanh nghiệp chờ xác minh trong 1 câu UNION ALL (tiết kiệm 1 round-trip)
+            $stmtAdminNotis = $db->query("
+                (SELECT p.job_post_id AS ref_id, p.posted_at AS created_at, p.job_title AS title, e.employer_name AS subtitle,
+                        'pending_job' AS type, '/admin/job-posts' AS link
+                 FROM job_posts p
+                 JOIN user_employers e ON p.employer_id = e.employer_id
+                 WHERE p.post_status = 'pending'
+                 ORDER BY p.posted_at DESC LIMIT 5)
+                UNION ALL
+                (SELECT employer_id AS ref_id, created_at, employer_name AS title, business_license_number AS subtitle,
+                        'unverified_employer' AS type, '/admin/employers' AS link
+                 FROM user_employers
+                 WHERE verification_status = 'unverified' OR verification_status = 'pending'
+                 ORDER BY employer_id DESC LIMIT 3)
             ");
-            if ($stmtJobs) {
-                $notis = array_merge($notis, $stmtJobs->fetchAll(PDO::FETCH_ASSOC));
-            }
-
-            // Doanh nghiệp chờ xác minh
-            $stmtEmp = $db->query("
-                SELECT employer_id, created_at, employer_name as title, business_license_number as subtitle,
-                       'unverified_employer' as type, '/admin/employers' as link
-                FROM user_employers
-                WHERE verification_status = 'unverified' OR verification_status = 'pending'
-                ORDER BY employer_id DESC LIMIT 3
-            ");
-            if ($stmtEmp) {
-                $notis = array_merge($notis, $stmtEmp->fetchAll(PDO::FETCH_ASSOC));
+            if ($stmtAdminNotis) {
+                $notis = array_merge($notis, $stmtAdminNotis->fetchAll(PDO::FETCH_ASSOC));
             }
         }
 
-        // Kiểm tra thời điểm đánh dấu đọc gần nhất của tài khoản
-        $lastReadAt = $_SESSION['noti_last_read_at'] ?? null;
-        if ($lastReadAt === null && $accountId > 0) {
+        // Kiểm tra thời điểm đánh dấu đọc gần nhất của tài khoản (cache cả trạng thái trống trong session để không truy vấn lặp)
+        $hasCachedReadAt = isset($_SESSION) && array_key_exists('noti_last_read_at', $_SESSION);
+        $lastReadAt = $hasCachedReadAt ? $_SESSION['noti_last_read_at'] : null;
+        if (!$hasCachedReadAt && $accountId > 0) {
             try {
                 $stmtRead = $db->prepare("SELECT setting_value FROM system_settings WHERE setting_key = :k LIMIT 1");
                 $stmtRead->execute([':k' => 'noti_read_at_' . $accountId]);
                 $val = $stmtRead->fetchColumn();
-                if ($val) {
-                    $lastReadAt = $val;
+                $lastReadAt = $val ? (string)$val : '';
+                if (session_status() === PHP_SESSION_ACTIVE) {
                     $_SESSION['noti_last_read_at'] = $lastReadAt;
                 }
             } catch (Exception $e) {}
@@ -1111,6 +1109,7 @@ function getHeaderNotificationsData($user = null) {
         error_log("[getHeaderNotificationsData Error] " . $e->getMessage());
     }
 
+    $requestCache[$cacheKey] = $result;
     return $result;
 }
 
@@ -1159,25 +1158,137 @@ function getSidebarRoleBadge($roleCode, $roleName = '') {
  * @param array|null $user
  * @return string
  */
+/**
+ * Tải gộp số liệu nhanh cho Joby AI (tối đa 1 câu SQL/request, dùng chung cho NotiSummary + Greeting + ProactiveSummary)
+ * @param array|null $user
+ * @return array
+ */
+function getJobyRoleMetrics($user = null) {
+    static $metricsCache = [];
+    if ($user === null && isset($_SESSION['user'])) {
+        $user = $_SESSION['user'];
+    }
+    $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
+    $accountId = intval($user['account_id'] ?? 0);
+    $cacheKey = $role . '_' . $accountId;
+    if (isset($metricsCache[$cacheKey])) {
+        return $metricsCache[$cacheKey];
+    }
+
+    $metrics = [
+        'pending_jobs' => 0,
+        'pending_employers' => 0,
+        'pending_apps' => 0,
+        'active_jobs' => 0,
+        'upcoming_meetings' => 0,
+        'new_jobs' => 0,
+        'active_apps' => 0,
+        'trust_score' => 100,
+    ];
+
+    // Khách vãng lai (vd: /auth/login, trang chủ) -> dùng cache file 5 phút để tránh mở kết nối MySQL từ xa chỉ để đếm tin
+    if ($role === 'GUEST' || $accountId <= 0) {
+        $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'joblink_guest_jobs_count.cache';
+        if (is_file($cacheFile) && (time() - @filemtime($cacheFile)) < 300) {
+            $metrics['new_jobs'] = intval(@file_get_contents($cacheFile));
+            $metricsCache[$cacheKey] = $metrics;
+            return $metrics;
+        }
+        // Trên các trang xác thực (/auth/...) không cần truy vấn CSDL từ xa chỉ để hiện số lượng tin trong nút Joby
+        $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+        if (preg_match('#/auth/(login|register|forgot-password)#i', $reqPath)) {
+            $metrics['new_jobs'] = is_file($cacheFile) ? intval(@file_get_contents($cacheFile)) : 0;
+            $metricsCache[$cacheKey] = $metrics;
+            return $metrics;
+        }
+        $db = Database::getConnection();
+        if ($db) {
+            try {
+                $metrics['new_jobs'] = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
+                @file_put_contents($cacheFile, (string)$metrics['new_jobs']);
+            } catch (Throwable $e) {}
+        }
+        $metricsCache[$cacheKey] = $metrics;
+        return $metrics;
+    }
+
+    $db = Database::getConnection();
+    if (!$db) {
+        $metricsCache[$cacheKey] = $metrics;
+        return $metrics;
+    }
+
+    try {
+        if (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true)) {
+            $row = $db->query("
+                SELECT
+                    (SELECT COUNT(*) FROM job_posts WHERE post_status = 'pending') AS pending_jobs,
+                    (SELECT COUNT(*) FROM user_employers WHERE verification_status IN ('unverified', 'pending')) AS pending_employers
+            ")->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                $metrics['pending_jobs'] = (int)($row['pending_jobs'] ?? 0);
+                $metrics['pending_employers'] = (int)($row['pending_employers'] ?? 0);
+            }
+        } elseif ($role === 'EMPLOYER_ADMIN') {
+            $eid = intval($user['profile']['employer_id'] ?? 0);
+            if ($eid <= 0 && class_exists('UserEmployer')) {
+                $emp = UserEmployer::findByAccountId($accountId);
+                $eid = intval($emp['employer_id'] ?? 0);
+            }
+            if ($eid > 0) {
+                $stmt = $db->prepare("
+                    SELECT
+                        (SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid1 AND r.request_status IN ('applied', 'pending')) AS pending_apps,
+                        (SELECT COUNT(*) FROM job_posts WHERE employer_id = :eid2 AND post_status = 'approved') AS active_jobs,
+                        (SELECT COUNT(*) FROM candidate_meetings m JOIN job_requests r ON m.request_id = r.request_id JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid3 AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()) AS upcoming_meetings
+                ");
+                $stmt->execute([':eid1' => $eid, ':eid2' => $eid, ':eid3' => $eid]);
+                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($row) {
+                    $metrics['pending_apps'] = (int)($row['pending_apps'] ?? 0);
+                    $metrics['active_jobs'] = (int)($row['active_jobs'] ?? 0);
+                    $metrics['upcoming_meetings'] = (int)($row['upcoming_meetings'] ?? 0);
+                }
+            }
+        } elseif ($role === 'JOB_SEEKER') {
+            $sid = intval($user['profile']['seeker_id'] ?? 0);
+            $trust = intval($user['profile']['trust_score'] ?? 0);
+            if ($sid <= 0 && class_exists('UserSeeker')) {
+                $sk = UserSeeker::findByAccountId($accountId);
+                $sid = intval($sk['seeker_id'] ?? 0);
+                $trust = intval($sk['trust_score'] ?? 100);
+            }
+            $metrics['trust_score'] = $trust > 0 ? $trust : 100;
+            $stmt = $db->prepare("
+                SELECT
+                    (SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved') AS new_jobs,
+                    (SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('applied', 'pending', 'reviewing', 'interview_scheduled')) AS active_apps
+            ");
+            $stmt->execute([':sid' => $sid]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                $metrics['new_jobs'] = (int)($row['new_jobs'] ?? 0);
+                $metrics['active_apps'] = (int)($row['active_apps'] ?? 0);
+            }
+        }
+    } catch (Throwable $e) {}
+
+    $metricsCache[$cacheKey] = $metrics;
+    return $metrics;
+}
+
 function getAiNotiSummary($user = null) {
     if ($user === null && isset($_SESSION['user'])) {
         $user = $_SESSION['user'];
     }
 
-    $db = Database::getConnection();
     $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
-    $accountId = $user['account_id'] ?? 0;
+    $m = getJobyRoleMetrics($user);
 
     // 1. Quản trị viên hệ thống (SUPER_ADMIN, SUB_ADMIN, CSKH_STAFF)
     if (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
-        $pendingJobs = 0;
-        $pendingEmployers = 0;
-        if ($db) {
-            try {
-                $pendingJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'pending'")->fetchColumn();
-                $pendingEmployers = (int)$db->query("SELECT COUNT(*) FROM user_employers WHERE verification_status = 'unverified' OR verification_status = 'pending'")->fetchColumn();
-            } catch (Exception $e) {}
-        }
+        $pendingJobs = $m['pending_jobs'];
+        $pendingEmployers = $m['pending_employers'];
 
         $chips = [];
         if ($pendingEmployers > 0) {
@@ -1208,27 +1319,9 @@ function getAiNotiSummary($user = null) {
 
     // 2. Nhà tuyển dụng (EMPLOYER_ADMIN)
     if ($role === 'EMPLOYER_ADMIN') {
-        $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
-        $eid = $employer['employer_id'] ?? 0;
-        $pendingApps = 0;
-        $activeJobs = 0;
-        $upcomingMeetings = 0;
-
-        if ($db && $eid > 0) {
-            try {
-                $stmt = $db->prepare("SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND r.request_status = 'applied'");
-                $stmt->execute([':eid' => $eid]);
-                $pendingApps = (int)$stmt->fetchColumn();
-
-                $stmt2 = $db->prepare("SELECT COUNT(*) FROM job_posts WHERE employer_id = :eid AND post_status = 'approved'");
-                $stmt2->execute([':eid' => $eid]);
-                $activeJobs = (int)$stmt2->fetchColumn();
-
-                $stmt3 = $db->prepare("SELECT COUNT(*) FROM candidate_meetings m JOIN job_requests r ON m.request_id = r.request_id JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()");
-                $stmt3->execute([':eid' => $eid]);
-                $upcomingMeetings = (int)$stmt3->fetchColumn();
-            } catch (Exception $e) {}
-        }
+        $pendingApps = $m['pending_apps'];
+        $activeJobs = $m['active_jobs'];
+        $upcomingMeetings = $m['upcoming_meetings'];
 
         $chips = [];
         if ($pendingApps > 0) {
@@ -1254,22 +1347,9 @@ function getAiNotiSummary($user = null) {
 
     // 3. Người tìm việc (JOB_SEEKER)
     if ($role === 'JOB_SEEKER') {
-        $seeker = class_exists('UserSeeker') ? UserSeeker::findByAccountId($accountId) : null;
-        $sid = $seeker['seeker_id'] ?? 0;
-        $trustScore = (int)($seeker['trust_score'] ?? 100);
-
-        $newJobsCount = 0;
-        $activeApplications = 0;
-        if ($db) {
-            try {
-                $newJobsCount = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
-                if ($sid > 0) {
-                    $stmtApp = $db->prepare("SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('applied', 'reviewing', 'interview_scheduled')");
-                    $stmtApp->execute([':sid' => $sid]);
-                    $activeApplications = (int)$stmtApp->fetchColumn();
-                }
-            } catch (Exception $e) {}
-        }
+        $trustScore = $m['trust_score'];
+        $newJobsCount = $m['new_jobs'];
+        $activeApplications = $m['active_apps'];
 
         if ($activeApplications > 0) {
             return '<div class="ai-summary-chips">'
@@ -1287,12 +1367,7 @@ function getAiNotiSummary($user = null) {
     }
 
     // 4. Khách vãng lai (GUEST)
-    $totalJobs = 0;
-    if ($db) {
-        try {
-            $totalJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
-        } catch (Exception $e) {}
-    }
+    $totalJobs = $m['new_jobs'];
 
     return '<div class="ai-summary-chips">'
          . '<span class="ai-chip primary">' . icon('briefcase', '', 13) . ' <strong>' . ($totalJobs > 0 ? $totalJobs . '+' : 'Nhiều') . '</strong> Việc làm Ký số</span>'
@@ -1311,29 +1386,16 @@ function getAiGreeting($user = null) {
         $user = $_SESSION['user'];
     }
 
-    $db = Database::getConnection();
-
     if (empty($user)) {
         return "Chào bạn! JobLink có nhiều việc làm đã xác thực Ký số. Bạn cần hỗ trợ tìm kiếm công việc gì hôm nay?";
     }
 
     $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
-    $accountId = $user['account_id'] ?? 0;
+    $m = getJobyRoleMetrics($user);
 
     // 1. Nhà tuyển dụng (EMPLOYER_ADMIN)
     if ($role === 'EMPLOYER_ADMIN') {
-        $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
-        $eid = $employer['employer_id'] ?? 0;
-        $pendingApps = 0;
-
-        if ($db && $eid > 0) {
-            try {
-                $stmt = $db->prepare("SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND r.request_status = 'applied'");
-                $stmt->execute([':eid' => $eid]);
-                $pendingApps = (int)$stmt->fetchColumn();
-            } catch (Exception $e) {}
-        }
-
+        $pendingApps = $m['pending_apps'];
         if ($pendingApps > 0) {
             return "Doanh nghiệp có <strong>{$pendingApps} người lao động mới</strong> đang chờ duyệt hồ sơ.";
         }
@@ -1342,18 +1404,7 @@ function getAiGreeting($user = null) {
 
     // 2. Người lao động (JOB_SEEKER)
     if ($role === 'JOB_SEEKER') {
-        $seeker = class_exists('UserSeeker') ? UserSeeker::findByAccountId($accountId) : null;
-        $sid = $seeker['seeker_id'] ?? 0;
-        $activeApplications = 0;
-
-        if ($db && $sid > 0) {
-            try {
-                $stmtApp = $db->prepare("SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('applied', 'reviewing', 'interview_scheduled')");
-                $stmtApp->execute([':sid' => $sid]);
-                $activeApplications = (int)$stmtApp->fetchColumn();
-            } catch (Exception $e) {}
-        }
-
+        $activeApplications = $m['active_apps'];
         if ($activeApplications > 0) {
             return "Bạn đang có <strong>{$activeApplications} hồ sơ ứng tuyển</strong> đang được xử lý.";
         }
@@ -1362,15 +1413,8 @@ function getAiGreeting($user = null) {
 
     // 3. Nhân viên hệ thống (SUPER_ADMIN, SUB_ADMIN, CSKH_STAFF)
     if (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
-        $pendingJobs = 0;
-        $pendingEmployers = 0;
-        if ($db) {
-            try {
-                $pendingJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'pending'")->fetchColumn();
-                $pendingEmployers = (int)$db->query("SELECT COUNT(*) FROM user_employers WHERE verification_status = 'unverified' OR verification_status = 'pending'")->fetchColumn();
-            } catch (Exception $e) {}
-        }
-
+        $pendingJobs = $m['pending_jobs'];
+        $pendingEmployers = $m['pending_employers'];
         if ($pendingEmployers > 0 || $pendingJobs > 0) {
             return "Hệ thống có <strong>{$pendingEmployers} DN chờ duyệt GPKD</strong> và <strong>{$pendingJobs} tin đăng chờ duyệt</strong>.";
         }
@@ -1390,9 +1434,8 @@ function getAiProactiveSummary($user = null) {
         $user = $_SESSION['user'];
     }
 
-    $db = Database::getConnection();
     $role = $user['role_code'] ?? ($user['role'] ?? 'GUEST');
-    $accountId = $user['account_id'] ?? 0;
+    $m = getJobyRoleMetrics($user);
 
     $tag = 'Cập nhật nhanh';
     $btnText = 'Xử lý ngay';
@@ -1400,14 +1443,8 @@ function getAiProactiveSummary($user = null) {
 
     // 1. Quản trị viên (SUPER_ADMIN, SUB_ADMIN, CSKH_STAFF)
     if (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
-        $pendingJobs = 0;
-        $pendingEmployers = 0;
-        if ($db) {
-            try {
-                $pendingJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'pending'")->fetchColumn();
-                $pendingEmployers = (int)$db->query("SELECT COUNT(*) FROM user_employers WHERE verification_status = 'unverified' OR verification_status = 'pending'")->fetchColumn();
-            } catch (Exception $e) {}
-        }
+        $pendingJobs = $m['pending_jobs'];
+        $pendingEmployers = $m['pending_employers'];
         $tag = 'Tác vụ điều hành';
         $btnText = 'Kiểm tra ngay';
 
@@ -1429,27 +1466,9 @@ function getAiProactiveSummary($user = null) {
     }
     // 2. Nhà tuyển dụng (EMPLOYER_ADMIN)
     elseif ($role === 'EMPLOYER_ADMIN') {
-        $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
-        $eid = $employer['employer_id'] ?? 0;
-        $pendingApps = 0;
-        $activeJobs = 0;
-        $upcomingMeetings = 0;
-
-        if ($db && $eid > 0) {
-            try {
-                $stmt = $db->prepare("SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND r.request_status = 'applied'");
-                $stmt->execute([':eid' => $eid]);
-                $pendingApps = (int)$stmt->fetchColumn();
-
-                $stmt2 = $db->prepare("SELECT COUNT(*) FROM job_posts WHERE employer_id = :eid AND post_status = 'approved'");
-                $stmt2->execute([':eid' => $eid]);
-                $activeJobs = (int)$stmt2->fetchColumn();
-
-                $stmt3 = $db->prepare("SELECT COUNT(*) FROM candidate_meetings m JOIN job_requests r ON m.request_id = r.request_id JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()");
-                $stmt3->execute([':eid' => $eid]);
-                $upcomingMeetings = (int)$stmt3->fetchColumn();
-            } catch (Exception $e) {}
-        }
+        $pendingApps = $m['pending_apps'];
+        $activeJobs = $m['active_jobs'];
+        $upcomingMeetings = $m['upcoming_meetings'];
         $tag = 'Tuyển dụng';
         $btnText = 'Xem hồ sơ';
 
@@ -1481,22 +1500,9 @@ function getAiProactiveSummary($user = null) {
     }
     // 3. Người tìm việc (JOB_SEEKER)
     elseif ($role === 'JOB_SEEKER') {
-        $seeker = class_exists('UserSeeker') ? UserSeeker::findByAccountId($accountId) : null;
-        $sid = $seeker['seeker_id'] ?? 0;
-        $trustScore = (int)($seeker['trust_score'] ?? 100);
-        $newJobsCount = 0;
-        $activeApplications = 0;
-
-        if ($db) {
-            try {
-                $newJobsCount = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
-                if ($sid > 0) {
-                    $stmtApp = $db->prepare("SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('applied', 'reviewing', 'interview_scheduled')");
-                    $stmtApp->execute([':sid' => $sid]);
-                    $activeApplications = (int)$stmtApp->fetchColumn();
-                }
-            } catch (Exception $e) {}
-        }
+        $trustScore = $m['trust_score'];
+        $newJobsCount = $m['new_jobs'];
+        $activeApplications = $m['active_apps'];
         $tag = 'Cơ hội việc làm';
         $btnText = 'Xem việc ngay';
 
@@ -1528,12 +1534,7 @@ function getAiProactiveSummary($user = null) {
     }
     // 4. Khách vãng lai (GUEST)
     else {
-        $totalJobs = 0;
-        if ($db) {
-            try {
-                $totalJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
-            } catch (Exception $e) {}
-        }
+        $totalJobs = $m['new_jobs'];
         $tag = 'Việc làm uy tín';
         $btnText = 'Khám phá ngay';
 
@@ -1970,7 +1971,6 @@ function renderHeaderIcons($user = null) {
         } else {
             setupHeaderMsgListeners();
         }
-    }
 
         window.markAllNotificationsRead = function(e, fromPage) {
             if (e && e.preventDefault) e.preventDefault();

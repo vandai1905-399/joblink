@@ -4,6 +4,7 @@
 require_once __DIR__ . '/../../../helpers/functions.php';
 require_once __DIR__ . '/../../../config/Database.php';
 require_once __DIR__ . '/../../../services/AIService.php';
+require_once __DIR__ . '/../../../services/PermissionService.php';
 
 class AuthController {
 
@@ -30,21 +31,157 @@ class AuthController {
     }
 
     /**
-     * 2. Phân quyền truy cập theo vai trò (Role-based Access control)
+     * 2. Phân quyền truy cập theo vai trò & phân quyền chi tiết tài khoản nhân viên (RBAC)
      */
     public static function checkRole($allowedRoles = []) {
         $user = self::checkAuth();
         $role = $user['role_code'] ?? '';
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
 
-        if (!empty($allowedRoles) && !in_array($role, $allowedRoles)) {
-            if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
+        // Đồng bộ trạng thái hoạt động, vai trò, nhân viên liên kết & quyền trong 1 câu JOIN duy nhất (giảm từ 8 câu SQL -> 1 câu)
+        if (PermissionService::isSystemStaffRole($role) && !empty($user['account_id'])) {
+            PermissionService::ensureSchema();
+            $db = Database::getConnection();
+            $aid = intval($user['account_id']);
+            $freshAcc = null;
+            $linkedStaff = null;
+            $resolvedPerms = null;
+
+            if ($db) {
+                try {
+                    $stmt = $db->prepare("
+                        SELECT a.account_id, a.username, a.email, a.account_status, a.user_role_id, a.has_custom_permissions,
+                               r.role_code, r.role_name,
+                               s.staff_id, s.full_name AS s_full_name, s.department AS s_department, s.position AS s_position,
+                               s.phone_number AS s_phone_number, s.avatar_url AS s_avatar_url, s.work_status AS s_work_status,
+                               s.created_at AS s_created_at,
+                               GROUP_CONCAT(sp.permission_key ORDER BY sp.id ASC SEPARATOR ',') AS custom_perm_keys
+                        FROM user_accounts a
+                        JOIN user_roles r ON a.user_role_id = r.user_role_id
+                        LEFT JOIN user_staffs s ON s.account_id = a.account_id
+                        LEFT JOIN staff_permissions sp ON sp.account_id = a.account_id AND a.has_custom_permissions = 1
+                        WHERE a.account_id = :id
+                        GROUP BY a.account_id, a.username, a.email, a.account_status, a.user_role_id, a.has_custom_permissions,
+                                 r.role_code, r.role_name, s.staff_id, s.full_name, s.department, s.position,
+                                 s.phone_number, s.avatar_url, s.work_status, s.created_at
+                        LIMIT 1
+                    ");
+                    $stmt->execute([':id' => $aid]);
+                    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                    if ($row) {
+                        $freshAcc = $row;
+                        if (!empty($row['staff_id'])) {
+                            $linkedStaff = [
+                                'staff_id'     => $row['staff_id'],
+                                'account_id'   => $aid,
+                                'full_name'    => $row['s_full_name'],
+                                'department'   => $row['s_department'],
+                                'position'     => $row['s_position'],
+                                'phone_number' => $row['s_phone_number'],
+                                'avatar_url'   => $row['s_avatar_url'],
+                                'work_status'  => $row['s_work_status'],
+                                'created_at'   => $row['s_created_at'],
+                            ];
+                        }
+                        $effRole = $row['role_code'] ?? $role;
+                        $validKeys = PermissionService::getAllKeys();
+                        if (!PermissionService::isSystemStaffRole($effRole)) {
+                            $resolvedPerms = [];
+                        } elseif ($aid === 1 && $effRole === 'SUPER_ADMIN') {
+                            $resolvedPerms = $validKeys;
+                        } elseif (intval($row['has_custom_permissions'] ?? 0) === 1) {
+                            $rawKeys = !empty($row['custom_perm_keys']) ? explode(',', $row['custom_perm_keys']) : [];
+                            $resolvedPerms = array_values(array_intersect($validKeys, $rawKeys));
+                        } else {
+                            $resolvedPerms = PermissionService::getDefaultPermissionsForRole($effRole);
+                        }
+                        PermissionService::seedAccountPermissionsCache($aid, $resolvedPerms);
+                    }
+                } catch (PDOException $e) {
+                    error_log("[AuthController::checkRole Sync Error] " . $e->getMessage());
+                    $freshAcc = UserAccount::findById($aid);
+                    $linkedStaff = $freshAcc ? UserStaff::findByAccountId($aid) : null;
+                }
+            } else {
+                $freshAcc = UserAccount::findById($aid);
+                $linkedStaff = $freshAcc ? UserStaff::findByAccountId($aid) : null;
+            }
+
+            if (!$freshAcc || ($freshAcc['account_status'] ?? '') !== 'active') {
+                unset($_SESSION['user'], $_SESSION['user_id'], $_SESSION['role'], $_SESSION['user_name']);
+                if ($isAjax) {
+                    http_response_code(401);
+                    header('Content-Type: application/json; charset=UTF-8');
+                    echo json_encode(['success' => false, 'message' => 'Tài khoản đã bị khóa hoặc không còn tồn tại!'], JSON_UNESCAPED_UNICODE);
+                    exit();
+                }
+                $_SESSION['login_error'] = 'Tài khoản của bạn đã bị khóa hoặc không còn tồn tại!';
+                header('Location: ' . url('/auth/login'));
+                exit();
+            }
+            $role = $freshAcc['role_code'] ?? $role;
+            $_SESSION['user']['role_code'] = $role;
+            $_SESSION['user']['role_name'] = $freshAcc['role_name'] ?? ($_SESSION['user']['role_name'] ?? '');
+            $_SESSION['user']['user_role_id'] = $freshAcc['user_role_id'] ?? ($_SESSION['user']['user_role_id'] ?? null);
+            $_SESSION['role'] = $role;
+
+            if ($linkedStaff) {
+                $_SESSION['user']['display_name'] = $linkedStaff['full_name'] ?: $freshAcc['username'];
+                if (!empty($linkedStaff['avatar_url'])) {
+                    $_SESSION['user']['avatar_url'] = $linkedStaff['avatar_url'];
+                }
+                $_SESSION['user']['profile'] = $linkedStaff;
+            } else {
+                $_SESSION['user']['display_name'] = $freshAcc['username'];
+                $_SESSION['user']['profile'] = null;
+            }
+            $_SESSION['user']['permissions'] = ($resolvedPerms !== null)
+                ? $resolvedPerms
+                : PermissionService::getAccountPermissions($aid, $role);
+            $user = $_SESSION['user'];
+        }
+
+        // Nhả khóa phiên sớm trên request GET nhúng (iframe) không có flash message để nhiều tab Admin tải song song không xếp hàng chờ nhau
+        if (
+            ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+            && !empty($_GET['embedded'])
+            && empty($_SESSION['flash_msg'])
+            && empty($_SESSION['flash_error'])
+            && empty($_SESSION['flash_success'])
+            && empty($_SESSION['flash_warning'])
+            && session_status() === PHP_SESSION_ACTIVE
+        ) {
+            session_write_close();
+        }
+
+        $isAdminRoute = !empty(array_intersect($allowedRoles, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']));
+        $denyAccess = function($msg = 'Bạn không có quyền truy cập vào phân hệ này.') use ($isAjax) {
+            if ($isAjax) {
                 http_response_code(403);
                 header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => 'Bạn không có quyền thực hiện thao tác này!'], JSON_UNESCAPED_UNICODE);
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
                 exit();
             }
             http_response_code(403);
-            die("<!DOCTYPE html><html lang='vi'><head><meta charset='UTF-8'><title>403 - Không có quyền</title><link rel='stylesheet' href='/css/style.css'></head><body style='text-align:center;padding:4rem;font-family:sans-serif;'><h1 style='font-size:3rem;color:#ef4444'>403</h1><p>Bạn không có quyền truy cập vào phân hệ này.</p><a href='/' style='margin-top:1rem;display:inline-block;padding:0.6rem 1.5rem;background:#0d9488;color:#fff;border-radius:8px;text-decoration:none'>Về trang chủ</a></body></html>");
+            $homeUrl = PermissionService::isSystemStaffRole($_SESSION['user']['role_code'] ?? '') ? url('/admin/dashboard') : url('/');
+            die("<!DOCTYPE html><html lang='vi'><head><meta charset='UTF-8'><title>403 - Không có quyền</title><link rel='stylesheet' href='" . asset('css/style.css') . "'></head><body style='text-align:center;padding:4rem 1.5rem;font-family:sans-serif;background:#f8fafc;color:#0f172a;'><div style='max-width:460px;margin:0 auto;background:#fff;padding:2.5rem;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 10px 30px rgba(15,23,42,0.06);'><h1 style='font-size:3rem;color:#ef4444;margin:0 0 0.5rem;'>403</h1><h2 style='font-size:1.15rem;margin:0 0 0.65rem;'>Không có quyền truy cập</h2><p style='color:#64748b;font-size:0.92rem;margin:0 0 1.5rem;'>" . htmlspecialchars($msg) . "</p><a href='{$homeUrl}' style='display:inline-block;padding:0.6rem 1.4rem;background:#0d9488;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;'>Quay về trang chính</a></div></body></html>");
+        };
+
+        // Nhân viên hệ thống truy cập trang quản trị -> kiểm tra phân quyền chi tiết theo tài khoản
+        if ($isAdminRoute && PermissionService::isSystemStaffRole($role)) {
+            $reqUri = $_SERVER['REQUEST_URI'] ?? '/';
+            $requiredPerm = PermissionService::resolvePermissionForPath($reqUri);
+            if ($requiredPerm !== null && $requiredPerm !== 'dashboard') {
+                if (!PermissionService::can($user, $requiredPerm)) {
+                    $denyAccess('Tài khoản của bạn chưa được cấp quyền sử dụng chức năng này.');
+                }
+                return $user;
+            }
+            return $user;
+        }
+
+        if (!empty($allowedRoles) && !in_array($role, $allowedRoles)) {
+            $denyAccess('Bạn không có quyền truy cập vào phân hệ này.');
         }
 
         return $user;
@@ -127,6 +264,14 @@ class AuthController {
                 $employer = UserEmployer::findByAccountId($user['account_id']);
                 $_SESSION['user']['profile'] = $employer;
                 $_SESSION['user']['display_name'] = $employer['employer_name'] ?? $user['username'];
+            } elseif (PermissionService::isSystemStaffRole($user['role_code'])) {
+                $staff = UserStaff::findByAccountId($user['account_id']);
+                $_SESSION['user']['profile'] = $staff;
+                $_SESSION['user']['display_name'] = ($staff && !empty($staff['full_name'])) ? $staff['full_name'] : $user['username'];
+                if ($staff && !empty($staff['avatar_url'])) {
+                    $_SESSION['user']['avatar_url'] = $staff['avatar_url'];
+                }
+                $_SESSION['user']['permissions'] = PermissionService::getAccountPermissions($user['account_id'], $user['role_code']);
             } else {
                 $_SESSION['user']['display_name'] = $user['username'];
             }
@@ -155,233 +300,244 @@ class AuthController {
     public function showRegister() {
         $step = intval($_GET['step'] ?? 1);
         $user = $_SESSION['user'] ?? null;
+        $draft = $_SESSION['register_draft'] ?? null;
         $profile = null;
-        if ($user) {
+
+        // Mở mới trang đăng ký (bước 1) -> xóa bản nháp cũ chưa hoàn tất để tránh giữ lại dữ liệu thừa
+        if ($step === 1) {
+            unset($_SESSION['register_draft']);
+            $draft = null;
+        }
+
+        // Chỉ cho phép xem trực tiếp bước 2 nếu đã có bản nháp hợp lệ từ bước 1
+        if ($step === 2 && empty($draft)) {
+            $step = 1;
+        }
+
+        // Chỉ cho phép xem trực tiếp bước 3 nếu tài khoản đã được tạo & đăng nhập
+        if ($step === 3 && empty($user)) {
+            $step = 1;
+        }
+
+        if ($user && $step === 3) {
             if (($user['role_code'] ?? '') === 'JOB_SEEKER') {
                 $profile = UserSeeker::findByAccountId($user['account_id']);
             } elseif (($user['role_code'] ?? '') === 'EMPLOYER_ADMIN') {
                 $profile = UserEmployer::findByAccountId($user['account_id']);
             }
         }
+
         $pageTitle = 'Đăng ký Tài khoản Đa bước - JobLink';
         require_once __DIR__ . '/register.php';
     }
 
+    public function cancelRegisterDraft() {
+        unset($_SESSION['register_draft']);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['success' => true], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
     public function handleRegister() {
-        $role = $_POST['role_type'] ?? 'JOB_SEEKER';
+        $roleType = trim($_POST['role_type'] ?? 'JOB_SEEKER');
+        if (!in_array($roleType, ['JOB_SEEKER', 'EMPLOYER_ADMIN'], true)) {
+            $roleType = 'JOB_SEEKER';
+        }
         $username = trim($_POST['username'] ?? '');
         $email = trim($_POST['email'] ?? '');
         $password = trim($_POST['password'] ?? '');
-        $roleType = trim($_POST['role_type'] ?? 'JOB_SEEKER');
+        $confirmPassword = $_POST['confirm_password'] ?? null;
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+
+        $sendError = function($msg, $code = 400) use ($isAjax) {
+            if ($isAjax) {
+                http_response_code($code);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit();
+            }
+            $_SESSION['register_error'] = $msg;
+            header('Location: ' . url('/auth/register'));
+            exit();
+        };
 
         // 1. Kiểm tra tính hợp lệ của Tên tài khoản theo vai trò
         if ($roleType === 'JOB_SEEKER') {
-            // Người lao động: Tên tài khoản BẮT BUỘC là Số điện thoại (10 chữ số)
             if (!preg_match('/^(0[3|5|7|8|9])[0-9]{8}$/', $username)) {
-                $msg = 'Tên tài khoản Người lao động bắt buộc phải là Số điện thoại Việt nam hợp lệ (10 chữ số, ví dụ: 0901234567 hoặc 0912345678)!';
-                if ($isAjax) {
-                    http_response_code(400);
-                    header('Content-Type: application/json; charset=UTF-8');
-                    echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
-                    exit();
-                }
-                $_SESSION['register_error'] = $msg;
-                header('Location: ' . url('/auth/register'));
-                exit();
+                $sendError('Tên tài khoản Người lao động bắt buộc phải là Số điện thoại Việt Nam hợp lệ (10 chữ số, ví dụ: 0901234567 hoặc 0912345678)!');
             }
         } else {
-
-            // Nhà tuyển dụng: Tên tài khoản BẮT BUỘC ở dạng chữ (chữ cái, số và dấu gạch dưới)
             if (preg_match('/^[0-9]+$/', $username)) {
-                $msg = 'Tên tài khoản Nhà tuyển dụng phải ở dạng chữ (Ví dụ: becamex_idc, vinamilk, fpt_software), không được đặt toàn bộ bằng số!';
-                if ($isAjax) {
-                    http_response_code(400);
-                    header('Content-Type: application/json; charset=UTF-8');
-                    echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
-                    exit();
-                }
-                $_SESSION['register_error'] = $msg;
-                header('Location: ' . url('/auth/register'));
-                exit();
+                $sendError('Tên tài khoản Nhà tuyển dụng phải ở dạng chữ (Ví dụ: becamex_idc, vinamilk, fpt_software), không được đặt toàn bộ bằng số!');
             }
-
             if (!preg_match('/^[a-zA-Z0-9_]{3,30}$/', $username)) {
-                $msg = 'Tên tài khoản Nhà tuyển dụng chỉ bao gồm chữ cái không dấu, số và dấu gạch dưới (từ 3 đến 30 ký tự)!';
-                if ($isAjax) {
-                    http_response_code(400);
-                    header('Content-Type: application/json; charset=UTF-8');
-                    echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
-                    exit();
-                }
-                $_SESSION['register_error'] = $msg;
-                header('Location: ' . url('/auth/register'));
-                exit();
+                $sendError('Tên tài khoản Nhà tuyển dụng chỉ bao gồm chữ cái không dấu, số và dấu gạch dưới (từ 3 đến 30 ký tự)!');
             }
         }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $msg = 'Địa chỉ email không hợp lệ!';
-            if ($isAjax) {
-                http_response_code(400);
-                header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
-                exit();
-            }
-            $_SESSION['register_error'] = $msg;
-            header('Location: ' . url('/auth/register'));
-            exit();
+            $sendError('Địa chỉ email không hợp lệ!');
         }
-
 
         if (mb_strlen($password) < 6) {
-            $msg = 'Mật khẩu phải có tối thiểu 6 ký tự!';
-            if ($isAjax) {
-                http_response_code(400);
-                header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
-                exit();
-            }
-            $_SESSION['register_error'] = $msg;
-            header('Location: ' . url('/auth/register'));
-            exit();
+            $sendError('Mật khẩu phải có tối thiểu 6 ký tự!');
         }
 
-        // 2. Kiểm tra trùng lặp tài khoản hoặc email
+        if ($confirmPassword !== null && $password !== trim($confirmPassword)) {
+            $sendError('Mật khẩu xác nhận không trùng khớp!');
+        }
+
+        // 2. Kiểm tra trùng lặp tài khoản hoặc email trong CSDL
         if (UserAccount::isUsernameExists($username)) {
-            $msg = 'Tên tài khoản hoặc số điện thoại này đã được đăng ký!';
-            if ($isAjax) {
-                http_response_code(400);
-                header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
-                exit();
-            }
-            $_SESSION['register_error'] = $msg;
-            header('Location: ' . url('/auth/register'));
-            exit();
+            $sendError('Tên tài khoản hoặc số điện thoại này đã được đăng ký!');
         }
 
         if (UserAccount::isEmailExists($email)) {
-            $msg = 'Địa chỉ email này đã được sử dụng!';
+            $sendError('Địa chỉ email này đã được sử dụng!');
+        }
+
+        // 3. Lưu tạm thông tin Bước 1 vào phiên (CHƯA tạo bản ghi trong CSDL cho tới khi hoàn tất Bước 2)
+        $isUpdate = !empty($_SESSION['register_draft']);
+        $_SESSION['register_draft'] = [
+            'role_type' => $roleType,
+            'username' => $username,
+            'email' => $email,
+            'password' => $password,
+            'updated_at' => time()
+        ];
+
+        $msg = $isUpdate
+            ? 'Đã cập nhật thông tin bước 1! Hãy hoàn thiện hồ sơ ở bước 2 để tạo tài khoản.'
+            : 'Thông tin tài khoản hợp lệ! Hãy nhập đầy đủ hồ sơ bước 2 để hoàn tất đăng ký.';
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode([
+                'success' => true,
+                'step' => 2,
+                'updated' => $isUpdate,
+                'message' => $msg,
+                'data' => [
+                    'username' => $username,
+                    'email' => $email,
+                    'role' => $roleType
+                ]
+            ], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+
+        header('Location: ' . url('/auth/register?step=2'));
+        exit();
+    }
+
+    public function handleRegisterStep2() {
+        $draft = $_SESSION['register_draft'] ?? null;
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+
+        $sendError = function($msg, $code = 400, $extra = []) use ($isAjax) {
             if ($isAjax) {
-                http_response_code(400);
+                http_response_code($code);
                 header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                echo json_encode(array_merge(['success' => false, 'message' => $msg], $extra), JSON_UNESCAPED_UNICODE);
                 exit();
             }
             $_SESSION['register_error'] = $msg;
             header('Location: ' . url('/auth/register'));
             exit();
+        };
+
+        if (empty($draft) || empty($draft['username']) || empty($draft['email']) || empty($draft['password'])) {
+            $sendError('Phiên đăng ký bước 1 đã hết hạn hoặc bị huỷ. Vui lòng nhập lại từ bước 1!', 400, ['redirect_step' => 1]);
         }
 
-        // 3. Tiến hành tạo tài khoản Bước 1
+        $role = $draft['role_type'] ?? 'JOB_SEEKER';
+        $username = trim($draft['username']);
+        $email = trim($draft['email']);
+        $password = $draft['password'];
+
+        // 1. Bắt buộc người dùng phải nhập thông tin hồ sơ ở Bước 2 (không nhập sẽ không tạo tài khoản)
+        if ($role === 'JOB_SEEKER') {
+            $fullName = trim($_POST['full_name'] ?? '');
+            $phoneNumber = trim($_POST['phone_number'] ?? '');
+            if ($fullName === '') {
+                $sendError('Vui lòng nhập Họ và Tên đầy đủ ở bước 2 để hoàn tất tạo tài khoản!');
+            }
+            if ($phoneNumber === '' || !preg_match('/^(0[3|5|7|8|9])[0-9]{8}$/', $phoneNumber)) {
+                $sendError('Vui lòng nhập Số điện thoại liên hệ hợp lệ (10 chữ số) ở bước 2!');
+            }
+        } elseif ($role === 'EMPLOYER_ADMIN') {
+            $employerName = trim($_POST['employer_name'] ?? '');
+            if ($employerName === '') {
+                $sendError('Vui lòng nhập Tên doanh nghiệp / công ty ở bước 2 để hoàn tất tạo tài khoản!');
+            }
+        }
+
+        // 2. Kiểm tra lại trùng lặp tài khoản / email ngay trước khi ghi CSDL
+        if (UserAccount::isUsernameExists($username)) {
+            $sendError('Tên tài khoản hoặc số điện thoại này đã được đăng ký! Vui lòng quay lại bước 1 để thay đổi.', 400, ['redirect_step' => 1]);
+        }
+
+        if (UserAccount::isEmailExists($email)) {
+            $sendError('Địa chỉ email này đã được sử dụng! Vui lòng quay lại bước 1 để thay đổi.', 400, ['redirect_step' => 1]);
+        }
+
+        // 3. Khởi tạo chính thức tài khoản & hồ sơ cùng lúc (nếu lỗi hồ sơ thì xóa ngay tài khoản vừa tạo)
         $roleId = ($role === 'EMPLOYER_ADMIN') ? 4 : 5;
         $accountId = UserAccount::register($username, $email, $password, $roleId);
-
-        if ($accountId) {
-            $user = UserAccount::findById($accountId);
-            $profile = null;
-            $formattedId = '';
-
-            if ($role === 'JOB_SEEKER') {
-                UserSeeker::createDefault($accountId, $username, $email);
-                $profile = UserSeeker::findByAccountId($accountId);
-                $formattedId = formatId('seeker', $profile['seeker_id'] ?? $accountId);
-            } elseif ($role === 'EMPLOYER_ADMIN') {
-                $profile = UserEmployer::findByAccountId($accountId);
-                $formattedId = formatId('employer', $profile['employer_id'] ?? $accountId);
-            }
-
-            $_SESSION['user'] = $user;
-            $_SESSION['user_id'] = $accountId;
-            $_SESSION['role'] = $user['role_code'] ?? $role;
-            $_SESSION['user']['display_name'] = $profile['full_name'] ?? ($profile['employer_name'] ?? $username);
-            $_SESSION['user']['profile'] = $profile;
-
-            if ($isAjax) {
-                header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode([
-                    'success' => true,
-                    'step' => 2,
-                    'message' => 'Đăng ký tài khoản thành công! Hãy hoàn thiện thông tin hồ sơ.',
-                    'data' => [
-                        'account_id' => $accountId,
-                        'username' => $username,
-                        'email' => $email,
-                        'role' => $user['role_code'] ?? $role,
-                        'formatted_id' => $formattedId,
-                        'display_name' => $_SESSION['user']['display_name']
-                    ]
-                ], JSON_UNESCAPED_UNICODE);
-                exit();
-            }
-
-            header('Location: ' . url('/auth/register?step=2'));
-            exit();
-        } else {
-            if ($isAjax) {
-                http_response_code(400);
-                header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => 'Đăng ký không thành công, vui lòng thử lại!'], JSON_UNESCAPED_UNICODE);
-                exit();
-            }
-            $_SESSION['register_error'] = 'Đăng ký không thành công, vui lòng thử lại!';
-            header('Location: ' . url('/auth/register'));
-            exit();
-        }
-    }
-
-    public function handleRegisterStep2() {
-        $user = $_SESSION['user'] ?? null;
-        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
-
-        if (!$user) {
-            $msg = 'Phiên đăng ký đã hết hạn. Vui lòng đăng nhập lại!';
-            if ($isAjax) {
-                http_response_code(401);
-                header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => $msg, 'redirect' => url('/auth/login')], JSON_UNESCAPED_UNICODE);
-                exit();
-            }
-            header('Location: ' . url('/auth/login'));
-            exit();
+        if (!$accountId) {
+            $sendError('Không thể khởi tạo tài khoản, vui lòng thử lại!', 500);
         }
 
-        $role = $user['role_code'] ?? ($_POST['role_type'] ?? 'JOB_SEEKER');
-        $accountId = $user['account_id'];
+        $user = UserAccount::findById($accountId);
         $formattedId = '';
+        $profileSaved = false;
+        $displayName = $username;
 
         if ($role === 'JOB_SEEKER') {
-            $seeker = UserSeeker::findByAccountId($accountId);
-            if ($seeker) {
-                UserSeeker::update($seeker['seeker_id'], [
-                    'full_name' => !empty($_POST['full_name']) ? trim($_POST['full_name']) : ($seeker['full_name'] ?? $user['username']),
-                    'date_of_birth' => !empty($_POST['date_of_birth']) ? trim($_POST['date_of_birth']) : null,
-                    'gender' => trim($_POST['gender'] ?? 'Nam'),
-                    'phone_number' => !empty($_POST['phone_number']) ? trim($_POST['phone_number']) : ($seeker['phone_number'] ?? ''),
-                    'address' => trim($_POST['address'] ?? ''),
-                    'skills' => trim($_POST['skills'] ?? ''),
-                    'experience_years' => intval($_POST['experience_years'] ?? 0),
-                    'desired_position' => trim($_POST['desired_position'] ?? ''),
-                    'expected_salary' => !empty($_POST['expected_salary']) ? parseSalaryAmount($_POST['expected_salary']) : null,
-                    'preferred_employment_type' => normalizePreferredEmploymentType($_POST['preferred_employment_type'] ?? 'full_time'),
-                    'preferred_location' => trim($_POST['preferred_location'] ?? ''),
-                    'bio' => trim($_POST['bio'] ?? '')
-                ]);
-                $_SESSION['user']['display_name'] = !empty($_POST['full_name']) ? trim($_POST['full_name']) : $user['username'];
-                $_SESSION['user']['profile'] = UserSeeker::findById($seeker['seeker_id']);
-                $formattedId = formatId('seeker', $seeker['seeker_id']);
+            $fullName = trim($_POST['full_name'] ?? '');
+            $phoneNumber = trim($_POST['phone_number'] ?? $username);
+            $seekerId = UserSeeker::create([
+                'account_id' => $accountId,
+                'full_name' => $fullName,
+                'date_of_birth' => !empty($_POST['date_of_birth']) ? trim($_POST['date_of_birth']) : null,
+                'gender' => trim($_POST['gender'] ?? 'Nam'),
+                'email' => $email,
+                'phone_number' => $phoneNumber,
+                'id_card_number' => trim($_POST['id_card_number'] ?? ''),
+                'education_level' => trim($_POST['education_level'] ?? ''),
+                'address' => trim($_POST['address'] ?? ''),
+                'skills' => trim($_POST['skills'] ?? ''),
+                'experience_years' => intval($_POST['experience_years'] ?? 0),
+                'desired_position' => trim($_POST['desired_position'] ?? ''),
+                'expected_salary' => !empty($_POST['expected_salary']) ? parseSalaryAmount($_POST['expected_salary']) : null,
+                'preferred_employment_type' => normalizePreferredEmploymentType($_POST['preferred_employment_type'] ?? 'full_time'),
+                'preferred_location' => trim($_POST['preferred_location'] ?? ''),
+                'bio' => trim($_POST['bio'] ?? ''),
+                'trust_score' => 100,
+                'agreement_signed' => 1
+            ]);
+            if ($seekerId) {
+                $profileSaved = true;
+                $profile = UserSeeker::findById($seekerId);
+                $displayName = $fullName;
+                $formattedId = formatId('seeker', $seekerId);
             }
             $dashUrl = url('/seeker/dashboard');
             $aiJobsUrl = url('/jobs?ai_recommend=1');
         } elseif ($role === 'EMPLOYER_ADMIN') {
+            $employerName = trim($_POST['employer_name'] ?? '');
+            $empType = trim($_POST['employer_type'] ?? 'sme');
+            if (!in_array($empType, ['enterprise', 'sme', 'household', 'startup'], true)) {
+                $empType = 'sme';
+            }
             $emp = UserEmployer::findByAccountId($accountId);
             if ($emp) {
-                UserEmployer::updateProfile($emp['employer_id'], [
-                    'employer_name' => !empty($_POST['employer_name']) ? trim($_POST['employer_name']) : ($emp['employer_name'] ?? $user['username']),
+                $updated = UserEmployer::updateProfile($emp['employer_id'], [
+                    'employer_name' => $employerName,
+                    'employer_type' => $empType,
                     'representative_name' => trim($_POST['representative_name'] ?? ''),
                     'business_license_number' => trim($_POST['business_license_number'] ?? ''),
-                    'contact_email' => trim($_POST['contact_email'] ?? $user['email']),
+                    'contact_email' => trim($_POST['contact_email'] ?? '') ?: $email,
                     'phone_number' => trim($_POST['phone_number'] ?? ''),
                     'address' => trim($_POST['address'] ?? ''),
                     'map_url' => trim($_POST['map_url'] ?? ''),
@@ -389,9 +545,12 @@ class AuthController {
                     'website_url' => trim($_POST['website_url'] ?? ''),
                     'business_field' => trim($_POST['business_field'] ?? '')
                 ]);
-                $_SESSION['user']['display_name'] = !empty($_POST['employer_name']) ? trim($_POST['employer_name']) : $user['username'];
-                $_SESSION['user']['profile'] = UserEmployer::findById($emp['employer_id']);
-                $formattedId = formatId('employer', $emp['employer_id']);
+                if ($updated) {
+                    $profileSaved = true;
+                    $profile = UserEmployer::findById($emp['employer_id']);
+                    $displayName = $employerName;
+                    $formattedId = formatId('employer', $emp['employer_id']);
+                }
             }
             $dashUrl = url('/employer/dashboard');
             $aiJobsUrl = url('/employer/jobs/create');
@@ -400,15 +559,28 @@ class AuthController {
             $aiJobsUrl = url('/jobs');
         }
 
+        if (!$profileSaved) {
+            UserAccount::deleteAccountWithProfiles($accountId);
+            $sendError('Không thể lưu thông tin hồ sơ, tài khoản tạm đã được hủy bỏ. Vui lòng thử lại!', 500);
+        }
+
+        // 4. Hoàn tất: xóa nháp & đăng nhập phiên người dùng mới
+        unset($_SESSION['register_draft']);
+        $_SESSION['user'] = $user;
+        $_SESSION['user_id'] = $accountId;
+        $_SESSION['role'] = $user['role_code'] ?? $role;
+        $_SESSION['user']['display_name'] = $displayName;
+        $_SESSION['user']['profile'] = $profile ?? null;
+
         if ($isAjax) {
             header('Content-Type: application/json; charset=UTF-8');
             echo json_encode([
                 'success' => true,
                 'step' => 3,
-                'message' => 'Lưu thông tin hồ sơ thành công!',
+                'message' => 'Đăng ký tài khoản và lưu hồ sơ thành công!',
                 'data' => [
                     'role' => $role,
-                    'display_name' => $_SESSION['user']['display_name'] ?? $user['username'],
+                    'display_name' => $displayName,
                     'formatted_id' => $formattedId,
                     'dash_url' => $dashUrl,
                     'ai_url' => $aiJobsUrl
@@ -906,6 +1078,15 @@ class AuthController {
     public function seekerDashboard() {
         $user = self::checkRole(['JOB_SEEKER']);
         $seeker = UserSeeker::findByAccountId($user['account_id']);
+        if ($seeker) {
+            $_SESSION['user']['profile'] = $seeker;
+            if (!empty($seeker['avatar_url'])) {
+                $_SESSION['user']['avatar_url'] = $seeker['avatar_url'];
+            }
+            if (!empty($seeker['full_name'])) {
+                $_SESSION['user']['display_name'] = $seeker['full_name'];
+            }
+        }
         $seekerId = $seeker['seeker_id'] ?? 0;
 
         $appliedJobs = JobRequest::getBySeeker($seekerId);
@@ -923,6 +1104,15 @@ class AuthController {
     public function employerDashboard() {
         $user = self::checkRole(['EMPLOYER_ADMIN']);
         $employer = UserEmployer::findByAccountId($user['account_id']);
+        if ($employer) {
+            $_SESSION['user']['profile'] = $employer;
+            if (!empty($employer['avatar_url'])) {
+                $_SESSION['user']['avatar_url'] = $employer['avatar_url'];
+            }
+            if (!empty($employer['employer_name'])) {
+                $_SESSION['user']['display_name'] = $employer['employer_name'];
+            }
+        }
         $employerId = $employer['employer_id'] ?? 0;
 
         $jobs = JobPost::getByEmployer($employerId);
@@ -961,23 +1151,58 @@ class AuthController {
 
     public function adminDashboard() {
         $currentUser = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $accounts = UserAccount::all();
-        $employers = UserEmployer::all();
-        $jobPosts = JobPost::all();
-        $reviews = Review::all();
-        $staffs = UserStaff::all();
-        $inboxMessages = Message::getInbox($currentUser['account_id'] ?? 1);
+        $db = Database::getConnection();
 
-        // Thống kê chi tiết tài khoản
+        // Thống kê nhanh tài khoản & đánh giá bằng GROUP BY (thay vì tải toàn bộ hàng của 2 bảng lớn)
         $seekerCount = 0;
         $employerCount = 0;
         $adminCount = 0;
-        foreach ($accounts as $acc) {
-            $roleCode = $acc['role_code'] ?? '';
-            if ($roleCode === 'JOB_SEEKER') $seekerCount++;
-            elseif ($roleCode === 'EMPLOYER_ADMIN') $employerCount++;
-            elseif (in_array($roleCode, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) $adminCount++;
+        $totalAccountsCount = 0;
+        $employerReviewsCount = 0;
+        $candidateReviewsCount = 0;
+        $approvedReviewsCount = 0;
+
+        if ($db) {
+            try {
+                $accRows = $db->query("
+                    SELECT r.role_code, COUNT(*) AS cnt
+                    FROM user_accounts a
+                    JOIN user_roles r ON a.user_role_id = r.user_role_id
+                    GROUP BY r.role_code
+                ")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($accRows as $ar) {
+                    $cnt = intval($ar['cnt']);
+                    $totalAccountsCount += $cnt;
+                    $rc = $ar['role_code'] ?? '';
+                    if ($rc === 'JOB_SEEKER') $seekerCount += $cnt;
+                    elseif ($rc === 'EMPLOYER_ADMIN') $employerCount += $cnt;
+                    elseif (in_array($rc, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true)) $adminCount += $cnt;
+                }
+
+                $revRows = $db->query("
+                    SELECT review_type, COUNT(*) AS cnt
+                    FROM reviews
+                    GROUP BY review_type
+                ")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($revRows as $rr) {
+                    $cnt = intval($rr['cnt']);
+                    $approvedReviewsCount += $cnt;
+                    if (($rr['review_type'] ?? 'employer_review') === 'employer_review') {
+                        $employerReviewsCount += $cnt;
+                    } else {
+                        $candidateReviewsCount += $cnt;
+                    }
+                }
+            } catch (PDOException $e) {
+                error_log("[adminDashboard aggregate Error] " . $e->getMessage());
+            }
         }
+        $accounts = $totalAccountsCount > 0 ? array_fill(0, $totalAccountsCount, null) : [];
+        $reviews = $approvedReviewsCount > 0 ? array_fill(0, $approvedReviewsCount, null) : [];
+
+        $employers = UserEmployer::all();
+        $jobPosts = JobPost::all();
+        $inboxMessages = Message::getInbox($currentUser['account_id'] ?? 1, 5);
 
         // Thống kê chi tiết tin tuyển dụng
         $pendingJobs = [];
@@ -1014,22 +1239,10 @@ class AuthController {
             }
         }
 
-        // Thống kê đánh giá
+        // Thống kê đánh giá (hiển thị trực tiếp 2 chiều, không qua bước chờ duyệt)
         $pendingReviews = [];
         $pendingReviewsCount = 0;
-        $approvedReviewsCount = 0;
         $rejectedReviewsCount = 0;
-        foreach ($reviews as $rev) {
-            $revStatus = $rev['approval_status'] ?? 'pending';
-            if ($revStatus === 'pending') {
-                $pendingReviewsCount++;
-                $pendingReviews[] = $rev;
-            } elseif ($revStatus === 'approved') {
-                $approvedReviewsCount++;
-            } else {
-                $rejectedReviewsCount++;
-            }
-        }
 
         $pageTitle = 'Bảng điều khiển quản trị - JobLink Admin';
         $extraCss = ['css/dashboards/dashboard.css'];
@@ -1158,8 +1371,12 @@ class AuthController {
             $_SESSION['flash_msg'] = 'Cập nhật thông tin hồ sơ và kỹ năng thành công! Điểm đề xuất AI đã được tối ưu hóa.';
             $_SESSION['user']['display_name'] = trim($_POST['full_name'] ?? ($seeker['full_name'] ?? $user['username']));
             $_SESSION['user']['profile'] = $newData;
+            if (!empty($newData['avatar_url'])) {
+                $_SESSION['user']['avatar_url'] = $newData['avatar_url'];
+            }
         }
-        header('Location: ' . url('/seeker/profile'));
+        $emb = (!empty($_POST['embedded']) || !empty($_GET['embedded'])) ? '?embedded=1' : '';
+        header('Location: ' . url('/seeker/profile' . $emb));
         exit();
     }
 
@@ -1185,6 +1402,15 @@ class AuthController {
     public function employerProfile() {
         $user = self::checkRole(['EMPLOYER_ADMIN']);
         $employer = UserEmployer::findByAccountId($user['account_id']);
+        if ($employer) {
+            $_SESSION['user']['profile'] = $employer;
+            if (!empty($employer['avatar_url'])) {
+                $_SESSION['user']['avatar_url'] = $employer['avatar_url'];
+            }
+            if (!empty($employer['employer_name'])) {
+                $_SESSION['user']['display_name'] = $employer['employer_name'];
+            }
+        }
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         $historyLogs = $employer ? ProfileHistoryService::getHistoryForTarget('EMPLOYER', $employer['employer_id'], 50) : [];
         $pageTitle = 'Cấu hình hồ sơ công ty và GPKD - JobLink';
@@ -1283,9 +1509,14 @@ class AuthController {
             ProfileHistoryService::logChanges('EMPLOYER', $employer['employer_id'], $employer['account_id'], $oldData, $newData, $user);
 
             $_SESSION['user']['display_name'] = $empName;
+            $_SESSION['user']['profile'] = $newData;
+            if (!empty($newData['avatar_url'])) {
+                $_SESSION['user']['avatar_url'] = $newData['avatar_url'];
+            }
             $_SESSION['flash_msg'] = 'Cập nhật hồ sơ công ty, hệ thống cơ sở và ca làm việc thành công!';
         }
-        header('Location: ' . url('/employer/company-profile'));
+        $emb = (!empty($_POST['embedded']) || !empty($_GET['embedded'])) ? '?embedded=1' : '';
+        header('Location: ' . url('/employer/company-profile' . $emb));
         exit();
     }
 
@@ -1599,12 +1830,31 @@ class AuthController {
         // Lấy danh sách tài khoản theo bộ lọc và tìm kiếm
         $accounts = UserAccount::filterAccounts($search, $role, $status, $sort);
 
-        // Lấy toàn bộ tài khoản để tính KPI chips
-        $allAccounts = UserAccount::filterAccounts();
-        $totalCount = count($allAccounts);
-        $seekerCount = count(array_filter($allAccounts, fn($a) => $a['role_code'] === 'JOB_SEEKER'));
-        $employerCount = count(array_filter($allAccounts, fn($a) => $a['role_code'] === 'EMPLOYER_ADMIN'));
-        $adminStaffCount = count(array_filter($allAccounts, fn($a) => in_array($a['role_code'], ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])));
+        // Tính KPI chips: tái sử dụng $accounts khi không lọc, hoặc 1 câu GROUP BY gọn nhẹ khi có bộ lọc
+        if ($search === '' && $role === '' && $status === '') {
+            $totalCount = count($accounts);
+            $seekerCount = count(array_filter($accounts, fn($a) => ($a['role_code'] ?? '') === 'JOB_SEEKER'));
+            $employerCount = count(array_filter($accounts, fn($a) => ($a['role_code'] ?? '') === 'EMPLOYER_ADMIN'));
+            $adminStaffCount = count(array_filter($accounts, fn($a) => in_array($a['role_code'] ?? '', ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true)));
+        } else {
+            $totalCount = 0; $seekerCount = 0; $employerCount = 0; $adminStaffCount = 0;
+            $db = Database::getConnection();
+            if ($db) {
+                $rows = $db->query("
+                    SELECT r.role_code, COUNT(*) AS cnt
+                    FROM user_accounts a
+                    JOIN user_roles r ON a.user_role_id = r.user_role_id
+                    GROUP BY r.role_code
+                ")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($rows as $r) {
+                    $cnt = intval($r['cnt']);
+                    $totalCount += $cnt;
+                    if (($r['role_code'] ?? '') === 'JOB_SEEKER') $seekerCount += $cnt;
+                    elseif (($r['role_code'] ?? '') === 'EMPLOYER_ADMIN') $employerCount += $cnt;
+                    elseif (in_array($r['role_code'] ?? '', ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true)) $adminStaffCount += $cnt;
+                }
+            }
+        }
 
         $pageTitle = 'Quản lý tài khoản hệ thống - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_accounts.php';
@@ -2062,11 +2312,13 @@ class AuthController {
         $targetType = trim($_GET['target_type'] ?? '');
         $changeType = trim($_GET['change_type'] ?? '');
         $search = trim($_GET['q'] ?? '');
+        $sort = trim($_GET['sort'] ?? 'newest');
 
         $result = ProfileHistoryService::getAllHistory($page, 20, [
             'target_type' => $targetType,
             'change_type' => $changeType,
-            'search' => $search
+            'search' => $search,
+            'sort' => $sort
         ]);
 
         $pageTitle = 'Nhật ký và lịch sử thay đổi hồ sơ người dùng (Audit trail) - JobLink Admin';
@@ -2077,9 +2329,444 @@ class AuthController {
 
     public function adminStaffs() {
         self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
-        $staffs = UserStaff::all();
-        $pageTitle = 'Quản lý nhân viên nội bộ - JobLink Admin';
+        PermissionService::ensureSchema();
+
+        $activeTab = ($_GET['tab'] ?? 'staffs') === 'accounts' ? 'accounts' : 'staffs';
+
+        // Bộ lọc Tab 1: Nhân viên nội bộ
+        $staffFilters = [
+            'q'           => trim($_GET['q'] ?? ''),
+            'department'  => trim($_GET['department'] ?? ''),
+            'work_status' => trim($_GET['work_status'] ?? ''),
+            'link_status' => trim($_GET['link_status'] ?? ''),
+            'sort'        => trim($_GET['sort'] ?? 'id_asc')
+        ];
+
+        // Bộ lọc Tab 2: Tài khoản đăng nhập nhân viên
+        $accFilters = [
+            'q'              => trim($_GET['aq'] ?? ''),
+            'role_code'      => trim($_GET['arole'] ?? ''),
+            'account_status' => trim($_GET['astatus'] ?? ''),
+            'permission'     => trim($_GET['aperm'] ?? ''),
+            'link_status'    => trim($_GET['alink'] ?? ''),
+            'sort'           => trim($_GET['asort'] ?? 'oldest')
+        ];
+
+        $hasStaffFilter = ($staffFilters['q'] !== '' || $staffFilters['department'] !== '' || $staffFilters['work_status'] !== '' || $staffFilters['link_status'] !== '');
+        $hasAccFilter = ($accFilters['q'] !== '' || $accFilters['role_code'] !== '' || $accFilters['account_status'] !== '' || $accFilters['permission'] !== '' || $accFilters['link_status'] !== '');
+
+        $staffs = UserStaff::allWithAccounts($staffFilters);
+        $allStaffs = $hasStaffFilter ? UserStaff::allWithAccounts(['sort' => 'id_asc']) : $staffs;
+
+        // Lấy danh sách phòng ban trực tiếp từ $allStaffs thay vì gửi thêm 1 câu SQL DISTINCT qua mạng
+        $deptSet = [];
+        foreach ($allStaffs as $stRow) {
+            $d = trim((string)($stRow['department'] ?? ''));
+            if ($d !== '') $deptSet[$d] = true;
+        }
+        $departments = array_keys($deptSet);
+        sort($departments);
+
+        $staffAccounts = UserStaff::getStaffAccounts($accFilters);
+        $allStaffAccounts = $hasAccFilter ? UserStaff::getStaffAccounts(['sort' => 'oldest']) : $staffAccounts;
+
+        // Vai trò hệ thống dành cho nhân viên nội bộ
+        $systemRoles = array_values(array_filter(UserRole::all(), function($r) {
+            return PermissionService::isSystemStaffRole($r['role_code'] ?? '');
+        }));
+
+        $permissionCatalog = PermissionService::getCatalog();
+        $permissionGroups = PermissionService::getGroupedCatalog();
+        $roleDefaultPerms = [
+            'SUPER_ADMIN' => PermissionService::getDefaultPermissionsForRole('SUPER_ADMIN'),
+            'SUB_ADMIN'   => PermissionService::getDefaultPermissionsForRole('SUB_ADMIN'),
+            'CSKH_STAFF'  => PermissionService::getDefaultPermissionsForRole('CSKH_STAFF'),
+        ];
+
+        $pageTitle = 'Quản lý nhân viên nội bộ & Phân quyền - JobLink Admin';
         require_once __DIR__ . '/../admin/admin_staffs.php';
+    }
+
+    private function uploadStaffAvatarIfPresent($fileKey = 'avatar_file') {
+        if (empty($_FILES[$fileKey]['tmp_name']) || ($_FILES[$fileKey]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return null;
+        }
+        $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
+        $ext = strtolower(pathinfo($_FILES[$fileKey]['name'] ?? '', PATHINFO_EXTENSION));
+        if (!in_array($ext, $allowedExt, true)) {
+            return null;
+        }
+        $uploadDir = __DIR__ . '/../../uploads/avatars/admin/';
+        if (!is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0777, true);
+        }
+        $filename = 'staff_' . time() . '_' . mt_rand(1000, 9999) . '.' . $ext;
+        if (move_uploaded_file($_FILES[$fileKey]['tmp_name'], $uploadDir . $filename)) {
+            return 'uploads/avatars/admin/' . $filename;
+        }
+        return null;
+    }
+
+    private function respondStaffJson($ok, $message, $extra = [], $statusCode = 200, $redirectTab = 'staffs') {
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+        if ($isAjax) {
+            http_response_code($ok ? 200 : $statusCode);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(array_merge(['success' => $ok, 'message' => $message], $extra), JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+        $_SESSION['flash_msg'] = $message;
+        $_SESSION['flash_type'] = $ok ? 'success' : 'error';
+        header('Location: ' . url('/admin/staffs?tab=' . urlencode($redirectTab)));
+        exit();
+    }
+
+    public function createStaff() {
+        self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $fullName = trim($_POST['full_name'] ?? '');
+        $department = trim($_POST['department'] ?? '');
+        $position = trim($_POST['position'] ?? '');
+        $phone = trim($_POST['phone_number'] ?? '');
+        $workStatus = trim($_POST['work_status'] ?? 'active');
+        $accountId = intval($_POST['account_id'] ?? 0);
+
+        if ($fullName === '') {
+            $this->respondStaffJson(false, 'Vui lòng nhập họ và tên nhân viên!', [], 400, 'staffs');
+        }
+
+        if ($accountId > 0) {
+            $acc = UserAccount::findById($accountId);
+            if (!$acc || !PermissionService::isSystemStaffRole($acc['role_code'] ?? '')) {
+                $this->respondStaffJson(false, 'Tài khoản liên kết không hợp lệ hoặc không thuộc nhóm nhân viên nội bộ!', [], 400, 'staffs');
+            }
+        }
+
+        $avatarUrl = $this->uploadStaffAvatarIfPresent('avatar_file');
+
+        $newId = UserStaff::create([
+            'full_name'    => $fullName,
+            'department'   => $department,
+            'position'     => $position,
+            'phone_number' => $phone,
+            'work_status'  => $workStatus,
+            'avatar_url'   => $avatarUrl,
+            'account_id'   => $accountId > 0 ? $accountId : null
+        ]);
+
+        if ($newId) {
+            $this->respondStaffJson(true, "Đã thêm nhân viên '{$fullName}' thành công!", ['staff_id' => $newId], 200, 'staffs');
+        }
+        $this->respondStaffJson(false, 'Không thể thêm nhân viên, vui lòng thử lại!', [], 500, 'staffs');
+    }
+
+    public function updateStaff($id) {
+        self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $staffId = intval($id);
+        $staff = UserStaff::findById($staffId);
+        if (!$staff) {
+            $this->respondStaffJson(false, 'Không tìm thấy nhân viên cần cập nhật!', [], 404, 'staffs');
+        }
+
+        $fullName = trim($_POST['full_name'] ?? '');
+        if ($fullName === '') {
+            $this->respondStaffJson(false, 'Họ và tên nhân viên không được để trống!', [], 400, 'staffs');
+        }
+
+        $avatarUrl = $this->uploadStaffAvatarIfPresent('avatar_file');
+        $ok = UserStaff::update($staffId, [
+            'full_name'    => $fullName,
+            'department'   => trim($_POST['department'] ?? ''),
+            'position'     => trim($_POST['position'] ?? ''),
+            'phone_number' => trim($_POST['phone_number'] ?? ''),
+            'work_status'  => trim($_POST['work_status'] ?? ($staff['work_status'] ?? 'active')),
+            'avatar_url'   => $avatarUrl
+        ]);
+
+        // Tùy chọn cập nhật tài khoản liên kết ngay trong form sửa nhân viên
+        if ($ok && array_key_exists('account_id', $_POST)) {
+            $newAccId = intval($_POST['account_id']);
+            $oldAccId = intval($staff['account_id'] ?? 0);
+            if ($newAccId !== $oldAccId) {
+                if ($oldAccId > 0) {
+                    UserStaff::unlinkAccount($oldAccId);
+                }
+                if ($newAccId > 0) {
+                    $acc = UserAccount::findById($newAccId);
+                    if ($acc && PermissionService::isSystemStaffRole($acc['role_code'] ?? '')) {
+                        UserStaff::linkAccountToStaff($newAccId, $staffId);
+                    }
+                }
+            }
+        }
+
+        if ($ok) {
+            $this->respondStaffJson(true, "Đã cập nhật thông tin nhân viên '{$fullName}'!", [], 200, 'staffs');
+        }
+        $this->respondStaffJson(false, 'Không thể cập nhật thông tin nhân viên!', [], 500, 'staffs');
+    }
+
+    public function deleteStaff($id) {
+        $admin = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $staffId = intval($id);
+        $deleteLinkedAccount = !empty($_POST['delete_account']) && $_POST['delete_account'] == '1';
+        $res = UserStaff::delete($staffId, $deleteLinkedAccount, intval($admin['account_id'] ?? 0));
+        $this->respondStaffJson($res['success'], $res['message'], [], $res['success'] ? 200 : 400, 'staffs');
+    }
+
+    public function createStaffAccount() {
+        $admin = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $username = trim($_POST['username'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $password = trim($_POST['password'] ?? '');
+        $roleId = intval($_POST['user_role_id'] ?? 3);
+        $accountStatus = in_array($_POST['account_status'] ?? 'active', ['active', 'banned'], true) ? $_POST['account_status'] : 'active';
+        $staffId = intval($_POST['staff_id'] ?? 0);
+        $useCustomPerms = !empty($_POST['use_custom_permissions']) && $_POST['use_custom_permissions'] == '1';
+        $permissions = isset($_POST['permissions']) && is_array($_POST['permissions']) ? $_POST['permissions'] : [];
+
+        if (!preg_match('/^[a-zA-Z0-9_.-]{3,40}$/', $username)) {
+            $this->respondStaffJson(false, 'Tên đăng nhập chỉ gồm chữ cái, số, dấu chấm, gạch ngang, gạch dưới (3-40 ký tự)!', [], 400, 'accounts');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->respondStaffJson(false, 'Địa chỉ email không hợp lệ!', [], 400, 'accounts');
+        }
+        if (mb_strlen($password) < 6) {
+            $this->respondStaffJson(false, 'Mật khẩu phải có tối thiểu 6 ký tự!', [], 400, 'accounts');
+        }
+        if (!in_array($roleId, [1, 2, 3], true)) {
+            $this->respondStaffJson(false, 'Vai trò tài khoản nhân viên không hợp lệ!', [], 400, 'accounts');
+        }
+        if (UserAccount::isUsernameExists($username)) {
+            $this->respondStaffJson(false, "Tên đăng nhập '{$username}' đã tồn tại trong hệ thống!", [], 400, 'accounts');
+        }
+        if (UserAccount::isEmailExists($email)) {
+            $this->respondStaffJson(false, "Email '{$email}' đã được sử dụng bởi tài khoản khác!", [], 400, 'accounts');
+        }
+
+        $newAccountId = UserAccount::create($username, $email, $password, $roleId);
+        if (!$newAccountId) {
+            $this->respondStaffJson(false, 'Không thể tạo tài khoản nhân viên, vui lòng thử lại!', [], 500, 'accounts');
+        }
+        $newAccountId = intval($newAccountId);
+
+        if ($accountStatus !== 'active') {
+            UserAccount::updateStatus($newAccountId, $accountStatus);
+        }
+
+        // Gắn nhân viên liên kết nếu có chọn
+        if ($staffId > 0) {
+            UserStaff::linkAccountToStaff($newAccountId, $staffId);
+        }
+
+        // Thiết lập quyền tùy chỉnh nếu admin có chỉnh sửa quyền khi tạo
+        if ($useCustomPerms) {
+            PermissionService::setAccountPermissions($newAccountId, $permissions, intval($admin['account_id'] ?? 0));
+        }
+
+        $this->respondStaffJson(true, "Đã tạo tài khoản nhân viên '@{$username}' thành công!", ['account_id' => $newAccountId], 200, 'accounts');
+    }
+
+    public function updateStaffAccount($id) {
+        $admin = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $accountId = intval($id);
+        $acc = UserAccount::findById($accountId);
+        if (!$acc || !PermissionService::isSystemStaffRole($acc['role_code'] ?? '')) {
+            $this->respondStaffJson(false, 'Không tìm thấy tài khoản nhân viên cần sửa!', [], 404, 'accounts');
+        }
+
+        $username = trim($_POST['username'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $newPassword = trim($_POST['password'] ?? '');
+        $roleId = intval($_POST['user_role_id'] ?? $acc['user_role_id']);
+        $accountStatus = in_array($_POST['account_status'] ?? $acc['account_status'], ['active', 'banned'], true)
+            ? $_POST['account_status']
+            : $acc['account_status'];
+
+        if (!preg_match('/^[a-zA-Z0-9_.-]{3,40}$/', $username)) {
+            $this->respondStaffJson(false, 'Tên đăng nhập không hợp lệ (3-40 ký tự chữ, số, _, ., -)!', [], 400, 'accounts');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->respondStaffJson(false, 'Địa chỉ email không hợp lệ!', [], 400, 'accounts');
+        }
+        if ($newPassword !== '' && mb_strlen($newPassword) < 6) {
+            $this->respondStaffJson(false, 'Mật khẩu mới phải có tối thiểu 6 ký tự!', [], 400, 'accounts');
+        }
+        if (!in_array($roleId, [1, 2, 3], true)) {
+            $this->respondStaffJson(false, 'Vai trò nhân viên không hợp lệ!', [], 400, 'accounts');
+        }
+        if ($accountId === 1) {
+            $roleId = 1;
+            $accountStatus = 'active';
+        }
+        if ($accountId === intval($admin['account_id'] ?? 0) && $accountStatus === 'banned') {
+            $this->respondStaffJson(false, 'Không thể tự khóa tài khoản đang đăng nhập của chính bạn!', [], 400, 'accounts');
+        }
+
+        try {
+            $updateData = [
+                'username'       => $username,
+                'email'          => $email,
+                'user_role_id'   => $roleId,
+                'account_status' => $accountStatus
+            ];
+            if ($newPassword !== '') {
+                $updateData['new_password'] = $newPassword;
+            }
+            UserAccount::updateAccountInfo($accountId, $updateData);
+
+            if (array_key_exists('staff_id', $_POST)) {
+                UserStaff::linkAccountToStaff($accountId, intval($_POST['staff_id']));
+            }
+
+            if (!empty($_POST['update_permissions']) && $_POST['update_permissions'] == '1') {
+                $perms = isset($_POST['permissions']) && is_array($_POST['permissions']) ? $_POST['permissions'] : [];
+                PermissionService::setAccountPermissions($accountId, $perms, intval($admin['account_id'] ?? 0));
+            }
+
+            PermissionService::clearCache($accountId);
+            $this->respondStaffJson(true, "Đã cập nhật tài khoản '@{$username}' thành công!", [], 200, 'accounts');
+        } catch (Exception $e) {
+            $this->respondStaffJson(false, $e->getMessage() ?: 'Không thể cập nhật tài khoản!', [], 400, 'accounts');
+        }
+    }
+
+    public function deleteStaffAccount($id) {
+        $admin = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $accountId = intval($id);
+        if ($accountId === intval($admin['account_id'] ?? 0)) {
+            $this->respondStaffJson(false, 'Bạn không thể tự xóa tài khoản đang đăng nhập của chính mình!', [], 400, 'accounts');
+        }
+        if ($accountId === 1) {
+            $this->respondStaffJson(false, 'Không thể xóa tài khoản Super Admin gốc của hệ thống!', [], 400, 'accounts');
+        }
+
+        $acc = UserAccount::findById($accountId);
+        if (!$acc || !PermissionService::isSystemStaffRole($acc['role_code'] ?? '')) {
+            $this->respondStaffJson(false, 'Không tìm thấy tài khoản nhân viên để xóa!', [], 404, 'accounts');
+        }
+
+        // Gỡ liên kết nhân viên trước để giữ nguyên hồ sơ nhân sự trong danh sách nhân viên
+        UserStaff::unlinkAccount($accountId);
+        $deleted = UserAccount::deleteAccountWithProfiles($accountId);
+        if ($deleted) {
+            PermissionService::clearCache($accountId);
+            $this->respondStaffJson(true, "Đã xóa tài khoản '@{$acc['username']}' thành công! Hồ sơ nhân viên (nếu có) vẫn được giữ nguyên.", [], 200, 'accounts');
+        }
+        $this->respondStaffJson(false, 'Không thể xóa tài khoản nhân viên, vui lòng thử lại!', [], 500, 'accounts');
+    }
+
+    public function toggleStaffAccountStatus($id) {
+        $admin = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $accountId = intval($id);
+        if ($accountId === intval($admin['account_id'] ?? 0)) {
+            $this->respondStaffJson(false, 'Không thể tự khóa tài khoản đang đăng nhập!', [], 400, 'accounts');
+        }
+        if ($accountId === 1) {
+            $this->respondStaffJson(false, 'Không thể khóa tài khoản Super Admin gốc!', [], 400, 'accounts');
+        }
+
+        $acc = UserAccount::findById($accountId);
+        if (!$acc || !PermissionService::isSystemStaffRole($acc['role_code'] ?? '')) {
+            $this->respondStaffJson(false, 'Không tìm thấy tài khoản nhân viên!', [], 404, 'accounts');
+        }
+
+        $newStatus = ($acc['account_status'] === 'active') ? 'banned' : 'active';
+        if (UserAccount::updateStatus($accountId, $newStatus)) {
+            $label = $newStatus === 'active' ? 'mở khóa' : 'tạm khóa';
+            $this->respondStaffJson(true, "Đã {$label} tài khoản '@{$acc['username']}'!", ['account_status' => $newStatus], 200, 'accounts');
+        }
+        $this->respondStaffJson(false, 'Không thể thay đổi trạng thái tài khoản!', [], 500, 'accounts');
+    }
+
+    public function changeStaffAccountLink($id) {
+        self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $accountId = intval($id);
+        $staffId = intval($_POST['staff_id'] ?? 0);
+
+        $acc = UserAccount::findById($accountId);
+        if (!$acc || !PermissionService::isSystemStaffRole($acc['role_code'] ?? '')) {
+            $this->respondStaffJson(false, 'Không tìm thấy tài khoản nhân viên!', [], 404, 'accounts');
+        }
+
+        if ($staffId > 0) {
+            $staff = UserStaff::findById($staffId);
+            if (!$staff) {
+                $this->respondStaffJson(false, 'Nhân viên được chọn không tồn tại!', [], 404, 'accounts');
+            }
+        }
+
+        if (UserStaff::linkAccountToStaff($accountId, $staffId)) {
+            $msg = $staffId > 0
+                ? "Đã liên kết tài khoản '@{$acc['username']}' với nhân viên '{$staff['full_name']}'!"
+                : "Đã gỡ liên kết nhân viên khỏi tài khoản '@{$acc['username']}'!";
+            $this->respondStaffJson(true, $msg, [], 200, 'accounts');
+        }
+        $this->respondStaffJson(false, 'Không thể thay đổi nhân viên liên kết!', [], 500, 'accounts');
+    }
+
+    public function updateStaffAccountPermissions($id) {
+        $admin = self::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        PermissionService::ensureSchema();
+
+        $accountId = intval($id);
+        $acc = UserAccount::findById($accountId);
+        if (!$acc || !PermissionService::isSystemStaffRole($acc['role_code'] ?? '')) {
+            $this->respondStaffJson(false, 'Không tìm thấy tài khoản nhân viên!', [], 404, 'accounts');
+        }
+
+        $action = trim($_POST['action'] ?? 'set');
+        $grantedBy = intval($admin['account_id'] ?? 0);
+
+        if ($accountId === 1 && in_array($action, ['remove', 'set'], true)) {
+            $this->respondStaffJson(false, 'Tài khoản Super Admin gốc luôn giữ toàn quyền hệ thống!', [], 400, 'accounts');
+        }
+
+        $ok = false;
+        $msg = 'Đã cập nhật quyền thành công!';
+        if ($action === 'add') {
+            $permKey = trim($_POST['permission_key'] ?? '');
+            $catalog = PermissionService::getCatalog();
+            if (!isset($catalog[$permKey])) {
+                $this->respondStaffJson(false, 'Mã quyền không hợp lệ!', [], 400, 'accounts');
+            }
+            $ok = PermissionService::addAccountPermission($accountId, $permKey, $grantedBy);
+            $msg = "Đã thêm quyền '{$catalog[$permKey]['label']}' cho '@{$acc['username']}'!";
+        } elseif ($action === 'remove') {
+            $permKey = trim($_POST['permission_key'] ?? '');
+            $catalog = PermissionService::getCatalog();
+            $label = $catalog[$permKey]['label'] ?? $permKey;
+            $ok = PermissionService::removeAccountPermission($accountId, $permKey, $grantedBy);
+            $msg = "Đã gỡ quyền '{$label}' khỏi '@{$acc['username']}'!";
+        } elseif ($action === 'reset') {
+            $ok = PermissionService::resetToRoleDefaults($accountId);
+            $msg = "Đã đặt lại quyền của '@{$acc['username']}' về mặc định theo vai trò '{$acc['role_name']}'!";
+        } else {
+            $perms = isset($_POST['permissions']) && is_array($_POST['permissions']) ? $_POST['permissions'] : [];
+            $ok = PermissionService::setAccountPermissions($accountId, $perms, $grantedBy);
+            $msg = "Đã lưu bộ phân quyền mới (" . count(PermissionService::getAccountPermissions($accountId, $acc['role_code'])) . " quyền) cho '@{$acc['username']}'!";
+        }
+
+        if ($ok) {
+            $freshPerms = PermissionService::getAccountPermissions($accountId, $acc['role_code']);
+            $this->respondStaffJson(true, $msg, ['permissions' => $freshPerms], 200, 'accounts');
+        }
+        $this->respondStaffJson(false, 'Không thể cập nhật phân quyền cho tài khoản này!', [], 500, 'accounts');
     }
 
     public function adminEmployers() {
@@ -2505,10 +3192,11 @@ class AuthController {
         $user = self::checkRole(['EMPLOYER_ADMIN']);
         $employer = UserEmployer::findByAccountId($user['account_id']);
         $certificate = $employer ? DigitalSignatureService::getEmployerCertificate($employer['employer_id']) : null;
+        $platformCertificate = DigitalSignatureService::getPlatformCertificate();
         $contracts = $employer ? PlatformContract::getByEmployerId($employer['employer_id']) : [];
         require_once __DIR__ . '/../../../services/ProfileHistoryService.php';
         $historyLogs = $employer ? ProfileHistoryService::getHistoryForTarget('EMPLOYER', $employer['employer_id'], 50) : [];
-        $pageTitle = 'Thiết lập doanh nghiệp và chữ ký số - JobLink';
+        $pageTitle = 'Chữ ký số và hợp đồng - JobLink';
         require_once __DIR__ . '/../profiles/employer_settings.php';
     }
 
@@ -2521,7 +3209,8 @@ class AuthController {
             $_SESSION['flash_msg'] = $res['message'];
             $_SESSION['flash_type'] = $res['success'] ? 'success' : 'error';
         }
-        header('Location: ' . url('/employer/settings?tab=cert'));
+        $emb = (!empty($_POST['embedded']) || !empty($_GET['embedded'])) ? '&embedded=1' : '';
+        header('Location: ' . url('/employer/settings?tab=cert' . $emb));
         exit();
     }
 
@@ -2534,7 +3223,8 @@ class AuthController {
             $_SESSION['flash_msg'] = $res['message'];
             $_SESSION['flash_type'] = $res['success'] ? 'success' : 'error';
         }
-        header('Location: ' . url('/employer/settings?tab=contracts'));
+        $emb = (!empty($_POST['embedded']) || !empty($_GET['embedded'])) ? '&embedded=1' : '';
+        header('Location: ' . url('/employer/settings?tab=contracts' . $emb));
         exit();
     }
 

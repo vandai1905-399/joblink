@@ -22,12 +22,9 @@ $isEmbedded = (isset($_GET['embedded']) && $_GET['embedded'] == '1')
 <?php endif; ?>
     <div<?= $isEmbedded ? ' class="workspace-page-sticky-header"' : '' ?> style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <h1 class="section-title" style="margin-bottom: 0.25rem;">
-                <?= $isSeeker ? 'Khám phá việc làm và Gợi Ý AI' : 'danh sách Bài đăng tuyển dụng' ?>
+            <h1 class="section-title" style="margin: 0;">
+                <?= $isSeeker ? 'Khám phá việc làm và Gợi ý AI' : 'Danh sách bài đăng tuyển dụng' ?>
             </h1>
-            <p class="section-subtitle" style="margin-bottom: 0;">
-                <?= $isSeeker ? 'Tự động phân tích AI và xếp hạng công việc theo tiêu chí riêng của từng nhà tuyển dụng' : 'Tra cứu việc làm nhanh chóng theo kỹ năng, địa điểm và mức lương' ?>
-            </p>
         </div>
 
         <?php if ($isSeeker): ?>

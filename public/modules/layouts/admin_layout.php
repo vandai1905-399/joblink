@@ -336,7 +336,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                 </div>
             </div>
 
-            <!-- 2. THÂN THANH DỌC: MENU CHỨC NĂNG (CUỘN ĐỘC LẬP) -->
+            <!-- 2. THÂN THANH DỌC: MENU CHỨC NĂNG (LỌC THEO PHÂN QUYỀN THỰC TẾ CỦA TÀI KHOẢN) -->
+            <?php
+                require_once __DIR__ . '/../../../services/PermissionService.php';
+                $canMenu = function($permKey) use ($adminUser) {
+                    return PermissionService::can($adminUser, $permKey);
+                };
+                $canContracts  = $canMenu('contracts');
+                $canEmployers  = $canMenu('employers');
+                $canJobPosts   = $canMenu('job_posts');
+                $canCriteria   = $canMenu('review_criteria');
+                $canReviews    = $canMenu('reviews');
+                $canAccounts   = $canMenu('accounts');
+                $canHistory    = $canMenu('profile_history');
+                $canStaffs     = $canMenu('staffs');
+                $canMessages   = $canMenu('messages');
+                $canAiAnalytics = $canMenu('ai_analytics');
+                $canAiStudio   = $canMenu('ai_studio');
+            ?>
             <div class="sidebar-nav-scroll">
                 <div class="sidebar-heading" title="Báo cáo và thống kê"><span>Báo cáo và thống kê</span></div>
                 <ul class="sidebar-menu">
@@ -348,66 +365,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     </a></li>
                 </ul>
 
+                <?php if ($canContracts || $canEmployers): ?>
                 <div class="sidebar-heading" title="Chữ ký số và pháp lý DN"><span>Chữ ký số và pháp lý DN</span></div>
                 <ul class="sidebar-menu">
+                    <?php if ($canContracts): ?>
                     <li><a href="<?= url('/admin/contracts') ?>" class="sidebar-link workspace-nav-link" data-title="Hợp đồng điện tử sàn">
                         <span class="nav-avatar-box nav-avatar-contracts">
                             <?= icon('nav_contract', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Hợp đồng điện tử sàn</span>
                     </a></li>
+                    <?php endif; ?>
+                    <?php if ($canEmployers): ?>
                     <li><a href="<?= url('/admin/employers') ?>" class="sidebar-link workspace-nav-link" data-title="Xác minh doanh nghiệp">
                         <span class="nav-avatar-box nav-avatar-employers">
                             <?= icon('nav_employer', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Xác minh doanh nghiệp</span>
                     </a></li>
+                    <?php endif; ?>
                 </ul>
+                <?php endif; ?>
 
+                <?php if ($canJobPosts || $canCriteria || $canReviews): ?>
                 <div class="sidebar-heading" title="Kiểm duyệt và vận hành"><span>Kiểm duyệt và vận hành</span></div>
                 <ul class="sidebar-menu">
+                    <?php if ($canJobPosts): ?>
                     <li><a href="<?= url('/admin/job-posts') ?>" class="sidebar-link workspace-nav-link" data-title="Duyệt tin tuyển dụng">
                         <span class="nav-avatar-box nav-avatar-job-posts">
                             <?= icon('nav_job_post', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Duyệt tin tuyển dụng</span>
                     </a></li>
+                    <?php endif; ?>
+                    <?php if ($canCriteria): ?>
                     <li><a href="<?= url('/admin/review-criteria') ?>" class="sidebar-link workspace-nav-link" data-title="Tiêu chí đánh giá 2 chiều">
                         <span class="nav-avatar-box nav-avatar-criteria">
                             <?= icon('nav_scale_criteria', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Tiêu chí đánh giá 2 chiều</span>
                     </a></li>
-                    <li><a href="<?= url('/admin/reviews') ?>" class="sidebar-link workspace-nav-link" data-title="Kiểm duyệt đánh giá">
+                    <?php endif; ?>
+                    <?php if ($canReviews): ?>
+                    <li><a href="<?= url('/admin/reviews') ?>" class="sidebar-link workspace-nav-link" data-title="Quản lý đánh giá">
                         <span class="nav-avatar-box nav-avatar-reviews">
                             <?= icon('nav_review_bubble', '', 18) ?>
                         </span>
-                        <span class="nav-link-text">Kiểm duyệt đánh giá</span>
+                        <span class="nav-link-text">Quản lý đánh giá</span>
                     </a></li>
+                    <?php endif; ?>
                 </ul>
+                <?php endif; ?>
 
+                <?php if ($canAccounts || $canHistory || $canStaffs): ?>
                 <div class="sidebar-heading" title="Quản trị người dùng"><span>Quản trị người dùng</span></div>
                 <ul class="sidebar-menu">
+                    <?php if ($canAccounts): ?>
                     <li><a href="<?= url('/admin/accounts') ?>" class="sidebar-link workspace-nav-link" data-title="Tài khoản hệ thống">
                         <span class="nav-avatar-box nav-avatar-accounts">
                             <?= icon('nav_accounts_id', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Tài khoản hệ thống</span>
                     </a></li>
+                    <?php endif; ?>
+                    <?php if ($canHistory): ?>
                     <li><a href="<?= url('/admin/profile-history') ?>" class="sidebar-link workspace-nav-link" data-title="Lịch sử thay đổi hồ sơ">
                         <span class="nav-avatar-box" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;">
                             <?= icon('clock', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Lịch sử thay đổi hồ sơ</span>
                     </a></li>
+                    <?php endif; ?>
+                    <?php if ($canStaffs): ?>
                     <li><a href="<?= url('/admin/staffs') ?>" class="sidebar-link workspace-nav-link" data-title="Nhân viên nội bộ">
                         <span class="nav-avatar-box nav-avatar-staffs">
                             <?= icon('nav_staff_badge', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Nhân viên nội bộ</span>
                     </a></li>
+                    <?php endif; ?>
                 </ul>
+                <?php endif; ?>
 
+                <?php if ($canMessages): ?>
                 <div class="sidebar-heading" title="Thông báo hệ thống"><span>Thông báo hệ thống</span></div>
                 <ul class="sidebar-menu">
                     <li><a href="<?= url('/admin/messages') ?>" class="sidebar-link workspace-nav-link" data-title="Gửi thông báo hệ thống">
@@ -417,30 +457,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                         <span class="nav-link-text">Gửi thông báo hệ thống</span>
                     </a></li>
                 </ul>
+                <?php endif; ?>
 
+                <?php if ($canAiAnalytics || $canAiStudio): ?>
                 <div class="sidebar-heading" title="Trí tuệ nhân tạo (AI)"><span>Trí tuệ nhân tạo (AI)</span></div>
                 <ul class="sidebar-menu">
+                    <?php if ($canAiAnalytics): ?>
                     <li><a href="<?= url('/admin/ai-analytics') ?>" class="sidebar-link workspace-nav-link" data-title="Báo cáo dữ liệu huấn luyện">
                         <span class="nav-avatar-box nav-avatar-ai-analytics">
                             <?= icon('nav_ai_brain', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Báo cáo dữ liệu huấn luyện</span>
                     </a></li>
+                    <?php endif; ?>
+                    <?php if ($canAiStudio): ?>
                     <li><a href="<?= url('/admin/ai-studio') ?>" class="sidebar-link workspace-nav-link" data-title="Quản lý API">
                         <span class="nav-avatar-box nav-avatar-ai-settings">
                             <?= icon('nav_gemini_star', '', 18) ?>
                         </span>
                         <span class="nav-link-text">Quản lý API</span>
                     </a></li>
+                    <?php endif; ?>
                 </ul>
+                <?php endif; ?>
 
                 <div class="sidebar-heading" title="Tài khoản và bảo mật"><span>Tài khoản và bảo mật</span></div>
                 <ul class="sidebar-menu">
-                    <li><a href="<?= url('/auth/change-password') ?>" class="sidebar-link workspace-nav-link" data-title="Đổi mật khẩu admin">
+                    <li><a href="<?= url('/auth/change-password') ?>" class="sidebar-link workspace-nav-link" data-title="Đổi mật khẩu">
                         <span class="nav-avatar-box nav-avatar-password">
                             <?= icon('nav_security_key', '', 18) ?>
                         </span>
-                        <span class="nav-link-text">Đổi mật khẩu admin</span>
+                        <span class="nav-link-text">Đổi mật khẩu</span>
                     </a></li>
                 </ul>
             </div>
@@ -793,7 +840,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $shouldRedirectAdmin && $cleanReq !=
                     'hợp đồng điện tử sàn': 'Hợp đồng',
                     'hợp đồng điện tử': 'Hợp đồng',
                     'tiêu chí đánh giá 2 chiều': 'Tiêu chí ĐG',
-                    'kiểm duyệt đánh giá': 'Duyệt ĐG',
+                    'kiểm duyệt đánh giá': 'Đánh giá',
+        'quản lý đánh giá': 'Đánh giá',
                     'tài khoản hệ thống': 'Tài khoản',
                     'quản trị tài khoản': 'Tài khoản',
                     'tổng tài khoản': 'Tài khoản',

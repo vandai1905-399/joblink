@@ -160,12 +160,12 @@ class ReviewController {
     }
 
     /**
-     * Danh sách kiểm duyệt đánh giá (Admin)
+     * Danh sách quản lý đánh giá (Admin - xem và xóa nhận xét)
      */
     public function adminReviews() {
         AuthController::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
         $reviews = Review::all();
-        $pageTitle = 'Kiểm duyệt đánh giá - JobLink Admin';
+        $pageTitle = 'Quản lý đánh giá - JobLink Admin';
         require_once __DIR__ . '/admin_reviews.php';
     }
 
@@ -206,6 +206,158 @@ class ReviewController {
         $criteria = ReviewCriteria::all();
         $pageTitle = 'Cấu hình tiêu chí đánh giá - JobLink Admin';
         require_once __DIR__ . '/admin_review_criteria.php';
+    }
+
+    /**
+     * Admin thêm mới tiêu chí đánh giá
+     */
+    public function createReviewCriteria() {
+        AuthController::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+
+        $targetType = trim($_POST['target_type'] ?? '');
+        $criteriaName = trim($_POST['criteria_name'] ?? '');
+        $displayOrder = intval($_POST['display_order'] ?? 0);
+
+        $respond = function($success, $message, $statusCode = 200, $extra = []) use ($isAjax) {
+            if ($isAjax) {
+                http_response_code($statusCode);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(array_merge(['success' => $success, 'message' => $message], $extra), JSON_UNESCAPED_UNICODE);
+                exit();
+            }
+            if ($success) {
+                $_SESSION['flash_msg'] = $message;
+                $_SESSION['flash_type'] = 'success';
+            } else {
+                $_SESSION['flash_error'] = $message;
+            }
+            header('Location: ' . url('/admin/review-criteria'));
+            exit();
+        };
+
+        if (!in_array($targetType, ['employer', 'candidate'], true)) {
+            $respond(false, 'Vui lòng chọn đối tượng áp dụng hợp lệ!', 400);
+        }
+        if ($criteriaName === '') {
+            $respond(false, 'Vui lòng nhập tên tiêu chí đánh giá!', 400);
+        }
+        if (mb_strlen($criteriaName, 'UTF-8') > 150) {
+            $respond(false, 'Tên tiêu chí không được vượt quá 150 ký tự!', 400);
+        }
+        if (ReviewCriteria::existsName($targetType, $criteriaName)) {
+            $respond(false, 'Tiêu chí này đã tồn tại cho đối tượng áp dụng đã chọn!', 409);
+        }
+
+        $newId = ReviewCriteria::create([
+            'target_type'   => $targetType,
+            'criteria_name' => $criteriaName,
+            'display_order' => $displayOrder
+        ]);
+
+        if (!$newId) {
+            $respond(false, 'Không thể tạo tiêu chí mới, vui lòng thử lại!', 500);
+        }
+
+        $respond(true, 'Đã thêm tiêu chí đánh giá mới thành công!', 200, ['criteria_id' => intval($newId)]);
+    }
+
+    /**
+     * Admin cập nhật tiêu chí đánh giá
+     */
+    public function updateReviewCriteria($id) {
+        AuthController::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+        $criteriaId = intval($id);
+
+        $respond = function($success, $message, $statusCode = 200) use ($isAjax) {
+            if ($isAjax) {
+                http_response_code($statusCode);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => $success, 'message' => $message], JSON_UNESCAPED_UNICODE);
+                exit();
+            }
+            if ($success) {
+                $_SESSION['flash_msg'] = $message;
+                $_SESSION['flash_type'] = 'success';
+            } else {
+                $_SESSION['flash_error'] = $message;
+            }
+            header('Location: ' . url('/admin/review-criteria'));
+            exit();
+        };
+
+        $existing = ReviewCriteria::findById($criteriaId);
+        if (!$existing) {
+            $respond(false, 'Không tìm thấy tiêu chí cần chỉnh sửa!', 404);
+        }
+
+        $targetType = trim($_POST['target_type'] ?? '');
+        $criteriaName = trim($_POST['criteria_name'] ?? '');
+        $displayOrder = max(1, intval($_POST['display_order'] ?? 1));
+
+        if (!in_array($targetType, ['employer', 'candidate'], true)) {
+            $respond(false, 'Vui lòng chọn đối tượng áp dụng hợp lệ!', 400);
+        }
+        if ($criteriaName === '') {
+            $respond(false, 'Vui lòng nhập tên tiêu chí đánh giá!', 400);
+        }
+        if (mb_strlen($criteriaName, 'UTF-8') > 150) {
+            $respond(false, 'Tên tiêu chí không được vượt quá 150 ký tự!', 400);
+        }
+        if (ReviewCriteria::existsName($targetType, $criteriaName, $criteriaId)) {
+            $respond(false, 'Tiêu chí này đã tồn tại cho đối tượng áp dụng đã chọn!', 409);
+        }
+
+        $ok = ReviewCriteria::update($criteriaId, [
+            'target_type'   => $targetType,
+            'criteria_name' => $criteriaName,
+            'display_order' => $displayOrder
+        ]);
+
+        if (!$ok) {
+            $respond(false, 'Không thể cập nhật tiêu chí, vui lòng thử lại!', 500);
+        }
+
+        $respond(true, 'Đã cập nhật tiêu chí đánh giá thành công!');
+    }
+
+    /**
+     * Admin xoá tiêu chí đánh giá
+     */
+    public function deleteReviewCriteria($id) {
+        AuthController::checkRole(['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF']);
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+        $criteriaId = intval($id);
+
+        $respond = function($success, $message, $statusCode = 200) use ($isAjax) {
+            if ($isAjax) {
+                http_response_code($statusCode);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => $success, 'message' => $message], JSON_UNESCAPED_UNICODE);
+                exit();
+            }
+            if ($success) {
+                $_SESSION['flash_msg'] = $message;
+                $_SESSION['flash_type'] = 'success';
+            } else {
+                $_SESSION['flash_error'] = $message;
+            }
+            header('Location: ' . url('/admin/review-criteria'));
+            exit();
+        };
+
+        $existing = ReviewCriteria::findById($criteriaId);
+        if (!$existing) {
+            $respond(false, 'Không tìm thấy tiêu chí cần xoá!', 404);
+        }
+
+        $ok = ReviewCriteria::delete($criteriaId);
+        if (!$ok) {
+            $respond(false, 'Không thể xoá tiêu chí này, vui lòng thử lại!', 500);
+        }
+
+        $respond(true, 'Đã xoá tiêu chí đánh giá thành công!');
     }
 
     /**

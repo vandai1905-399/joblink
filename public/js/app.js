@@ -135,6 +135,8 @@ const AppCommon = {
         });
         // Tự động khởi tạo Header cố định trên đỉnh khi cuộn trang
         this.initStickyHeaders();
+        // Tự động cố định dòng tiêu đề (thead) cho toàn bộ bảng trong ứng dụng
+        this.initStickyTables();
     },
 
     // ============================================================================
@@ -195,6 +197,168 @@ const AppCommon = {
                 }
             }
         }
+    },
+
+    // ============================================================================
+    // 4. TỰ ĐỘNG CỐ ĐỊNH TIÊU ĐỀ BẢNG (STICKY THEAD) TRÊN TOÀN BỘ ỨNG DỤNG
+    // ============================================================================
+    initStickyTables() {
+        const self = this;
+        let rafScheduled = false;
+        let isSyncing = false;
+        let lastTopOffset = null;
+
+        const computeTopOffset = () => {
+            let offset = 0;
+            const stickyHeader = document.querySelector('.workspace-page-sticky-header, .workspace-zone-header');
+            if (stickyHeader) {
+                const cs = window.getComputedStyle(stickyHeader);
+                if (cs.display !== 'none' && cs.visibility !== 'hidden') {
+                    const rect = stickyHeader.getBoundingClientRect();
+                    const topCss = parseFloat(cs.top) || 0;
+                    if (rect.height > 0) {
+                        offset = Math.max(0, Math.floor(topCss + rect.height) - 1);
+                    }
+                }
+            } else {
+                const navbar = document.querySelector('header.navbar');
+                if (navbar) {
+                    const cs = window.getComputedStyle(navbar);
+                    if ((cs.position === 'sticky' || cs.position === 'fixed') && cs.display !== 'none') {
+                        const rect = navbar.getBoundingClientRect();
+                        if (rect.height > 0) {
+                            offset = Math.max(0, Math.floor(rect.height) - 1);
+                        }
+                    }
+                }
+            }
+            if (offset !== lastTopOffset) {
+                lastTopOffset = offset;
+                document.documentElement.style.setProperty('--sticky-table-top', offset + 'px');
+            }
+        };
+
+        const syncAllTables = () => {
+            if (isSyncing) return;
+            isSyncing = true;
+            try {
+                computeTopOffset();
+
+                const tables = document.querySelectorAll('table');
+                tables.forEach(table => {
+                    if (table.hasAttribute('data-no-sticky')) return;
+                    const thead = table.querySelector('thead');
+                    const ths = thead ? thead.querySelectorAll('th') : null;
+                    if (!ths || ths.length === 0) return;
+
+                    if (!table.classList.contains('sticky-thead-enabled')) {
+                        table.classList.add('sticky-thead-enabled');
+                    }
+
+                    // Đảm bảo nền ô tiêu đề luôn đục (không trong suốt làm lộ chữ bên dưới khi cuộn)
+                    ths.forEach(th => {
+                        if (!th.dataset.stickyBgChecked) {
+                            const bg = window.getComputedStyle(th).backgroundColor;
+                            if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') {
+                                th.style.backgroundColor = '#f8fafc';
+                            }
+                            th.dataset.stickyBgChecked = '1';
+                        }
+                    });
+
+                    // Bảng nằm trong modal / hộp thoại cuộn riêng -> giữ nguyên container cuộn của modal
+                    if (table.closest('.modal, [id*="Modal"], .staff-modal-body, .history-modal-body, .dialog-box')) {
+                        table.classList.add('sticky-thead-local');
+                        return;
+                    }
+
+                    // Kiểm tra wrapper .table-responsive: nếu không tràn ngang thì dùng overflow: clip
+                    // để sticky bám theo khung nhìn trang; nếu tràn ngang thì dùng scrollbox cố định chiều cao
+                    const wrapper = table.closest('.table-responsive');
+                    if (wrapper && wrapper.offsetParent !== null) {
+                        const needsXScroll = table.scrollWidth > (wrapper.clientWidth + 2);
+                        if (needsXScroll) {
+                            if (wrapper.classList.contains('sticky-table-clip')) wrapper.classList.remove('sticky-table-clip');
+                            if (!wrapper.classList.contains('sticky-table-scrollbox')) wrapper.classList.add('sticky-table-scrollbox');
+                        } else {
+                            if (wrapper.classList.contains('sticky-table-scrollbox')) wrapper.classList.remove('sticky-table-scrollbox');
+                            if (!wrapper.classList.contains('sticky-table-clip')) wrapper.classList.add('sticky-table-clip');
+                        }
+                    }
+
+                    // Nếu bảng nằm trong container có thanh cuộn riêng (overflow-x hoặc overflow-y là auto/scroll)
+                    // thì tiêu đề sticky phải bám top: 0px của container đó, KHÔNG đẩy xuống theo --sticky-table-top của trang ngoài
+                    let hasLocalScrollAncestor = false;
+                    let scrollCheck = table.parentElement;
+                    while (scrollCheck && scrollCheck !== document.body && scrollCheck !== document.documentElement) {
+                        const scs = window.getComputedStyle(scrollCheck);
+                        if (
+                            scs.overflowY === 'auto' || scs.overflowY === 'scroll' ||
+                            scs.overflowX === 'auto' || scs.overflowX === 'scroll'
+                        ) {
+                            hasLocalScrollAncestor = true;
+                            break;
+                        }
+                        scrollCheck = scrollCheck.parentElement;
+                    }
+                    table.classList.toggle('sticky-thead-local', hasLocalScrollAncestor);
+
+                    // Gỡ bẫy overflow: hidden trên các thẻ cha (như .card) bằng overflow: clip (chỉ khi không có local scroll ancestor)
+                    if (!hasLocalScrollAncestor) {
+                        let el = (wrapper || table).parentElement;
+                        while (el && el !== document.body && el !== document.documentElement) {
+                            if (el.classList.contains('embedded-content-wrapper') || el.classList.contains('master-tab-panel-root') || el.tagName === 'MAIN') {
+                                break;
+                            }
+                            if (!el.classList.contains('sticky-table-ancestor-clip')) {
+                                const cs = window.getComputedStyle(el);
+                                const hasVerticalScroll = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && cs.maxHeight !== 'none';
+                                if (!hasVerticalScroll && (cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.overflowY === 'hidden')) {
+                                    el.classList.add('sticky-table-ancestor-clip');
+                                }
+                            }
+                            el = el.parentElement;
+                        }
+                    }
+                });
+            } finally {
+                isSyncing = false;
+            }
+        };
+
+        const scheduleSync = () => {
+            if (isSyncing || rafScheduled) return;
+            rafScheduled = true;
+            requestAnimationFrame(() => {
+                rafScheduled = false;
+                syncAllTables();
+            });
+        };
+
+        // Chạy ngay và cập nhật khi resize / load xong font-ảnh / đổi tab động
+        syncAllTables();
+        window.addEventListener('resize', scheduleSync, { passive: true });
+        window.addEventListener('load', scheduleSync);
+
+        const stickyHeader = document.querySelector('.workspace-page-sticky-header, .workspace-zone-header, header.navbar');
+        if (stickyHeader && typeof ResizeObserver !== 'undefined') {
+            try {
+                const ro = new ResizeObserver(scheduleSync);
+                ro.observe(stickyHeader);
+            } catch (e) {}
+        }
+
+        if (typeof MutationObserver !== 'undefined') {
+            const mo = new MutationObserver(scheduleSync);
+            mo.observe(document.body, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['hidden', 'style', 'class']
+            });
+        }
+
+        self.syncStickyTables = syncAllTables;
     }
 };
 

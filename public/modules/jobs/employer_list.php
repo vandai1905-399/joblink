@@ -2,8 +2,7 @@
 
 <div class="container">
     <div style="margin-bottom: 2rem;">
-        <h1 class="section-title">danh sách Nhà tuyển dụng Uy tín</h1>
-        <p class="section-subtitle">Tất cả doanh nghiệp, cửa hàng và cơ sở kinh doanh đã nộp giấy phép kinh doanh và được thẩm định</p>
+        <h1 class="section-title" style="margin: 0;">Danh sách nhà tuyển dụng uy tín</h1>
     </div>
 
     <div class="grid-employers" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">

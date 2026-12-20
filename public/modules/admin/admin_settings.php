@@ -3,12 +3,9 @@ $activeTab = $_GET['tab'] ?? 'mail';
 ?>
 
 <div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--dark); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
         <?= icon('sliders', 'text-primary', 26) ?> Thiết lập hệ thống và Cấu hình Sàn JobLink
     </h1>
-    <p style="color: var(--slate-500); font-size: 0.95rem; margin-top: 0.25rem;">
-        Cấu hình toàn diện máy chủ gửi thư Gmail SMTP, Chữ ký số Sàn JobLink Root CA, Google AI Gemini và Quy chế ràng buộc điểm uy tín người lao động.
-    </p>
 </div>
 
 <!-- TAB NAVIGATION -->
@@ -113,7 +110,7 @@ $activeTab = $_GET['tab'] ?? 'mail';
     <!-- TAB 2: PLATFORM ROOT CA -->
     <div class="card">
         <div style="margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
-            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">chứng thư số gốc sàn JobLink (Platform root CA)</h3>
+            <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Chứng thư số gốc sàn JobLink (Platform Root CA)</h3>
             <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
                 Dùng để ký số đại diện Ban quản trị hệ thống JobLink trên các Hợp đồng điện tử với Doanh nghiệp và văn bản chứng thực.
             </p>
@@ -283,7 +280,7 @@ function sendTestMail() {
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
             <div>
-                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">hồ sơ Cá nhân và Định danh quản trị viên</h3>
+                <h3 style="margin: 0; font-size: 1.2rem; color: #0f172a;">Hồ sơ cá nhân và định danh quản trị viên</h3>
                 <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: #64748b;">
                     Cập nhật tên hiển thị, số điện thoại nội bộ, email và ảnh đại diện của bạn trên hệ thống JobLink.
                 </p>
@@ -313,7 +310,7 @@ function sendTestMail() {
                     <small style="color: #64748b; font-size: 0.75rem;">Tên đăng nhập quản trị viên được bảo lưu</small>
                 </div>
                 <div>
-                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">vai trò Phân quyền</label>
+                    <label style="font-weight: 700; font-size: 0.85rem; color: #334155; margin-bottom: 0.35rem; display: block;">Vai trò phân quyền</label>
                     <input type="text" class="form-control" value="<?= htmlspecialchars($adminUser['role_name'] ?? $adminUser['role_code'] ?? '') ?>" disabled style="background: #f1f5f9; cursor: not-allowed; width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid #cbd5e1;">
                     <small style="color: #64748b; font-size: 0.75rem;">Phân quyền bởi Super Admin</small>
                 </div>

@@ -495,6 +495,104 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
         border-color: #0d9488;
     }
 
+    /* Tooltip nổi giải trình ngắn gọn nguồn gốc mức lương gợi ý */
+    .salary-source-tooltip {
+        position: fixed;
+        z-index: 99999;
+        width: 340px;
+        max-width: calc(100vw - 24px);
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 10px;
+        padding: 0.65rem 0.8rem;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.26);
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.14s ease, transform 0.14s ease;
+        font-size: 0.75rem;
+        line-height: 1.45;
+    }
+    .salary-source-tooltip.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .sst-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.3rem 0.5rem;
+        margin-bottom: 0.42rem;
+        padding-bottom: 0.36rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .sst-title {
+        font-weight: 800;
+        font-size: 0.78rem;
+        color: #ffffff;
+        white-space: nowrap;
+    }
+    .sst-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.1rem 0.45rem;
+        border-radius: 999px;
+        font-size: 0.67rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .sst-badge-db {
+        background: rgba(16, 185, 129, 0.18);
+        color: #6ee7b7;
+        border: 1px solid rgba(52, 211, 153, 0.32);
+    }
+    .sst-badge-cat {
+        background: rgba(56, 189, 248, 0.18);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+    .sst-badge-def {
+        background: rgba(251, 191, 36, 0.18);
+        color: #fcd34d;
+        border: 1px solid rgba(251, 191, 36, 0.32);
+    }
+    .sst-headline {
+        color: #e2e8f0;
+        margin-bottom: 0.36rem;
+    }
+    .sst-headline:last-child {
+        margin-bottom: 0;
+    }
+    .sst-ref-job {
+        background: rgba(30, 41, 59, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-left: 3px solid #2dd4bf;
+        border-radius: 6px;
+        padding: 0.38rem 0.52rem;
+        margin-bottom: 0.38rem;
+    }
+    .sst-ref-job:last-child {
+        margin-bottom: 0;
+    }
+    .sst-ref-job-title {
+        font-weight: 700;
+        color: #5eead4;
+        font-size: 0.74rem;
+    }
+    .sst-ref-job-meta {
+        color: #cbd5e1;
+        font-size: 0.71rem;
+        margin-top: 0.1rem;
+    }
+    .sst-calc {
+        color: #cbd5e1;
+        font-size: 0.72rem;
+        padding-top: 0.32rem;
+        border-top: 1px dashed rgba(148, 163, 184, 0.2);
+    }
+
     .btn-dyn-zero {
         padding: 2px 8px;
         font-size: 0.74rem;
@@ -630,8 +728,7 @@ $customMatchingNotes = $currentMatchingCriteria['custom_notes'] ?? '';
     <!-- Header trang gọn gàng -->
     <div class="job-form-header">
         <div>
-            <h1><?= isset($job) ? 'Chỉnh sửa tin tuyển dụng' : 'Đăng tin tuyển dụng mới' ?></h1>
-            <p>Hoàn thiện thông tin vị trí, lịch làm việc và tiêu chuẩn tuyển dụng theo từng mục bên dưới</p>
+            <h1 style="margin: 0;"><?= isset($job) ? 'Chỉnh sửa tin tuyển dụng' : 'Đăng tin tuyển dụng mới' ?></h1>
         </div>
         <div style="display: flex; gap: 0.6rem; align-items: center;">
             <a href="<?= url('/employer/jobs') ?>" class="btn btn-outline btn-sm" style="padding: 0.52rem 1.05rem; font-size: 0.86rem;">Hủy bỏ</a>
@@ -1463,20 +1560,119 @@ document.addEventListener('DOMContentLoaded', function() {
             .trim();
     }
 
+    // Tooltip nổi giải trình nguồn gốc mức lương khi đưa chuột vào các nút Thấp nhất / Trung bình / Cao nhất
+    let salarySourceTooltipEl = null;
+    function getSalarySourceTooltip() {
+        if (!salarySourceTooltipEl) {
+            salarySourceTooltipEl = document.createElement('div');
+            salarySourceTooltipEl.id = 'salarySourceTooltip';
+            salarySourceTooltipEl.className = 'salary-source-tooltip';
+            salarySourceTooltipEl.setAttribute('role', 'tooltip');
+            document.body.appendChild(salarySourceTooltipEl);
+        }
+        return salarySourceTooltipEl;
+    }
+
+    function hideSalarySourceTooltip() {
+        if (salarySourceTooltipEl) {
+            salarySourceTooltipEl.classList.remove('is-visible');
+        }
+    }
+
+    function showSalarySourceTooltip(anchorEl, presetTitle, rawLabel, sourceInfo) {
+        if (!anchorEl || !sourceInfo) return;
+        const tip = getSalarySourceTooltip();
+        const kind = sourceInfo.kind || 'default_baseline';
+        const badgeCls = kind === 'database'
+            ? 'sst-badge-db'
+            : (kind === 'category_baseline' ? 'sst-badge-cat' : 'sst-badge-def');
+        const headingLabel = presetTitle ? ('Gợi ý ' + presetTitle.toLowerCase()) : 'Mức lương gợi ý';
+
+        let html = `
+            <div class="sst-header">
+                <span class="sst-title">${escapeHtml(headingLabel)} · ${escapeHtml(rawLabel)}</span>
+                <span class="sst-badge ${badgeCls}">${escapeHtml(sourceInfo.badge || 'Tham chiếu')}</span>
+            </div>
+            <div class="sst-headline">${escapeHtml(sourceInfo.headline || '')}</div>
+        `;
+
+        if (sourceInfo.reference_job && sourceInfo.reference_job.title) {
+            html += `
+                <div class="sst-ref-job">
+                    <div class="sst-ref-job-title">${escapeHtml(sourceInfo.reference_job.title)}</div>
+                    <div class="sst-ref-job-meta">${escapeHtml(sourceInfo.reference_job.employer || 'Doanh nghiệp')} · <strong>${escapeHtml(sourceInfo.reference_job.salary_formatted || '')}</strong></div>
+                </div>
+            `;
+        }
+
+        if (sourceInfo.calc_note) {
+            html += `<div class="sst-calc">${escapeHtml(sourceInfo.calc_note)}</div>`;
+        }
+
+        tip.innerHTML = html;
+        tip.style.left = '-9999px';
+        tip.style.top = '-9999px';
+        tip.classList.add('is-visible');
+
+        const rect = anchorEl.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        const margin = 10;
+
+        let left = rect.left + (rect.width - tipRect.width) / 2;
+        if (left < margin) left = margin;
+        if (left + tipRect.width > window.innerWidth - margin) {
+            left = window.innerWidth - tipRect.width - margin;
+        }
+
+        // Ưu tiên hiển thị phía trên nút; nếu không đủ chỗ thì hiển thị phía dưới
+        let top = rect.top - tipRect.height - 8;
+        if (top < margin) {
+            top = rect.bottom + 8;
+        }
+        if (top + tipRect.height > window.innerHeight - margin) {
+            top = Math.max(margin, window.innerHeight - tipRect.height - margin);
+        }
+
+        tip.style.left = Math.round(left) + 'px';
+        tip.style.top = Math.round(top) + 'px';
+    }
+
+    function bindPresetHoverTooltip(btn, presetTitle, rawLabel, sourceInfo) {
+        btn.addEventListener('mouseenter', () => showSalarySourceTooltip(btn, presetTitle, rawLabel, sourceInfo));
+        btn.addEventListener('mouseleave', hideSalarySourceTooltip);
+        btn.addEventListener('focus', () => showSalarySourceTooltip(btn, presetTitle, rawLabel, sourceInfo));
+        btn.addEventListener('blur', hideSalarySourceTooltip);
+    }
+
+    window.addEventListener('scroll', hideSalarySourceTooltip, true);
+
     function renderFallbackPresets(type) {
         const cfg = config[type] || config['full_time'];
         if (!presetContainer) return;
         presetContainer.innerHTML = '';
+        const typeLabel = type === 'part_time' ? 'Bán thời gian' : (type === 'temporary' ? 'Thời vụ' : 'Toàn thời gian');
         (cfg.presets || []).slice(0, 3).forEach((p, idx) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             const isRec = (idx === 1);
             btn.className = 'btn-preset-salary' + (isRec ? ' recommended' : '');
             const shortLabel = formatCompactPresetLabel(p.label);
-            const prefix = idx === 0 ? 'Thấp nhất: ' : (isRec ? 'Trung bình: ' : 'Cao nhất: ');
-            btn.innerHTML = `${isRec ? '<?= icon('check_circle', '', 11) ?> ' : ''}<span>${prefix}<b>${escapeHtml(shortLabel)}</b></span>`;
+            const badgeTitle = idx === 0 ? 'Thấp nhất' : (isRec ? 'Trung bình' : 'Cao nhất');
+            btn.innerHTML = `${isRec ? '<?= icon('check_circle', '', 11) ?> ' : ''}<span>${badgeTitle}: <b>${escapeHtml(shortLabel)}</b></span>`;
+            const unitTxt = type === 'part_time' ? 'đ/giờ' : (type === 'temporary' ? 'đ/ca' : 'đ/tháng');
+            const rawLabel = Number(p.value).toLocaleString('vi-VN') + ' ' + unitTxt;
+            bindPresetHoverTooltip(btn, badgeTitle, rawLabel, {
+                kind: 'default_baseline',
+                badge: 'Mặc định · ' + typeLabel,
+                headline: `Chưa có tin mẫu · Dùng mức ${badgeTitle.toLowerCase()} mặc định (${typeLabel}).`,
+                calc_note: '',
+                reference_job: null,
+                factors: [],
+                matched_count: 0
+            });
             btn.addEventListener('click', function(e) {
                 e.preventDefault();
+                hideSalarySourceTooltip();
                 salaryInput.value = p.value.toLocaleString('vi-VN');
                 handleSalaryInput();
                 salaryInput.focus();
@@ -1497,11 +1693,23 @@ document.addEventListener('DOMContentLoaded', function() {
             btn.type = 'button';
             const isRec = p.is_recommended;
             btn.className = 'btn-preset-salary' + (isRec ? ' recommended' : '');
-            btn.title = (p.badge ? p.badge + ': ' : '') + p.label;
             const shortLabel = formatCompactPresetLabel(p.label);
             btn.innerHTML = `${isRec ? '<?= icon('check_circle', '', 11) ?> ' : ''}<span>${escapeHtml(p.badge || '')}: <b>${escapeHtml(shortLabel)}</b></span>`;
+            const unitTxt = data.unit ? ('đ/' + data.unit) : '';
+            const rawLabel = Number(p.value).toLocaleString('vi-VN') + (unitTxt ? ' ' + unitTxt : '');
+            const sourceInfo = p.source_info || {
+                kind: data.source_type === 'database' ? 'database' : 'default_baseline',
+                badge: data.source_type === 'database' ? (`CSDL JobLink (${data.matched_count || 0} tin)`) : 'Khung tham chiếu JobLink',
+                headline: p.description || 'Mức lương tham chiếu từ hệ thống JobLink.',
+                calc_note: '',
+                reference_job: null,
+                factors: [],
+                matched_count: data.matched_count || 0
+            };
+            bindPresetHoverTooltip(btn, p.badge || 'Gợi ý', rawLabel, sourceInfo);
             btn.addEventListener('click', function(e) {
                 e.preventDefault();
+                hideSalarySourceTooltip();
                 salaryInput.value = Number(p.value).toLocaleString('vi-VN');
                 handleSalaryInput();
                 salaryInput.focus();

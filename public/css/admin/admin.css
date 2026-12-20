@@ -77,11 +77,11 @@
 
 .role-admin .btn-acc-action,
 .embedded-body .btn-acc-action {
-    min-height: 32px;
-    padding: 0.4rem 0.7rem !important;
-    border-radius: 8px !important;
+    min-height: 30px;
+    padding: 0.34rem 0.48rem !important;
+    border-radius: 7px !important;
     border-width: 1px !important;
-    font-size: 0.78rem !important;
+    font-size: 0.76rem !important;
     font-weight: 600 !important;
     line-height: 1.2;
     box-shadow: none !important;
@@ -263,4 +263,30 @@
     height: 1px;
     background: #f1f5f9;
     margin: 0.25rem 0.35rem;
+}
+
+/* Kéo dài nền trắng của bảng danh sách xuống hết chiều cao màn hình hiện tại */
+body.embedded-body:has(.adm-fullheight-card, .adm-fullheight-table) {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+body.embedded-body:has(.adm-fullheight-card, .adm-fullheight-table) .embedded-content-wrapper {
+    flex: 1 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding-bottom: 1rem !important;
+}
+.adm-fullheight-card {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0 !important;
+}
+.adm-fullheight-card > .table-responsive,
+.adm-fullheight-table {
+    flex: 1 0 auto;
+    margin-bottom: 0 !important;
 }
