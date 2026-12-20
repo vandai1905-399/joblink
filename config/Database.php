@@ -1,17 +1,19 @@
 <?php
 
+require_once __DIR__ . '/Environment.php';
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
 class Database {
 
-    private static $host     = "localhost";           // Hostname: 'localhost' trên hosting / 127.0.0.1
-    private static $port     = 3306;                  // Cổng MySQL (3306)
-    private static $db_name  = "";    
-    private static $username = "";    
-    private static $password = "";          
-    private static $charset  = "utf8mb4";             
+    private static $host     = "localhost";
+    private static $port     = 3306;
+    private static $db_name  = "";
+    private static $username = "";
+    private static $password = "";
+    private static $charset  = "utf8mb4";
 
     private static $cachedConn = null;
     private static $connectionAttempted = false;
@@ -32,15 +34,29 @@ class Database {
 
         self::$connectionAttempted = true;
 
-        $dbName   = "";
-        $username = "";
-        $password = "";
-        $port     = 3306;
+        $dbName   = EnvironmentConfig::get('DB_NAME');
+        $username = EnvironmentConfig::get('DB_USERNAME');
+        $password = EnvironmentConfig::get('DB_PASSWORD');
+        $port     = (int)EnvironmentConfig::get('DB_PORT', '3306');
+
+        self::$db_name = $dbName;
+        self::$username = $username;
+        self::$password = $password;
+        self::$port = $port;
+
+        if ($dbName === '' || $username === '' || $password === '') {
+            self::$lastError = 'Database credentials are not configured.';
+            error_log("[JobLink DB Connection failed] " . self::$lastError);
+            return null;
+        }
 
         // TỰ ĐỘNG ƯU TIÊN HOST CHÍNH XÁC ĐỂ KẾT NỐI TỨC THÌ
         $isWindows = (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN');
+        $configuredHost = EnvironmentConfig::get('DB_HOST');
 
-        if ($isWindows) {
+        if ($configuredHost !== '') {
+            $hostsToTry = [$configuredHost];
+        } elseif ($isWindows) {
             $hostsToTry = ['103.97.126.29'];
         } else {
             $hostsToTry = ['localhost', '127.0.0.1', '103.97.126.29'];
@@ -52,8 +68,9 @@ class Database {
         }
 
         foreach ($hostsToTry as $host) {
+            self::$host = $host;
             $isLocalHost = ($host === 'localhost' || $host === '127.0.0.1');
-            $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=utf8mb4";
+            $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=" . self::$charset;
             $baseOptions = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -98,7 +115,7 @@ class Database {
             'port'     => self::$port,
             'db_name'  => self::$db_name,
             'username' => self::$username,
-            'password' => self::$password
+            'password_configured' => self::$password !== ''
         ];
     }
 

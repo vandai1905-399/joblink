@@ -5,12 +5,12 @@
  * Hỗ trợ chế độ Local AI Engine (chạy 100% nội bộ, không cần API ngoài) và Google Gemini AI
  */
 
+require_once __DIR__ . '/Environment.php';
 require_once __DIR__ . '/Database.php';
 
 class AIConfig {
-    // Chế độ AI mặc định: 'cloud' (Google Gemini AI Cloud với API Key tích hợp sẵn trong code)
+    // Chế độ AI mặc định: 'cloud' (Google Gemini AI Cloud)
     public const DEFAULT_ENGINE_MODE = 'cloud';
-    public const GOOGLE_API_KEY      = '';
     public const GEMINI_MODEL        = 'gemini-4-hydrogen';
     public const API_BASE_URL        = 'https://generativelanguage.googleapis.com/v1beta/models/';
     public const REQUEST_TIMEOUT     = 20;
@@ -232,7 +232,7 @@ class AIConfig {
 
         self::$cachedSettings = [
             'ai_engine_mode'     => self::DEFAULT_ENGINE_MODE, // 'local' hoặc 'gemini'
-            'gemini_api_key'     => self::GOOGLE_API_KEY,
+            'gemini_api_key'     => self::getApiKey(),
             'gemini_model'       => self::GEMINI_MODEL,
             'gemini_is_active'   => '1',
             'gemini_temperature' => '0.2'
@@ -294,7 +294,7 @@ class AIConfig {
     }
 
     /**
-     * Lấy chế độ chạy AI: luôn sử dụng Google Gemini Cloud với API Key tích hợp sẵn trong code
+     * Lấy chế độ chạy AI
      */
     public static function getEngineMode() {
         return self::DEFAULT_ENGINE_MODE;
@@ -302,7 +302,6 @@ class AIConfig {
 
     /**
      * Kiểm tra xem hệ thống có đang ở chế độ Local engine không
-     * Khi API Key được nhúng sẵn trong code thì luôn chạy Cloud (Local chỉ làm fallback khi mất mạng/API lỗi)
      */
     public static function isLocalMode() {
         return empty(self::getApiKey());
@@ -340,10 +339,10 @@ class AIConfig {
     }
 
     /**
-     * Lấy API Key trực tiếp từ hằng số nhúng sẵn trong code (không lấy từ DB hay ENV)
+     * Lấy API Key từ biến môi trường hoặc file .env cục bộ
      */
     public static function getApiKey() {
-        return trim(self::GOOGLE_API_KEY);
+        return EnvironmentConfig::get('GEMINI_API_KEY');
     }
 
     /**
@@ -385,7 +384,7 @@ class AIConfig {
             'project_name'       => self::PROJECT_NAME,
             'billing_tier'       => self::BILLING_TIER,
             'endpoint'           => self::API_BASE_URL,
-            'key_source'         => 'Embedded in code (config/AIConfig.php)',
+            'key_source'         => 'Environment variable GEMINI_API_KEY or local .env file',
             'masked_key'         => self::getMaskedApiKey(),
             'highest_model'      => $highestModel,
             'highest_display'    => $meta[$highestModel]['display_name'] ?? $highestModel,
