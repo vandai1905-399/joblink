@@ -39,7 +39,7 @@ class JobPostController {
 
         // CỔNG THÔNG TIN CHUNG DÀNH CHO KHÁCH và NGƯỜI DÙNG TRANG CHỦ
         $jobs = JobPost::allApproved();
-        $employers = UserEmployer::all();
+        $employers = UserEmployer::getHomepageFeatured();
 
         // 1. Gợi ý việc làm cho Người lao động (AI Smart job recommendations)
         $recommendedJobs = [];

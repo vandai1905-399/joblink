@@ -34,6 +34,30 @@ class UserEmployer {
         }
     }
 
+    public static function getHomepageFeatured() {
+        $db = Database::getConnection();
+        if (!$db) return [];
+
+        try {
+            return $db->query("
+                SELECT e.*,
+                    ds.serial_number as digital_cert_serial, ds.issuer_ca as digital_cert_ca, ds.cert_fingerprint as digital_cert_fp,
+                    COALESCE((SELECT ROUND(AVG(overall_rating),1) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review'), e.avg_rating, 5.0) as avg_rating,
+                    COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.employer_id = e.employer_id AND r.review_type='employer_review'), e.total_reviews, 0) as total_reviews
+                FROM user_employers e
+                JOIN user_accounts a ON e.account_id = a.account_id
+                JOIN user_roles r ON a.user_role_id = r.user_role_id
+                LEFT JOIN digital_signatures ds ON e.employer_id = ds.employer_id AND ds.status = 'active'
+                WHERE r.role_code = 'EMPLOYER_ADMIN'
+                ORDER BY (e.digital_signature_status = 'verified') DESC, e.employer_id ASC
+                LIMIT 4
+            ")->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("[UserEmployer::getHomepageFeatured Error] " . $e->getMessage());
+            return [];
+        }
+    }
+
     public static function findById($id) {
         $db = Database::getConnection();
         if (!$db) return null;
