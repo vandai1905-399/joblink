@@ -367,13 +367,27 @@
             }, 60);
         }
 
-        function initHistory() {
+        let historySyncedFromServer = false;
+
+        function initHistory(forceFetch = false) {
             const localItems = getStoredHistory();
             if (localItems && localItems.length > 0) {
                 serverHistoryCache = localItems;
+                historySyncedFromServer = true;
                 renderFullConversation(localItems);
                 return;
             }
+
+            // Không gọi API /api/ai/chat/history tự động trên mỗi lần tải trang khi chưa mở hộp chat Joby
+            const emptyCheckedKey = 'joby_hist_checked_' + (window.JOBY_USER_ID || 'guest');
+            if (!forceFetch) {
+                renderFullConversation([]);
+                return;
+            }
+            if (historySyncedFromServer || sessionStorage.getItem(emptyCheckedKey) === '1') {
+                return;
+            }
+            historySyncedFromServer = true;
 
             let baseUrl = (typeof window.APP_URL !== 'undefined' ? window.APP_URL : '');
             if (!baseUrl) {
@@ -393,6 +407,7 @@
                         renderFullConversation(data.history);
                     } else {
                         serverHistoryCache = [];
+                        sessionStorage.setItem(emptyCheckedKey, '1');
                         renderFullConversation([]);
                     }
                 })
@@ -402,8 +417,8 @@
                 });
         }
 
-        // Tải lại lịch sử hội thoại khi widget khởi chạy
-        initHistory();
+        // Chỉ render từ bộ nhớ cục bộ khi tải trang, trì hoãn gọi server cho tới khi người dùng bấm mở Joby
+        initHistory(false);
 
         // 3. Event listeners và Auto-dismiss Timer
         const btnToggle = document.getElementById('ai-chat-btn-toggle');
@@ -526,7 +541,9 @@
                     setStoredHistory(serverHistoryCache);
                     renderFullConversation(serverHistoryCache);
                 } else {
-                    initHistory();
+                    historySyncedFromServer = false;
+                    sessionStorage.removeItem('joby_hist_checked_' + (window.JOBY_USER_ID || 'guest'));
+                    initHistory(true);
                 }
                 toggleHistoryPanel(false);
             });
@@ -772,6 +789,7 @@
             if (isOpen) {
                 windowDiv.classList.add('open');
                 dismissBubble();
+                initHistory(true);
                 updateWindowPosition();
                 const container = document.getElementById('ai-messages-container');
                 if (container) {

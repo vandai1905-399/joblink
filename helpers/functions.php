@@ -16,6 +16,54 @@ date_default_timezone_set('Asia/Ho_Chi_Minh');
 // ============================================================================
 spl_autoload_register(function ($class) {
     $classClean = basename(str_replace('\\', '/', $class));
+
+    // Bản đồ đường dẫn tĩnh O(1) tránh chạy glob() quét ổ đĩa Windows trên mỗi class
+    static $classMap = [
+        'Database'                => '/config/Database.php',
+        'EnvironmentConfig'       => '/config/Environment.php',
+        'AIConfig'                => '/config/AIConfig.php',
+        'DialogHelper'            => '/helpers/dialog_helper.php',
+        'AIService'               => '/services/AIService.php',
+        'AIDatabaseQueryService'  => '/services/AIDatabaseQueryService.php',
+        'DigitalSignatureService' => '/services/DigitalSignatureService.php',
+        'GeoService'              => '/services/GeoService.php',
+        'MailService'             => '/services/MailService.php',
+        'PermissionService'       => '/services/PermissionService.php',
+        'ProfileHistoryService'   => '/services/ProfileHistoryService.php',
+        'SalaryBenchmarkService'  => '/services/SalaryBenchmarkService.php',
+        'AuthController'          => '/public/modules/auth/AuthController.php',
+        'Auth'                    => '/public/modules/auth/AuthController.php',
+        'UserAccount'             => '/public/modules/auth/UserAccount.php',
+        'UserRole'                => '/public/modules/auth/UserRole.php',
+        'UserStaff'               => '/public/modules/admin/UserStaff.php',
+        'DigitalSignature'        => '/public/modules/admin/DigitalSignature.php',
+        'PlatformContract'        => '/public/modules/admin/PlatformContract.php',
+        'JobPostController'       => '/public/modules/jobs/JobPostController.php',
+        'JobPost'                 => '/public/modules/jobs/JobPost.php',
+        'Job'                     => '/public/modules/jobs/Job.php',
+        'JobRequestController'    => '/public/modules/applications/JobRequestController.php',
+        'JobRequest'              => '/public/modules/applications/JobRequest.php',
+        'JobSaved'                => '/public/modules/applications/JobSaved.php',
+        'MeetingController'       => '/public/modules/meetings/MeetingController.php',
+        'CandidateMeeting'        => '/public/modules/meetings/CandidateMeeting.php',
+        'MessageController'       => '/public/modules/messages/MessageController.php',
+        'Message'                 => '/public/modules/messages/Message.php',
+        'UserSeeker'              => '/public/modules/profiles/UserSeeker.php',
+        'UserEmployer'            => '/public/modules/profiles/UserEmployer.php',
+        'EmployerCriteria'        => '/public/modules/profiles/EmployerCriteria.php',
+        'ReviewController'        => '/public/modules/reviews/ReviewController.php',
+        'Review'                  => '/public/modules/reviews/Review.php',
+        'ReviewCriteria'          => '/public/modules/reviews/ReviewCriteria.php',
+    ];
+
+    if (isset($classMap[$classClean])) {
+        $mappedPath = ROOT_PATH . $classMap[$classClean];
+        if (is_file($mappedPath)) {
+            require_once $mappedPath;
+            return;
+        }
+    }
+
     $snakeCase = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $classClean));
 
     // Tìm trong helpers, config, services
@@ -49,6 +97,25 @@ spl_autoload_register(function ($class) {
         }
     }
 });
+
+/**
+ * Nhả khóa phiên PHP sớm trên các request GET chỉ đọc khi không có flash message chờ hiển thị,
+ * giúp các tab / AJAX song song không phải xếp hàng chờ nhau.
+ */
+if (!function_exists('releaseSessionLockIfSafe')) {
+    function releaseSessionLockIfSafe() {
+        if (
+            ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+            && session_status() === PHP_SESSION_ACTIVE
+            && empty($_SESSION['flash_msg'])
+            && empty($_SESSION['flash_error'])
+            && empty($_SESSION['flash_success'])
+            && empty($_SESSION['flash_warning'])
+        ) {
+            session_write_close();
+        }
+    }
+}
 
 // ============================================================================
 // CÁC HÀM TIỆN ÍCH URL và GIAO DIỆN
@@ -956,103 +1023,105 @@ function getHeaderNotificationsData($user = null) {
             $result['recent_messages'] = $conversations;
         }
 
-        // 2. LẤY THÔNG BÁO HOẠT ĐỘNG THEO ROLE
+        // 2. LẤY THÔNG BÁO HOẠT ĐỘNG THEO ROLE (gộp thành 1 câu UNION ALL mỗi vai trò để tiết kiệm round-trip WAN)
         $notis = [];
         if ($role === 'EMPLOYER_ADMIN') {
-            $employer = class_exists('UserEmployer') ? UserEmployer::findByAccountId($accountId) : null;
-            $eid = $employer['employer_id'] ?? 0;
+            $eid = intval($user['profile']['employer_id'] ?? 0);
+            if ($eid <= 0 && class_exists('UserEmployer')) {
+                $employer = UserEmployer::findByAccountId($accountId);
+                $eid = intval($employer['employer_id'] ?? 0);
+            }
             if ($eid > 0) {
-                // Hồ sơ ứng tuyển mới
-                $stmtApps = $db->prepare("
-                    SELECT r.request_id, r.applied_at as created_at, s.full_name as title, p.job_title as subtitle,
-                           'application' as type, '/employer/applications' as link
-                    FROM job_requests r
-                    JOIN job_posts p ON r.job_post_id = p.job_post_id
-                    JOIN user_seekers s ON r.seeker_id = s.seeker_id
-                    WHERE p.employer_id = :eid AND r.request_status = 'applied'
-                    ORDER BY r.applied_at DESC LIMIT 5
+                $stmtEmpNotis = $db->prepare("
+                    (SELECT r.request_id AS ref_id, r.applied_at AS created_at, s.full_name AS title, p.job_title AS subtitle,
+                            'application' AS type, '/employer/applications' AS link,
+                            NULL AS extra_decision, NULL AS extra_onboarding, NULL AS extra_account_id
+                     FROM job_requests r
+                     JOIN job_posts p ON r.job_post_id = p.job_post_id
+                     JOIN user_seekers s ON r.seeker_id = s.seeker_id
+                     WHERE p.employer_id = :eid1 AND r.request_status = 'applied'
+                     ORDER BY r.applied_at DESC LIMIT 5)
+                    UNION ALL
+                    (SELECT m.meeting_id AS ref_id, CONCAT(m.meeting_date, ' ', m.start_time) AS created_at, s.full_name AS title, p.job_title AS subtitle,
+                            'meeting' AS type, '/employer/meetings' AS link,
+                            NULL AS extra_decision, NULL AS extra_onboarding, NULL AS extra_account_id
+                     FROM candidate_meetings m
+                     JOIN job_requests r ON m.request_id = r.request_id
+                     JOIN job_posts p ON r.job_post_id = p.job_post_id
+                     JOIN user_seekers s ON r.seeker_id = s.seeker_id
+                     WHERE p.employer_id = :eid2 AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()
+                     ORDER BY m.meeting_date ASC, m.start_time ASC LIMIT 3)
+                    UNION ALL
+                    (SELECT r.request_id AS ref_id, r.seeker_decision_at AS created_at, s.full_name AS title, p.job_title AS subtitle,
+                            'offer_decision' AS type, '' AS link,
+                            r.seeker_decision AS extra_decision, r.onboarding_details AS extra_onboarding, s.account_id AS extra_account_id
+                     FROM job_requests r
+                     JOIN job_posts p ON r.job_post_id = p.job_post_id
+                     JOIN user_seekers s ON r.seeker_id = s.seeker_id
+                     WHERE p.employer_id = :eid3
+                       AND r.request_status IN ('accepted', 'invitation_accepted')
+                       AND r.seeker_decision IN ('confirmed', 'declined')
+                       AND r.seeker_decision_at IS NOT NULL
+                     ORDER BY r.seeker_decision_at DESC LIMIT 5)
                 ");
-                $stmtApps->execute([':eid' => $eid]);
-                $notis = array_merge($notis, $stmtApps->fetchAll(PDO::FETCH_ASSOC));
-
-                // Lịch phỏng vấn sắp tới
-                $stmtMeet = $db->prepare("
-                    SELECT m.meeting_id, CONCAT(m.meeting_date, ' ', m.start_time) as created_at, s.full_name as title, p.job_title as subtitle,
-                           'meeting' as type, '/employer/meetings' as link
-                    FROM candidate_meetings m
-                    JOIN job_requests r ON m.request_id = r.request_id
-                    JOIN job_posts p ON r.job_post_id = p.job_post_id
-                    JOIN user_seekers s ON r.seeker_id = s.seeker_id
-                    WHERE p.employer_id = :eid AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()
-                    ORDER BY m.meeting_date ASC, m.start_time ASC LIMIT 3
-                ");
-                $stmtMeet->execute([':eid' => $eid]);
-                $notis = array_merge($notis, $stmtMeet->fetchAll(PDO::FETCH_ASSOC));
-
-                // Phản hồi xác nhận đi làm / từ chối từ ứng viên
-                $stmtDec = $db->prepare("
-                    SELECT r.request_id, r.seeker_decision, r.seeker_decision_at as created_at,
-                           r.onboarding_details, s.full_name, s.account_id as seeker_account_id,
-                           p.job_title
-                    FROM job_requests r
-                    JOIN job_posts p ON r.job_post_id = p.job_post_id
-                    JOIN user_seekers s ON r.seeker_id = s.seeker_id
-                    WHERE p.employer_id = :eid
-                      AND r.request_status IN ('accepted', 'invitation_accepted')
-                      AND r.seeker_decision IN ('confirmed', 'declined')
-                      AND r.seeker_decision_at IS NOT NULL
-                    ORDER BY r.seeker_decision_at DESC LIMIT 5
-                ");
-                $stmtDec->execute([':eid' => $eid]);
-                foreach ($stmtDec->fetchAll(PDO::FETCH_ASSOC) as $decRow) {
-                    $onb = !empty($decRow['onboarding_details']) ? json_decode($decRow['onboarding_details'], true) : null;
-                    $dateLabel = (!empty($onb['start_date']) && strtotime($onb['start_date']) !== false)
-                        ? ' · Ngày đi làm: ' . date('d/m/Y', strtotime($onb['start_date']))
-                        : '';
-                    $isConf = (($decRow['seeker_decision'] ?? '') === 'confirmed');
-                    $notis[] = [
-                        'request_id' => $decRow['request_id'],
-                        'created_at' => $decRow['created_at'],
-                        'title'      => ($isConf ? 'Xác nhận đi làm: ' : 'Từ chối nhận việc: ') . $decRow['full_name'],
-                        'subtitle'   => $decRow['job_title'] . ($isConf ? $dateLabel : ''),
-                        'type'       => 'offer_decision',
-                        'link'       => '/employer/messages?partner_id=' . intval($decRow['seeker_account_id']),
-                    ];
+                $stmtEmpNotis->execute([':eid1' => $eid, ':eid2' => $eid, ':eid3' => $eid]);
+                foreach ($stmtEmpNotis->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    if ($row['type'] === 'offer_decision') {
+                        $onb = !empty($row['extra_onboarding']) ? json_decode($row['extra_onboarding'], true) : null;
+                        $dateLabel = (!empty($onb['start_date']) && strtotime($onb['start_date']) !== false)
+                            ? ' · Ngày đi làm: ' . date('d/m/Y', strtotime($onb['start_date']))
+                            : '';
+                        $isConf = (($row['extra_decision'] ?? '') === 'confirmed');
+                        $notis[] = [
+                            'request_id' => $row['ref_id'],
+                            'created_at' => $row['created_at'],
+                            'title'      => ($isConf ? 'Xác nhận đi làm: ' : 'Từ chối nhận việc: ') . $row['title'],
+                            'subtitle'   => $row['subtitle'] . ($isConf ? $dateLabel : ''),
+                            'type'       => 'offer_decision',
+                            'link'       => '/employer/messages?partner_id=' . intval($row['extra_account_id']),
+                        ];
+                    } else {
+                        $notis[] = [
+                            'ref_id'     => $row['ref_id'],
+                            'created_at' => $row['created_at'],
+                            'title'      => $row['title'],
+                            'subtitle'   => $row['subtitle'],
+                            'type'       => $row['type'],
+                            'link'       => $row['link'],
+                        ];
+                    }
                 }
                 usort($notis, function ($a, $b) {
                     return strtotime($b['created_at'] ?? '0') <=> strtotime($a['created_at'] ?? '0');
                 });
             }
         } elseif ($role === 'JOB_SEEKER') {
-            $seeker = class_exists('UserSeeker') ? UserSeeker::findByAccountId($accountId) : null;
-            $sid = $seeker['seeker_id'] ?? 0;
+            $sid = intval($user['profile']['seeker_id'] ?? 0);
+            if ($sid <= 0 && class_exists('UserSeeker')) {
+                $seeker = UserSeeker::findByAccountId($accountId);
+                $sid = intval($seeker['seeker_id'] ?? 0);
+            }
             if ($sid > 0) {
-                // Cập nhật trạng thái ứng tuyển
-                $stmtReqs = $db->prepare("
-                    SELECT r.request_id, r.status_updated_at as created_at, e.employer_name as title, p.job_title as subtitle,
-                           r.request_status as status, 'job_status' as type, '/seeker/applied-jobs' as link
-                    FROM job_requests r
-                    JOIN job_posts p ON r.job_post_id = p.job_post_id
-                    JOIN user_employers e ON p.employer_id = e.employer_id
-                    WHERE r.seeker_id = :sid AND r.status_updated_at IS NOT NULL
-                    ORDER BY r.status_updated_at DESC LIMIT 5
+                $stmtSeekerNotis = $db->prepare("
+                    (SELECT r.request_id AS ref_id, r.status_updated_at AS created_at, e.employer_name AS title, p.job_title AS subtitle,
+                            r.request_status AS status, 'job_status' AS type, '/seeker/applied-jobs' AS link
+                     FROM job_requests r
+                     JOIN job_posts p ON r.job_post_id = p.job_post_id
+                     JOIN user_employers e ON p.employer_id = e.employer_id
+                     WHERE r.seeker_id = :sid1 AND r.status_updated_at IS NOT NULL
+                     ORDER BY r.status_updated_at DESC LIMIT 5)
+                    UNION ALL
+                    (SELECT m.meeting_id AS ref_id, CONCAT(m.meeting_date, ' ', m.start_time) AS created_at, e.employer_name AS title, p.job_title AS subtitle,
+                            m.meeting_status AS status, 'meeting' AS type, '/seeker/meetings' AS link
+                     FROM candidate_meetings m
+                     JOIN job_requests r ON m.request_id = r.request_id
+                     JOIN job_posts p ON r.job_post_id = p.job_post_id
+                     JOIN user_employers e ON p.employer_id = e.employer_id
+                     WHERE r.seeker_id = :sid2 AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()
+                     ORDER BY m.meeting_date ASC, m.start_time ASC LIMIT 3)
                 ");
-                $stmtReqs->execute([':sid' => $sid]);
-                $notis = array_merge($notis, $stmtReqs->fetchAll(PDO::FETCH_ASSOC));
-
-                // Lịch phỏng vấn
-                $stmtMeet = $db->prepare("
-                    SELECT m.meeting_id, CONCAT(m.meeting_date, ' ', m.start_time) as created_at, e.employer_name as title, p.job_title as subtitle,
-                           'meeting' as type, '/seeker/meetings' as link
-                    FROM candidate_meetings m
-                    JOIN job_requests r ON m.request_id = r.request_id
-                    JOIN job_posts p ON r.job_post_id = p.job_post_id
-                    JOIN user_employers e ON p.employer_id = e.employer_id
-                    WHERE r.seeker_id = :sid AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()
-                    ORDER BY m.meeting_date ASC, m.start_time ASC LIMIT 3
-                ");
-                $stmtMeet->execute([':sid' => $sid]);
-                $notis = array_merge($notis, $stmtMeet->fetchAll(PDO::FETCH_ASSOC));
+                $stmtSeekerNotis->execute([':sid1' => $sid, ':sid2' => $sid]);
+                $notis = array_merge($notis, $stmtSeekerNotis->fetchAll(PDO::FETCH_ASSOC));
             }
         } elseif (in_array($role, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'])) {
             // Gộp tin tuyển dụng chờ duyệt + doanh nghiệp chờ xác minh trong 1 câu UNION ALL (tiết kiệm 1 round-trip)

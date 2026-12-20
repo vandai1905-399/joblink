@@ -30,9 +30,12 @@ class JobRequestController {
             $threshold = 70;
         }
 
-        // 1. Lấy danh sách tin tuyển dụng đang mở (approved) của NTD
+        // 1. Lấy danh sách tin tuyển dụng đang mở (approved) của NTD & nạp trước tiêu chí lọc để dùng chung
         $allEmployerJobs = JobPost::getByEmployer($employer['employer_id']);
         $activeJobs = array_values(array_filter($allEmployerJobs, fn($j) => $j['post_status'] === 'approved'));
+        require_once __DIR__ . '/../profiles/EmployerCriteria.php';
+        $employerCriteriaList = EmployerCriteria::getByEmployer($employer['employer_id']);
+        AIService::seedJobsCache($activeJobs, $employer);
 
         // 2. Lấy danh sách Kho hồ sơ Talent pool (Đã từng ứng tuyển / phỏng vấn nhưng hẹn dịp sau)
         $talentPoolCandidates = JobRequest::getTalentPoolByEmployer($employer['employer_id']);
@@ -87,9 +90,6 @@ class JobRequestController {
                 $unqualifiedCandidates[] = $cand;
             }
         }
-
-        require_once __DIR__ . '/../profiles/EmployerCriteria.php';
-        $employerCriteriaList = EmployerCriteria::getByEmployer($employer['employer_id']);
 
         $pageTitle = 'Quản lý NLĐ Đề xuất và Kho hồ sơ Tiềm năng - JobLink';
         require_once __DIR__ . '/employer_recommended_candidates.php';

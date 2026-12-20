@@ -86,11 +86,23 @@ class Router {
                 [$controllerClass, $methodName] = explode('@', $handler);
                 
                 $controllerClassClean = basename(str_replace('\\', '/', $controllerClass));
-                $controllerFile = null;
+                static $controllerMap = [
+                    'JobPostController'    => '/../public/modules/jobs/JobPostController.php',
+                    'AuthController'       => '/../public/modules/auth/AuthController.php',
+                    'JobRequestController' => '/../public/modules/applications/JobRequestController.php',
+                    'MeetingController'    => '/../public/modules/meetings/MeetingController.php',
+                    'MessageController'    => '/../public/modules/messages/MessageController.php',
+                    'ReviewController'     => '/../public/modules/reviews/ReviewController.php',
+                ];
+                $controllerFile = isset($controllerMap[$controllerClassClean])
+                    ? (__DIR__ . $controllerMap[$controllerClassClean])
+                    : null;
 
-                $matches = glob(__DIR__ . '/../public/modules/*/' . $controllerClassClean . '.php');
-                if (!empty($matches)) {
-                    $controllerFile = $matches[0];
+                if (!$controllerFile || !is_file($controllerFile)) {
+                    $matches = glob(__DIR__ . '/../public/modules/*/' . $controllerClassClean . '.php');
+                    if (!empty($matches)) {
+                        $controllerFile = $matches[0];
+                    }
                 }
 
                 if ($controllerFile && file_exists($controllerFile)) {

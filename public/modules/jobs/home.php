@@ -331,6 +331,12 @@ ob_start();
                 </div>
             </div>
 
+            <?php if (empty($homeCandidatesLoaded)): ?>
+                <div id="homeEmployerRecommendationsStatus" class="card" role="status" style="text-align: center; padding: 1.5rem; color: #64748b;">
+                    Mở tab này để tải gợi ý ứng viên.
+                </div>
+            <?php endif; ?>
+
             <!-- PHẦN 1: ỨNG VIÊN ĐẠT CHUẨN (HIỂN THỊ LÊN) -->
             <div style="margin-bottom: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
@@ -415,7 +421,7 @@ ob_start();
                     <?php endforeach; ?>
                 </div>
 
-                <div id="homeEmptyQualified" class="card" style="display: <?= empty($homeQualifiedCandidates) ? 'block' : 'none' ?>; text-align: center; padding: 2rem 1rem; color: #64748b; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 10px; margin-top: 0.65rem;">
+                <div id="homeEmptyQualified" class="card" style="display: <?= !empty($homeCandidatesLoaded) && empty($homeQualifiedCandidates) ? 'block' : 'none' ?>; text-align: center; padding: 2rem 1rem; color: #64748b; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 10px; margin-top: 0.65rem;">
                     <p style="font-size: 0.85rem; margin: 0; color: #475569;">
                         Không có ứng viên nào đạt hạn mức <span class="home-threshold-val"><?= $homeThreshold ?>%</span>. Hãy kéo giảm hạn mức ở thanh trượt trên.
                     </p>
@@ -483,7 +489,7 @@ ob_start();
                     <?php endforeach; ?>
                 </div>
 
-                <div id="homeEmptyUnqualified" class="card" style="display: <?= empty($homeUnqualifiedCandidates) ? 'block' : 'none' ?>; text-align: center; padding: 1rem; color: #059669; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; margin-top: 0.65rem;">
+                <div id="homeEmptyUnqualified" class="card" style="display: <?= !empty($homeCandidatesLoaded) && empty($homeUnqualifiedCandidates) ? 'block' : 'none' ?>; text-align: center; padding: 1rem; color: #059669; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; margin-top: 0.65rem;">
                     <p style="font-size: 0.8rem; margin: 0; font-weight: 600;">✓ Toàn bộ ứng viên đều đạt hạn mức bạn đã đặt.</p>
                 </div>
             </div>
@@ -740,6 +746,9 @@ ob_start();
 </section>
 
 <script>
+let homeEmployerRecommendationsLoaded = <?= !empty($homeCandidatesLoaded) ? 'true' : 'false' ?>;
+let homeEmployerRecommendationsLoading = false;
+
 function switchHomeRecTab(tab) {
     const seekerPane = document.getElementById('homeRecSeekerPane');
     const employerPane = document.getElementById('homeRecEmployerPane');
@@ -772,6 +781,53 @@ function switchHomeRecTab(tab) {
             btnSeeker.style.color = '#ffffff';
             btnSeeker.style.boxShadow = 'none';
         }
+        loadHomeEmployerRecommendations();
+    }
+}
+
+async function loadHomeEmployerRecommendations() {
+    if (homeEmployerRecommendationsLoaded || homeEmployerRecommendationsLoading) return;
+
+    const pane = document.getElementById('homeRecEmployerPane');
+    const status = document.getElementById('homeEmployerRecommendationsStatus');
+    if (!pane || !status) return;
+
+    homeEmployerRecommendationsLoading = true;
+    status.textContent = 'Đang tải gợi ý ứng viên...';
+
+    try {
+        const requestUrl = new URL(window.location.href);
+        requestUrl.searchParams.set('load_employer_recommendations', '1');
+        const response = await fetch(requestUrl.toString(), {
+            headers: { 'Accept': 'text/html' }
+        });
+        if (!response.ok) {
+            throw new Error('Không tải được gợi ý ứng viên (HTTP ' + response.status + ').');
+        }
+
+        const html = await response.text();
+        const loadedDocument = new DOMParser().parseFromString(html, 'text/html');
+        const loadedPane = loadedDocument.getElementById('homeRecEmployerPane');
+        if (!loadedPane) {
+            throw new Error('Phản hồi không có nội dung gợi ý ứng viên.');
+        }
+
+        pane.innerHTML = loadedPane.innerHTML;
+        pane.style.display = 'block';
+        homeEmployerRecommendationsLoaded = true;
+        initializeHomeRecommendationControls(pane);
+    } catch (error) {
+        console.error('Unable to load home employer recommendations:', error);
+        status.textContent = 'Không thể tải gợi ý ứng viên. Vui lòng thử lại.';
+        const retryButton = document.createElement('button');
+        retryButton.type = 'button';
+        retryButton.className = 'btn btn-outline btn-sm';
+        retryButton.textContent = 'Thử lại';
+        retryButton.addEventListener('click', loadHomeEmployerRecommendations);
+        status.appendChild(document.createElement('br'));
+        status.appendChild(retryButton);
+    } finally {
+        homeEmployerRecommendationsLoading = false;
     }
 }
 
@@ -875,20 +931,24 @@ function applyHomeThreshold(threshold) {
     if (emptyUnqualified) emptyUnqualified.style.display = countUnqual === 0 ? 'block' : 'none';
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-    const slider = document.getElementById('homeThresholdSlider');
+function initializeHomeRecommendationControls(root = document) {
+    const slider = root.querySelector('#homeThresholdSlider');
     if (slider) {
         slider.addEventListener('input', function() {
             applyHomeThreshold(this.value);
         });
     }
 
-    document.querySelectorAll('.home-preset').forEach(btn => {
+    root.querySelectorAll('.home-preset').forEach(btn => {
         btn.addEventListener('click', function() {
             const pVal = parseInt(this.getAttribute('data-preset'), 10);
             applyHomeThreshold(pVal);
         });
     });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeHomeRecommendationControls();
 });
 </script>
 

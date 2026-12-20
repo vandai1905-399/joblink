@@ -465,11 +465,39 @@ document.addEventListener('DOMContentLoaded', function () {
         window.location.href = url.toString();
     };
 
-    // 6. Polling thời gian thực kiểm tra tin nhắn mới
-    function pollNewMessages() {
-        if (!isPolling || !currentPartnerId || !config.routes.getThread) return;
+    // 6. Polling thời gian thực kiểm tra tin nhắn mới (tối ưu: chỉ chạy khi tab đang hiển thị + gửi after_id)
+    let isPollInFlight = false;
 
-        fetch(`${config.routes.getThread}?partner_id=${currentPartnerId}`, {
+    function getLastRenderedMessageId() {
+        let maxId = 0;
+        document.querySelectorAll('.chat-message-row[data-msg-id]').forEach(el => {
+            const id = parseInt(el.getAttribute('data-msg-id'), 10);
+            if (!isNaN(id) && id > maxId) maxId = id;
+        });
+        return maxId;
+    }
+
+    function isChatTabVisible() {
+        if (document.hidden) return false;
+        try {
+            if (window.frameElement) {
+                const panel = window.frameElement.closest('.master-tab-panel');
+                if (panel && !panel.classList.contains('active')) {
+                    return false;
+                }
+            }
+        } catch (e) {}
+        return true;
+    }
+
+    function pollNewMessages() {
+        if (!isPolling || isPollInFlight || !currentPartnerId || !config.routes.getThread) return;
+        if (!isChatTabVisible()) return;
+
+        isPollInFlight = true;
+        const afterId = getLastRenderedMessageId();
+
+        fetch(`${config.routes.getThread}?partner_id=${currentPartnerId}&poll=1&after_id=${afterId}`, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(res => res.json())
@@ -498,12 +526,20 @@ document.addEventListener('DOMContentLoaded', function () {
         })
         .catch(err => {
             // im lặng khi lỗi mạng nền
+        })
+        .finally(() => {
+            isPollInFlight = false;
         });
     }
 
-    // Bật polling mỗi 3.5 giây
+    // Bật polling mỗi 6 giây (tự động tạm dừng khi tab bị ẩn để không chiếm băng thông / DB)
     if (currentPartnerId > 0) {
-        setInterval(pollNewMessages, 3500);
+        setInterval(pollNewMessages, 6000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                pollNewMessages();
+            }
+        });
     }
 
     // 7. Gợi ý trả lời nhanh (AI Quick reply chips)

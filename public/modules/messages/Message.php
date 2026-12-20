@@ -119,6 +119,62 @@ class Message {
     }
 
     /**
+     * Lấy các tin nhắn mới sau $afterId (tối ưu cho AJAX polling: 1 truy vấn duy nhất, chỉ markAsRead khi có tin mới đến)
+     */
+    public static function getNewMessages($myAccountId, $partnerAccountId, $afterId = 0) {
+        $db = Database::getConnection();
+        if (!$db) return [];
+
+        try {
+            $me = intval($myAccountId);
+            $partner = intval($partnerAccountId);
+            $after = max(0, intval($afterId));
+
+            $stmt = $db->prepare("
+                SELECT m.*,
+                       COALESCE(e.employer_name, s.full_name, st.full_name, a.username) as sender_name,
+                       COALESCE(s.avatar_url, e.avatar_url, st.avatar_url, '') as sender_avatar,
+                       r.role_code as sender_role_code
+                FROM messages m
+                JOIN user_accounts a ON m.sender_account_id = a.account_id
+                JOIN user_roles r ON a.user_role_id = r.user_role_id
+                LEFT JOIN user_employers e ON a.account_id = e.account_id
+                LEFT JOIN user_seekers s ON a.account_id = s.account_id
+                LEFT JOIN user_staffs st ON a.account_id = st.account_id
+                WHERE m.message_id > :after_id
+                  AND (
+                        (m.sender_account_id = :me1 AND m.receiver_account_id = :p1)
+                     OR (m.sender_account_id = :p2 AND m.receiver_account_id = :me2)
+                  )
+                ORDER BY m.message_id ASC
+            ");
+
+            $stmt->execute([
+                ':after_id' => $after,
+                ':me1' => $me,
+                ':p1' => $partner,
+                ':p2' => $partner,
+                ':me2' => $me
+            ]);
+
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Chỉ gọi UPDATE is_read khi thực sự có tin nhắn chưa đọc gửi đến mình
+            foreach ($rows as $row) {
+                if (intval($row['sender_account_id'] ?? 0) === $partner && empty($row['is_read'])) {
+                    self::markAsRead($me, $partner);
+                    break;
+                }
+            }
+
+            return $rows;
+        } catch (PDOException $e) {
+            error_log("[Message::getNewMessages Error] " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
      * Lấy thông tin chi tiết của đối tác chat
      */
     public static function getPartnerInfo($partnerAccountId) {

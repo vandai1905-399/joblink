@@ -62,33 +62,63 @@ class Database {
             $hostsToTry = ['localhost', '127.0.0.1', '103.97.126.29'];
         }
 
-        // Tránh treo 21s do socket persistent chết trên WAN khi kết nối từ Windows tới hosting từ xa
+        // Giữ timeout đọc ngắn khi kết nối WAN từ Windows để phát hiện nhanh socket chết (tránh treo 21s)
         if ($isWindows && function_exists('ini_set')) {
-            @ini_set('mysqlnd.net_read_timeout', '8');
+            @ini_set('mysqlnd.net_read_timeout', '5');
         }
 
         foreach ($hostsToTry as $host) {
             self::$host = $host;
             $isLocalHost = ($host === 'localhost' || $host === '127.0.0.1');
             $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset=" . self::$charset;
+            $usePersistent = (PHP_SAPI !== 'cli');
             $baseOptions = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => true,
                 PDO::ATTR_TIMEOUT            => 4,
-                PDO::ATTR_PERSISTENT         => $isLocalHost,
+                PDO::ATTR_PERSISTENT         => $usePersistent,
             ];
+            if (!$isLocalHost && defined('PDO::MYSQL_ATTR_COMPRESS')) {
+                $baseOptions[PDO::MYSQL_ATTR_COMPRESS] = true;
+            }
+
+            $stampFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR
+                . 'joblink_db_alive_' . md5($host . ':' . $port . ':' . $dbName) . '.ts';
+            $now = time();
+            $lastAlive = ($usePersistent && !$isLocalHost && is_file($stampFile)) ? (int)@filemtime($stampFile) : 0;
+
             try {
                 $conn = new PDO($dsn, $username, $password, $baseOptions);
+
+                // Với kết nối persistent qua WAN: chỉ kiểm tra lại nếu đã nghỉ > 90s để tránh mất thêm 1 RTT khi đang thao tác liên tục
+                if ($usePersistent && !$isLocalHost && $lastAlive > 0 && ($now - $lastAlive) > 90) {
+                    try {
+                        $conn->query('SELECT 1');
+                    } catch (Throwable $pingEx) {
+                        $conn = null;
+                        $freshOptions = $baseOptions;
+                        $freshOptions[PDO::ATTR_PERSISTENT] = false;
+                        $conn = new PDO($dsn, $username, $password, $freshOptions);
+                    }
+                }
+
+                if ($usePersistent && !$isLocalHost && ($now - $lastAlive) >= 15) {
+                    @touch($stampFile);
+                }
+
                 self::$cachedConn = $conn;
                 self::$lastError = null;
                 return self::$cachedConn;
             } catch (Throwable $e) {
-                if ($isLocalHost) {
-                    // Nếu kết nối persistent cục bộ bị reset -> thử tạo kết nối mới không persistent
+                if ($usePersistent) {
+                    // Nếu kết nối persistent bị reset/chết -> tạo ngay kết nối mới không persistent
                     try {
                         $baseOptions[PDO::ATTR_PERSISTENT] = false;
                         $conn = new PDO($dsn, $username, $password, $baseOptions);
+                        if (!$isLocalHost) {
+                            @touch($stampFile);
+                        }
                         self::$cachedConn = $conn;
                         self::$lastError = null;
                         return self::$cachedConn;

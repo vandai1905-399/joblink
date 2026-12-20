@@ -456,33 +456,77 @@ class AIService {
      * @param int $limit
      * @return array
      */
-    public static function recommendJobsForSeeker($seekerId, $limit = 6) {
+    public static function recommendJobsForSeeker($seekerId, $limit = 6, array $preloaded = []) {
         $db = Database::getConnection();
         if (!$db) return [];
 
         try {
-            // 1. Lấy thông tin hồ sơ người lao động
-            $stmt = $db->prepare("SELECT * FROM user_seekers WHERE seeker_id = :id");
-            $stmt->execute([':id' => $seekerId]);
-            $seeker = $stmt->fetch(PDO::FETCH_ASSOC);
+            $sId = intval($seekerId);
+
+            // 1. Lấy thông tin hồ sơ người lao động (ưu tiên dữ liệu đã nạp sẵn / cache)
+            if (!empty($preloaded['seeker']) && is_array($preloaded['seeker'])) {
+                $seeker = $preloaded['seeker'];
+                self::$cachedSeekers[$sId] = $seeker;
+            } elseif (isset(self::$cachedSeekers[$sId]) && is_array(self::$cachedSeekers[$sId])) {
+                $seeker = self::$cachedSeekers[$sId];
+            } else {
+                $stmt = $db->prepare("SELECT * FROM user_seekers WHERE seeker_id = :id");
+                $stmt->execute([':id' => $sId]);
+                $seeker = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($seeker) {
+                    self::$cachedSeekers[$sId] = $seeker;
+                }
+            }
 
             if (!$seeker) return [];
 
-            // 2. Lấy danh sách việc làm đã duyệt còn hạn
-            $stmtJobs = $db->query("
-                SELECT p.*, e.employer_name, e.avatar_url, e.address as employer_address, e.avg_rating as employer_rating, e.business_field
-                FROM job_posts p
-                JOIN user_employers e ON p.employer_id = e.employer_id
-                WHERE p.post_status = 'approved'
-                ORDER BY p.posted_at DESC
-            ");
-            $allJobs = $stmtJobs->fetchAll(PDO::FETCH_ASSOC);
+            // 2. Lấy danh sách việc làm đã duyệt (tái sử dụng nếu controller đã nạp sẵn)
+            if (array_key_exists('jobs', $preloaded) && is_array($preloaded['jobs'])) {
+                $allJobs = $preloaded['jobs'];
+            } else {
+                $stmtJobs = $db->query("
+                    SELECT p.*, e.employer_name, e.avatar_url, e.address as employer_address, e.avg_rating as employer_rating, e.business_field
+                    FROM job_posts p
+                    JOIN user_employers e ON p.employer_id = e.employer_id
+                    WHERE p.post_status = 'approved'
+                    ORDER BY p.posted_at DESC
+                ");
+                $allJobs = $stmtJobs->fetchAll(PDO::FETCH_ASSOC);
+            }
 
             if (empty($allJobs)) return [];
 
-            // 3. Lấy lịch sử đã ứng tuyển và đã lưu của Seeker để tăng tính thông minh
-            $appliedJobIds = $db->query("SELECT job_post_id FROM job_requests WHERE seeker_id = " . intval($seekerId))->fetchAll(PDO::FETCH_COLUMN) ?: [];
-            $savedJobIds = $db->query("SELECT job_post_id FROM job_saved WHERE seeker_id = " . intval($seekerId))->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            // 3. Lấy lịch sử đã ứng tuyển và đã lưu (tái sử dụng nếu có sẵn, hoặc gộp 1 câu UNION ALL)
+            if (array_key_exists('applied_ids', $preloaded) && array_key_exists('saved_ids', $preloaded)) {
+                $appliedJobIds = $preloaded['applied_ids'];
+                $savedJobIds = $preloaded['saved_ids'];
+                self::$cachedApplied[$sId] = $appliedJobIds;
+                self::$cachedSaved[$sId] = $savedJobIds;
+            } elseif (isset(self::$cachedApplied[$sId]) && isset(self::$cachedSaved[$sId])) {
+                $appliedJobIds = self::$cachedApplied[$sId];
+                $savedJobIds = self::$cachedSaved[$sId];
+            } else {
+                $appliedJobIds = [];
+                $savedJobIds = [];
+                $histRows = $db->query("
+                    SELECT 'a' AS kind, job_post_id FROM job_requests WHERE seeker_id = {$sId}
+                    UNION ALL
+                    SELECT 's' AS kind, job_post_id FROM job_saved WHERE seeker_id = {$sId}
+                ")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($histRows as $hr) {
+                    if ($hr['kind'] === 'a') {
+                        $appliedJobIds[] = $hr['job_post_id'];
+                    } else {
+                        $savedJobIds[] = $hr['job_post_id'];
+                    }
+                }
+                self::$cachedApplied[$sId] = $appliedJobIds;
+                self::$cachedSaved[$sId] = $savedJobIds;
+            }
+
+            // 4. Nạp trước toàn bộ tiêu chí nhà tuyển dụng trong 1 truy vấn duy nhất (triệt tiêu N+1)
+            require_once __DIR__ . '/../public/modules/profiles/EmployerCriteria.php';
+            EmployerCriteria::primeForEmployers(array_column($allJobs, 'employer_id'));
 
             $scoredJobs = [];
             foreach ($allJobs as $job) {
@@ -802,7 +846,7 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
      * @param int $limit
      * @return array
      */
-    public static function matchCandidatesForJob($jobPostId, $limit = 10) {
+    public static function matchCandidatesForJob($jobPostId, $limit = 10, $preloadedReqs = null) {
         $db = Database::getConnection();
         if (!$db) return [];
 
@@ -825,12 +869,25 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không kèm Markdown block) c�
             }
             if (!$job) return [];
 
-            // Lấy danh sách trạng thái ứng tuyển/lời mời hiện có của tin này
-            $stmtReqs = $db->prepare("SELECT request_id, seeker_id, request_status, applied_at FROM job_requests WHERE job_post_id = :jid");
-            $stmtReqs->execute([':jid' => $jobPostId]);
+            // Lấy danh sách trạng thái ứng tuyển/lời mời hiện có của tin này (tái sử dụng nếu controller đã nạp)
             $existingReqs = [];
-            while ($r = $stmtReqs->fetch(PDO::FETCH_ASSOC)) {
-                $existingReqs[$r['seeker_id']] = $r;
+            if (is_array($preloadedReqs)) {
+                foreach ($preloadedReqs as $r) {
+                    if (intval($r['job_post_id'] ?? 0) === $jId) {
+                        $existingReqs[$r['seeker_id']] = $r;
+                    }
+                }
+            } else {
+                $stmtReqs = $db->prepare("SELECT request_id, seeker_id, request_status, applied_at FROM job_requests WHERE job_post_id = :jid");
+                $stmtReqs->execute([':jid' => $jId]);
+                while ($r = $stmtReqs->fetch(PDO::FETCH_ASSOC)) {
+                    $existingReqs[$r['seeker_id']] = $r;
+                }
+            }
+
+            if (!empty($job['employer_id'])) {
+                require_once __DIR__ . '/../public/modules/profiles/EmployerCriteria.php';
+                EmployerCriteria::primeForEmployers([$job['employer_id']]);
             }
 
             $stmtSeekers = $db->query("

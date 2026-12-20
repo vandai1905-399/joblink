@@ -26,6 +26,31 @@ class JobPost {
         }
     }
 
+    public static function getRecentApproved($limit = 3, $excludeId = 0) {
+        $db = Database::getConnection();
+        if (!$db) return [];
+
+        try {
+            $lim = max(1, intval($limit));
+            $ex = intval($excludeId);
+            $whereExclude = $ex > 0 ? " AND p.job_post_id != {$ex}" : "";
+            $stmt = $db->query("
+                SELECT p.*, e.employer_name, e.avatar_url, e.address as employer_address, e.avg_rating,
+                       e.digital_signature_status, ds.serial_number as digital_cert_serial, ds.issuer_ca as digital_cert_ca
+                FROM job_posts p
+                JOIN user_employers e ON p.employer_id = e.employer_id
+                LEFT JOIN digital_signatures ds ON e.employer_id = ds.employer_id AND ds.status = 'active'
+                WHERE p.post_status = 'approved'{$whereExclude}
+                ORDER BY p.priority_level DESC, (e.digital_signature_status = 'verified') DESC, p.is_featured DESC, p.posted_at DESC
+                LIMIT {$lim}
+            ");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("[JobPost::getRecentApproved Error] " . $e->getMessage());
+            return [];
+        }
+    }
+
     public static function all() {
         $db = Database::getConnection();
         if (!$db) return [];

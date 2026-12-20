@@ -38,113 +38,127 @@ class AuthController {
         $role = $user['role_code'] ?? '';
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
 
-        // Đồng bộ trạng thái hoạt động, vai trò, nhân viên liên kết & quyền trong 1 câu JOIN duy nhất (giảm từ 8 câu SQL -> 1 câu)
+        // Đồng bộ trạng thái hoạt động, vai trò, nhân viên liên kết & quyền trong 1 câu JOIN duy nhất
+        // Cache kết quả trong phiên 25s cho request GET để tránh tốn thêm 1 round-trip WAN trên từng cú click mở tab
         if (PermissionService::isSystemStaffRole($role) && !empty($user['account_id'])) {
-            PermissionService::ensureSchema();
-            $db = Database::getConnection();
             $aid = intval($user['account_id']);
-            $freshAcc = null;
-            $linkedStaff = null;
-            $resolvedPerms = null;
+            $isGetRequest = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET');
+            $lastSyncedAt = intval($user['_staff_synced_at'] ?? 0);
+            $canReuseSync = $isGetRequest
+                && $lastSyncedAt > 0
+                && (time() - $lastSyncedAt) < 25
+                && isset($user['permissions'])
+                && is_array($user['permissions']);
 
-            if ($db) {
-                try {
-                    $stmt = $db->prepare("
-                        SELECT a.account_id, a.username, a.email, a.account_status, a.user_role_id, a.has_custom_permissions,
-                               r.role_code, r.role_name,
-                               s.staff_id, s.full_name AS s_full_name, s.department AS s_department, s.position AS s_position,
-                               s.phone_number AS s_phone_number, s.avatar_url AS s_avatar_url, s.work_status AS s_work_status,
-                               s.created_at AS s_created_at,
-                               GROUP_CONCAT(sp.permission_key ORDER BY sp.id ASC SEPARATOR ',') AS custom_perm_keys
-                        FROM user_accounts a
-                        JOIN user_roles r ON a.user_role_id = r.user_role_id
-                        LEFT JOIN user_staffs s ON s.account_id = a.account_id
-                        LEFT JOIN staff_permissions sp ON sp.account_id = a.account_id AND a.has_custom_permissions = 1
-                        WHERE a.account_id = :id
-                        GROUP BY a.account_id, a.username, a.email, a.account_status, a.user_role_id, a.has_custom_permissions,
-                                 r.role_code, r.role_name, s.staff_id, s.full_name, s.department, s.position,
-                                 s.phone_number, s.avatar_url, s.work_status, s.created_at
-                        LIMIT 1
-                    ");
-                    $stmt->execute([':id' => $aid]);
-                    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-                    if ($row) {
-                        $freshAcc = $row;
-                        if (!empty($row['staff_id'])) {
-                            $linkedStaff = [
-                                'staff_id'     => $row['staff_id'],
-                                'account_id'   => $aid,
-                                'full_name'    => $row['s_full_name'],
-                                'department'   => $row['s_department'],
-                                'position'     => $row['s_position'],
-                                'phone_number' => $row['s_phone_number'],
-                                'avatar_url'   => $row['s_avatar_url'],
-                                'work_status'  => $row['s_work_status'],
-                                'created_at'   => $row['s_created_at'],
-                            ];
+            if ($canReuseSync) {
+                PermissionService::seedAccountPermissionsCache($aid, $user['permissions']);
+            } else {
+                PermissionService::ensureSchema();
+                $db = Database::getConnection();
+                $freshAcc = null;
+                $linkedStaff = null;
+                $resolvedPerms = null;
+
+                if ($db) {
+                    try {
+                        $stmt = $db->prepare("
+                            SELECT a.account_id, a.username, a.email, a.account_status, a.user_role_id, a.has_custom_permissions,
+                                   r.role_code, r.role_name,
+                                   s.staff_id, s.full_name AS s_full_name, s.department AS s_department, s.position AS s_position,
+                                   s.phone_number AS s_phone_number, s.avatar_url AS s_avatar_url, s.work_status AS s_work_status,
+                                   s.created_at AS s_created_at,
+                                   GROUP_CONCAT(sp.permission_key ORDER BY sp.id ASC SEPARATOR ',') AS custom_perm_keys
+                            FROM user_accounts a
+                            JOIN user_roles r ON a.user_role_id = r.user_role_id
+                            LEFT JOIN user_staffs s ON s.account_id = a.account_id
+                            LEFT JOIN staff_permissions sp ON sp.account_id = a.account_id AND a.has_custom_permissions = 1
+                            WHERE a.account_id = :id
+                            GROUP BY a.account_id, a.username, a.email, a.account_status, a.user_role_id, a.has_custom_permissions,
+                                     r.role_code, r.role_name, s.staff_id, s.full_name, s.department, s.position,
+                                     s.phone_number, s.avatar_url, s.work_status, s.created_at
+                            LIMIT 1
+                        ");
+                        $stmt->execute([':id' => $aid]);
+                        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                        if ($row) {
+                            $freshAcc = $row;
+                            if (!empty($row['staff_id'])) {
+                                $linkedStaff = [
+                                    'staff_id'     => $row['staff_id'],
+                                    'account_id'   => $aid,
+                                    'full_name'    => $row['s_full_name'],
+                                    'department'   => $row['s_department'],
+                                    'position'     => $row['s_position'],
+                                    'phone_number' => $row['s_phone_number'],
+                                    'avatar_url'   => $row['s_avatar_url'],
+                                    'work_status'  => $row['s_work_status'],
+                                    'created_at'   => $row['s_created_at'],
+                                ];
+                            }
+                            $effRole = $row['role_code'] ?? $role;
+                            $validKeys = PermissionService::getAllKeys();
+                            if (!PermissionService::isSystemStaffRole($effRole)) {
+                                $resolvedPerms = [];
+                            } elseif ($aid === 1 && $effRole === 'SUPER_ADMIN') {
+                                $resolvedPerms = $validKeys;
+                            } elseif (intval($row['has_custom_permissions'] ?? 0) === 1) {
+                                $rawKeys = !empty($row['custom_perm_keys']) ? explode(',', $row['custom_perm_keys']) : [];
+                                $resolvedPerms = array_values(array_intersect($validKeys, $rawKeys));
+                            } else {
+                                $resolvedPerms = PermissionService::getDefaultPermissionsForRole($effRole);
+                            }
+                            PermissionService::seedAccountPermissionsCache($aid, $resolvedPerms);
                         }
-                        $effRole = $row['role_code'] ?? $role;
-                        $validKeys = PermissionService::getAllKeys();
-                        if (!PermissionService::isSystemStaffRole($effRole)) {
-                            $resolvedPerms = [];
-                        } elseif ($aid === 1 && $effRole === 'SUPER_ADMIN') {
-                            $resolvedPerms = $validKeys;
-                        } elseif (intval($row['has_custom_permissions'] ?? 0) === 1) {
-                            $rawKeys = !empty($row['custom_perm_keys']) ? explode(',', $row['custom_perm_keys']) : [];
-                            $resolvedPerms = array_values(array_intersect($validKeys, $rawKeys));
-                        } else {
-                            $resolvedPerms = PermissionService::getDefaultPermissionsForRole($effRole);
-                        }
-                        PermissionService::seedAccountPermissionsCache($aid, $resolvedPerms);
+                    } catch (PDOException $e) {
+                        error_log("[AuthController::checkRole Sync Error] " . $e->getMessage());
+                        $freshAcc = UserAccount::findById($aid);
+                        $linkedStaff = $freshAcc ? UserStaff::findByAccountId($aid) : null;
                     }
-                } catch (PDOException $e) {
-                    error_log("[AuthController::checkRole Sync Error] " . $e->getMessage());
+                } else {
                     $freshAcc = UserAccount::findById($aid);
                     $linkedStaff = $freshAcc ? UserStaff::findByAccountId($aid) : null;
                 }
-            } else {
-                $freshAcc = UserAccount::findById($aid);
-                $linkedStaff = $freshAcc ? UserStaff::findByAccountId($aid) : null;
-            }
 
-            if (!$freshAcc || ($freshAcc['account_status'] ?? '') !== 'active') {
-                unset($_SESSION['user'], $_SESSION['user_id'], $_SESSION['role'], $_SESSION['user_name']);
-                if ($isAjax) {
-                    http_response_code(401);
-                    header('Content-Type: application/json; charset=UTF-8');
-                    echo json_encode(['success' => false, 'message' => 'Tài khoản đã bị khóa hoặc không còn tồn tại!'], JSON_UNESCAPED_UNICODE);
+                if (!$freshAcc || ($freshAcc['account_status'] ?? '') !== 'active') {
+                    unset($_SESSION['user'], $_SESSION['user_id'], $_SESSION['role'], $_SESSION['user_name']);
+                    if ($isAjax) {
+                        http_response_code(401);
+                        header('Content-Type: application/json; charset=UTF-8');
+                        echo json_encode(['success' => false, 'message' => 'Tài khoản đã bị khóa hoặc không còn tồn tại!'], JSON_UNESCAPED_UNICODE);
+                        exit();
+                    }
+                    $_SESSION['login_error'] = 'Tài khoản của bạn đã bị khóa hoặc không còn tồn tại!';
+                    header('Location: ' . url('/auth/login'));
                     exit();
                 }
-                $_SESSION['login_error'] = 'Tài khoản của bạn đã bị khóa hoặc không còn tồn tại!';
-                header('Location: ' . url('/auth/login'));
-                exit();
-            }
-            $role = $freshAcc['role_code'] ?? $role;
-            $_SESSION['user']['role_code'] = $role;
-            $_SESSION['user']['role_name'] = $freshAcc['role_name'] ?? ($_SESSION['user']['role_name'] ?? '');
-            $_SESSION['user']['user_role_id'] = $freshAcc['user_role_id'] ?? ($_SESSION['user']['user_role_id'] ?? null);
-            $_SESSION['role'] = $role;
+                $role = $freshAcc['role_code'] ?? $role;
+                $_SESSION['user']['role_code'] = $role;
+                $_SESSION['user']['role_name'] = $freshAcc['role_name'] ?? ($_SESSION['user']['role_name'] ?? '');
+                $_SESSION['user']['user_role_id'] = $freshAcc['user_role_id'] ?? ($_SESSION['user']['user_role_id'] ?? null);
+                $_SESSION['role'] = $role;
 
-            if ($linkedStaff) {
-                $_SESSION['user']['display_name'] = $linkedStaff['full_name'] ?: $freshAcc['username'];
-                if (!empty($linkedStaff['avatar_url'])) {
-                    $_SESSION['user']['avatar_url'] = $linkedStaff['avatar_url'];
+                if ($linkedStaff) {
+                    $_SESSION['user']['display_name'] = $linkedStaff['full_name'] ?: $freshAcc['username'];
+                    if (!empty($linkedStaff['avatar_url'])) {
+                        $_SESSION['user']['avatar_url'] = $linkedStaff['avatar_url'];
+                    }
+                    $_SESSION['user']['profile'] = $linkedStaff;
+                } else {
+                    $_SESSION['user']['display_name'] = $freshAcc['username'];
+                    $_SESSION['user']['profile'] = null;
                 }
-                $_SESSION['user']['profile'] = $linkedStaff;
-            } else {
-                $_SESSION['user']['display_name'] = $freshAcc['username'];
-                $_SESSION['user']['profile'] = null;
+                $_SESSION['user']['permissions'] = ($resolvedPerms !== null)
+                    ? $resolvedPerms
+                    : PermissionService::getAccountPermissions($aid, $role);
+                $_SESSION['user']['_staff_synced_at'] = time();
+                $user = $_SESSION['user'];
             }
-            $_SESSION['user']['permissions'] = ($resolvedPerms !== null)
-                ? $resolvedPerms
-                : PermissionService::getAccountPermissions($aid, $role);
-            $user = $_SESSION['user'];
         }
 
-        // Nhả khóa phiên sớm trên request GET nhúng (iframe) không có flash message để nhiều tab Admin tải song song không xếp hàng chờ nhau
+        // Nhả khóa phiên sớm trên request GET nhúng (iframe) hoặc AJAX GET không có flash message để nhiều tab/API tải song song không xếp hàng chờ nhau
         if (
             ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
-            && !empty($_GET['embedded'])
+            && (!empty($_GET['embedded']) || $isAjax)
             && empty($_SESSION['flash_msg'])
             && empty($_SESSION['flash_error'])
             && empty($_SESSION['flash_success'])
@@ -1094,8 +1108,12 @@ class AuthController {
         $meetings = CandidateMeeting::getBySeeker($seekerId);
         $messages = Message::getInbox($user['account_id']);
 
-        // AI Recommendation engine (chạy tức thì qua local scoring)
-        $aiRecommendedJobs = AIService::recommendJobsForSeeker($seekerId, 6);
+        // AI Recommendation engine (tái sử dụng dữ liệu đã nạp để tránh 3+ truy vấn trùng lặp qua WAN)
+        $aiRecommendedJobs = AIService::recommendJobsForSeeker($seekerId, 6, [
+            'seeker'      => $seeker,
+            'applied_ids' => !empty($appliedJobs) ? array_column($appliedJobs, 'job_post_id') : [],
+            'saved_ids'   => !empty($savedJobs) ? array_column($savedJobs, 'job_post_id') : [],
+        ]);
 
         $pageTitle = 'Bảng điều khiển người lao động - JobLink';
         require_once __DIR__ . '/../dashboards/seeker_dashboard.php';
@@ -1126,9 +1144,13 @@ class AuthController {
         $threshold = intval($_GET['threshold'] ?? 70);
         if ($threshold < 30 || $threshold > 100) $threshold = 70;
 
+        require_once __DIR__ . '/../profiles/EmployerCriteria.php';
+        $employerCriteriaList = EmployerCriteria::getByEmployer($employerId);
+
         $aiCandidates = [];
         if ($selectedJobId > 0) {
-            $aiCandidates = AIService::matchCandidatesForJob($selectedJobId, 30);
+            AIService::seedJobsCache($jobs ?? [], $employer);
+            $aiCandidates = AIService::matchCandidatesForJob($selectedJobId, 30, $applications ?? []);
         }
 
         // Tách theo hạn mức % tương thích
@@ -1141,9 +1163,6 @@ class AuthController {
                 $unqualifiedCandidates[] = $cand;
             }
         }
-
-        require_once __DIR__ . '/../profiles/EmployerCriteria.php';
-        $employerCriteriaList = EmployerCriteria::getByEmployer($employerId);
 
         $pageTitle = 'Bảng điều khiển nhà tuyển dụng - JobLink';
         require_once __DIR__ . '/../dashboards/employer_dashboard.php';
@@ -1164,33 +1183,32 @@ class AuthController {
 
         if ($db) {
             try {
-                $accRows = $db->query("
-                    SELECT r.role_code, COUNT(*) AS cnt
+                // Gộp thống kê tài khoản + đánh giá thành 1 câu UNION ALL (tiết kiệm 1 round-trip WAN)
+                $statRows = $db->query("
+                    SELECT 'acc' AS kind, r.role_code AS grp, COUNT(*) AS cnt
                     FROM user_accounts a
                     JOIN user_roles r ON a.user_role_id = r.user_role_id
                     GROUP BY r.role_code
-                ")->fetchAll(PDO::FETCH_ASSOC);
-                foreach ($accRows as $ar) {
-                    $cnt = intval($ar['cnt']);
-                    $totalAccountsCount += $cnt;
-                    $rc = $ar['role_code'] ?? '';
-                    if ($rc === 'JOB_SEEKER') $seekerCount += $cnt;
-                    elseif ($rc === 'EMPLOYER_ADMIN') $employerCount += $cnt;
-                    elseif (in_array($rc, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true)) $adminCount += $cnt;
-                }
-
-                $revRows = $db->query("
-                    SELECT review_type, COUNT(*) AS cnt
+                    UNION ALL
+                    SELECT 'rev' AS kind, COALESCE(review_type, 'employer_review') AS grp, COUNT(*) AS cnt
                     FROM reviews
                     GROUP BY review_type
                 ")->fetchAll(PDO::FETCH_ASSOC);
-                foreach ($revRows as $rr) {
-                    $cnt = intval($rr['cnt']);
-                    $approvedReviewsCount += $cnt;
-                    if (($rr['review_type'] ?? 'employer_review') === 'employer_review') {
-                        $employerReviewsCount += $cnt;
+                foreach ($statRows as $sr) {
+                    $cnt = intval($sr['cnt']);
+                    if ($sr['kind'] === 'acc') {
+                        $totalAccountsCount += $cnt;
+                        $rc = $sr['grp'] ?? '';
+                        if ($rc === 'JOB_SEEKER') $seekerCount += $cnt;
+                        elseif ($rc === 'EMPLOYER_ADMIN') $employerCount += $cnt;
+                        elseif (in_array($rc, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true)) $adminCount += $cnt;
                     } else {
-                        $candidateReviewsCount += $cnt;
+                        $approvedReviewsCount += $cnt;
+                        if (($sr['grp'] ?? 'employer_review') === 'employer_review') {
+                            $employerReviewsCount += $cnt;
+                        } else {
+                            $candidateReviewsCount += $cnt;
+                        }
                     }
                 }
             } catch (PDOException $e) {
@@ -3352,6 +3370,9 @@ class AuthController {
         $userSession = $_SESSION['user'] ?? null;
         $accountId = $userSession['account_id'] ?? null;
         $sessionId = session_id();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
 
         $history = AIService::getRecentChatHistory($accountId, $sessionId, 30);
         echo json_encode([

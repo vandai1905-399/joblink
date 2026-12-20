@@ -104,7 +104,7 @@ class EmployerCriteria {
     }
 
     /**
-     * Khởi tạo bộ tiêu chí mặc định riêng cho một nhà tuyển dụng
+     * Khởi tạo bộ tiêu chí mặc định riêng cho một nhà tuyển dụng (1 câu multi-row INSERT thay vì 11 round-trip)
      */
     public static function seedDefaults($employerId) {
         $db = Database::getConnection();
@@ -112,27 +112,118 @@ class EmployerCriteria {
 
         try {
             $defaults = self::getDefaultCriteriaList();
-            $stmt = $db->prepare("
+            if (empty($defaults)) return true;
+
+            $placeholders = [];
+            $params = [];
+            foreach ($defaults as $i => $d) {
+                $placeholders[] = "(:eid{$i}, :key{$i}, :name{$i}, :desc{$i}, 1, :custom{$i}, :order{$i}, NOW())";
+                $params[":eid{$i}"]    = intval($employerId);
+                $params[":key{$i}"]    = $d['key'];
+                $params[":name{$i}"]   = $d['name'];
+                $params[":desc{$i}"]   = $d['desc'];
+                $params[":custom{$i}"] = $d['is_custom'];
+                $params[":order{$i}"]  = $d['order'];
+            }
+
+            $sql = "
                 INSERT INTO employer_matching_criteria
                 (employer_id, criteria_key, criteria_name, criteria_desc, is_active, is_custom, display_order, created_at)
-                VALUES (:eid, :key, :name, :desc, 1, :custom, :order, NOW())
-            ");
-
-            foreach ($defaults as $d) {
-                $stmt->execute([
-                    ':eid'    => $employerId,
-                    ':key'    => $d['key'],
-                    ':name'   => $d['name'],
-                    ':desc'   => $d['desc'],
-                    ':custom' => $d['is_custom'],
-                    ':order'  => $d['order']
-                ]);
-            }
+                VALUES " . implode(', ', $placeholders);
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
             return true;
         } catch (Throwable $e) {
             error_log("[EmployerCriteria::seedDefaults Error] " . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Nạp hàng loạt cấu hình tiêu chí cho nhiều nhà tuyển dụng chỉ bằng 1 câu SQL (triệt tiêu N+1 trên trang Tìm việc / Dashboard NLĐ)
+     */
+    public static function primeForEmployers(array $employerIds) {
+        $ids = [];
+        foreach ($employerIds as $rawId) {
+            $eid = intval($rawId);
+            if ($eid > 0 && !isset(self::$activeConfigCache[$eid]) && !isset(self::$employerCache[$eid])) {
+                $ids[$eid] = $eid;
+            }
+        }
+        if (empty($ids)) return;
+
+        $db = Database::getConnection();
+        if (!$db) return;
+
+        try {
+            $idList = array_values($ids);
+            $in = implode(',', $idList);
+            $rows = $db->query("
+                SELECT * FROM employer_matching_criteria
+                WHERE employer_id IN ({$in})
+                ORDER BY employer_id ASC, display_order ASC, criteria_id ASC
+            ")->fetchAll(PDO::FETCH_ASSOC);
+
+            $grouped = [];
+            foreach ($idList as $eid) {
+                $grouped[$eid] = [];
+            }
+            foreach ($rows as $row) {
+                $eid = intval($row['employer_id']);
+                $grouped[$eid][] = $row;
+            }
+
+            $defaultActiveKeys = array_column(self::getDefaultCriteriaList(), 'key');
+            foreach ($grouped as $eid => $list) {
+                if (empty($list)) {
+                    // Nhà tuyển dụng chưa tùy chỉnh -> dùng cấu hình mặc định trong bộ nhớ (không phát sinh INSERT khi chỉ đọc matching)
+                    self::$activeConfigCache[$eid] = [
+                        'active_keys'   => $defaultActiveKeys,
+                        'inactive_keys' => [],
+                        'active_custom' => [],
+                        'all'           => []
+                    ];
+                } else {
+                    self::$employerCache[$eid] = $list;
+                    self::$activeConfigCache[$eid] = self::buildActiveConfigFromList($list);
+                }
+            }
+        } catch (Throwable $e) {
+            error_log("[EmployerCriteria::primeForEmployers Error] " . $e->getMessage());
+        }
+    }
+
+    private static function buildActiveConfigFromList(array $all) {
+        $activeKeys = [];
+        $inactiveKeys = [];
+        $activeCustom = [];
+
+        foreach ($all as $item) {
+            $isActive = !empty($item['is_active']);
+            $key = $item['criteria_key'] ?? '';
+            $isCustom = !empty($item['is_custom']);
+
+            if ($key) {
+                if ($isActive) {
+                    $activeKeys[] = $key;
+                } else {
+                    $inactiveKeys[] = $key;
+                }
+            } else if ($isCustom && $isActive) {
+                $activeCustom[] = [
+                    'id'   => $item['criteria_id'],
+                    'name' => $item['criteria_name'],
+                    'desc' => $item['criteria_desc'] ?? ''
+                ];
+            }
+        }
+
+        return [
+            'active_keys'   => $activeKeys,
+            'inactive_keys' => $inactiveKeys,
+            'active_custom' => $activeCustom,
+            'all'           => $all
+        ];
     }
 
     /**
@@ -285,36 +376,7 @@ class EmployerCriteria {
         }
 
         $all = self::getByEmployer($eid);
-        $activeKeys = [];
-        $inactiveKeys = [];
-        $activeCustom = [];
-
-        foreach ($all as $item) {
-            $isActive = !empty($item['is_active']);
-            $key = $item['criteria_key'] ?? '';
-            $isCustom = !empty($item['is_custom']);
-
-            if ($key) {
-                if ($isActive) {
-                    $activeKeys[] = $key;
-                } else {
-                    $inactiveKeys[] = $key;
-                }
-            } else if ($isCustom && $isActive) {
-                $activeCustom[] = [
-                    'id'   => $item['criteria_id'],
-                    'name' => $item['criteria_name'],
-                    'desc' => $item['criteria_desc'] ?? ''
-                ];
-            }
-        }
-
-        $cfg = [
-            'active_keys'   => $activeKeys,
-            'inactive_keys' => $inactiveKeys,
-            'active_custom' => $activeCustom,
-            'all'           => $all
-        ];
+        $cfg = self::buildActiveConfigFromList($all);
         self::$activeConfigCache[$eid] = $cfg;
         return $cfg;
     }

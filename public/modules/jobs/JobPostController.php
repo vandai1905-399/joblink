@@ -37,6 +37,9 @@ class JobPostController {
             }
         }
 
+        // Nhả khóa session sớm trên trang công khai để các request song song không bị xếp hàng chờ
+        releaseSessionLockIfSafe();
+
         // CỔNG THÔNG TIN CHUNG DÀNH CHO KHÁCH và NGƯỜI DÙNG TRANG CHỦ
         $jobs = JobPost::allApproved();
         $employers = UserEmployer::getHomepageFeatured();
@@ -47,7 +50,10 @@ class JobPostController {
         if (isset($_SESSION['user']) && $_SESSION['user']['role_code'] === 'JOB_SEEKER') {
             $currentSeeker = UserSeeker::findByAccountId($_SESSION['user']['account_id']);
             if ($currentSeeker) {
-                $recommendedJobs = AIService::recommendJobsForSeeker($currentSeeker['seeker_id'], 8);
+                $recommendedJobs = AIService::recommendJobsForSeeker($currentSeeker['seeker_id'], 8, [
+                    'seeker' => $currentSeeker,
+                    'jobs'   => $jobs,
+                ]);
             }
         }
         if (empty($recommendedJobs) && !empty($jobs)) {
@@ -59,9 +65,10 @@ class JobPostController {
         $sampleJobId = intval($_GET['job_id'] ?? ($jobs[0]['job_post_id'] ?? 0));
         $homeThreshold = intval($_GET['threshold'] ?? 70);
         if ($homeThreshold < 30 || $homeThreshold > 100) $homeThreshold = 70;
+        $homeCandidatesLoaded = ($_GET['load_employer_recommendations'] ?? '') === '1';
 
         $recommendedCandidates = [];
-        if ($sampleJobId > 0) {
+        if ($homeCandidatesLoaded && $sampleJobId > 0) {
             $recommendedCandidates = AIService::matchCandidatesForJob($sampleJobId, 30);
         }
 
@@ -111,6 +118,9 @@ class JobPostController {
             $_SESSION['last_search_lng'] = $lng;
             $_SESSION['last_search_location'] = $userExplicitLocation;
         }
+
+        // Nhả khóa phiên sau khi ghi xong last_search_* để không khóa các tab khác
+        releaseSessionLockIfSafe();
 
         // Tính điểm tương thích AI nếu người dùng là Người lao động
         $currentSeeker = null;
@@ -164,19 +174,44 @@ class JobPostController {
         $savedJobIds = [];
         $appliedJobIds = [];
         if ($currentSeeker) {
-            $seekerId = $currentSeeker['seeker_id'];
+            $seekerId = intval($currentSeeker['seeker_id']);
+
+            // Lấy ID đã lưu & đã ứng tuyển trong 1 câu UNION ALL gọn nhẹ thay vì 2 truy vấn JOIN đầy đủ + tránh gọi trùng trong recommendJobsForSeeker
+            $db = Database::getConnection();
+            if ($db) {
+                try {
+                    $histRows = $db->query("
+                        SELECT 'a' AS kind, job_post_id FROM job_requests WHERE seeker_id = {$seekerId}
+                        UNION ALL
+                        SELECT 's' AS kind, job_post_id FROM job_saved WHERE seeker_id = {$seekerId}
+                    ")->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($histRows as $hr) {
+                        if ($hr['kind'] === 'a') {
+                            $appliedJobIds[] = intval($hr['job_post_id']);
+                        } else {
+                            $savedJobIds[] = intval($hr['job_post_id']);
+                        }
+                    }
+                } catch (Throwable $e) {
+                    $savedJobs = class_exists('JobSaved') ? JobSaved::getBySeeker($seekerId) : [];
+                    $savedJobIds = !empty($savedJobs) ? array_map('intval', array_column($savedJobs, 'job_post_id')) : [];
+                    $appliedJobs = class_exists('JobRequest') ? JobRequest::getBySeeker($seekerId) : [];
+                    $appliedJobIds = !empty($appliedJobs) ? array_map('intval', array_column($appliedJobs, 'job_post_id')) : [];
+                }
+            }
+
             $allAiJobs = ($sortBy !== 'newest')
-                ? AIService::recommendJobsForSeeker($seekerId, 100)
+                ? AIService::recommendJobsForSeeker($seekerId, max(100, count($jobs)), [
+                    'seeker'      => $currentSeeker,
+                    'jobs'        => $jobs,
+                    'applied_ids' => $appliedJobIds,
+                    'saved_ids'   => $savedJobIds,
+                ])
                 : [];
             $aiScoreMap = [];
             foreach ($allAiJobs as $aj) {
                 $aiScoreMap[$aj['job_post_id']] = $aj;
             }
-
-            $savedJobs = class_exists('JobSaved') ? JobSaved::getBySeeker($seekerId) : [];
-            $savedJobIds = !empty($savedJobs) ? array_map('intval', array_column($savedJobs, 'job_post_id')) : [];
-            $appliedJobs = class_exists('JobRequest') ? JobRequest::getBySeeker($seekerId) : [];
-            $appliedJobIds = !empty($appliedJobs) ? array_map('intval', array_column($appliedJobs, 'job_post_id')) : [];
 
             foreach ($jobs as &$j) {
                 $jId = intval($j['job_post_id']);
@@ -240,6 +275,9 @@ class JobPostController {
      * API Gợi ý địa điểm tìm kiếm phổ biến tại Bình Dương
      */
     public function apiPopularLocations() {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         header('Content-Type: application/json; charset=UTF-8');
         $locations = GeoService::getPopularLocations();
         echo json_encode(['success' => true, 'locations' => $locations], JSON_UNESCAPED_UNICODE);
@@ -250,6 +288,9 @@ class JobPostController {
      * API Phân tích và Đề xuất mức lương phổ biến dựa trên CSDL và hệ số tiêu chí động
      */
     public function apiSalaryBenchmark() {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         header('Content-Type: application/json; charset=UTF-8');
 
         $jobTitle = trim($_REQUEST['job_title'] ?? '');
@@ -293,6 +334,7 @@ class JobPostController {
      * Chi tiết bài đăng việc làm (Có tích hợp khoảng cách và phân tích AI chi tiết)
      */
     public function detail($id) {
+        releaseSessionLockIfSafe();
         $job = JobPost::findById($id);
         if (!$job) {
             header('Location: ' . url('/jobs'));
@@ -305,6 +347,9 @@ class JobPostController {
         if (isset($_SESSION['user']) && $_SESSION['user']['role_code'] === 'JOB_SEEKER') {
             $seeker = UserSeeker::findByAccountId($_SESSION['user']['account_id']);
             if ($seeker) {
+                // Nạp sẵn cache seeker & job để analyzeJobFit không truy vấn lại 2 bảng qua WAN
+                AIService::seedSeekersCache([$seeker]);
+                AIService::seedJobsCache([$job]);
                 $aiFitAnalysis = AIService::analyzeJobFit($seeker['seeker_id'], $id, false);
                 // Kiểm tra xem người lao động đã ứng tuyển vào tin này chưa
                 require_once __DIR__ . '/../applications/JobRequest.php';
@@ -347,7 +392,7 @@ class JobPostController {
         }
 
         $employerReviews = Review::getByEmployer($job['employer_id']);
-        $relatedJobs = array_slice(JobPost::allApproved(), 0, 3);
+        $relatedJobs = JobPost::getRecentApproved(3, intval($id));
         $pageTitle = $job['job_title'] . ' - ' . $job['employer_name'];
         require_once __DIR__ . '/job_detail.php';
     }
@@ -356,6 +401,7 @@ class JobPostController {
      * Danh sách nhà tuyển dụng công khai
      */
     public function employers() {
+        releaseSessionLockIfSafe();
         $employers = UserEmployer::all();
         $pageTitle = 'danh sách Nhà tuyển dụng Uy tín - JobLink';
         require_once __DIR__ . '/employer_list.php';
@@ -365,6 +411,7 @@ class JobPostController {
      * Chi tiết nhà tuyển dụng
      */
     public function employerDetail($id) {
+        releaseSessionLockIfSafe();
         $employer = UserEmployer::findById($id);
         if (!$employer) {
             header('Location: ' . url('/employers'));
@@ -380,6 +427,7 @@ class JobPostController {
      * Giới thiệu
      */
     public function about() {
+        releaseSessionLockIfSafe();
         $aboutStats = [
             'seekers' => 0,
             'employers' => 0,
@@ -464,8 +512,8 @@ class JobPostController {
         }
         unset($app);
 
-        // 2. Danh sách AI đề xuất Người lao động phù hợp nhất (2 chiều)
-        $aiRecommendations = AIService::matchCandidatesForJob(intval($jobPostId), 12);
+        // 2. Danh sách AI đề xuất Người lao động phù hợp nhất (2 chiều - tái sử dụng $applications đã nạp)
+        $aiRecommendations = AIService::matchCandidatesForJob(intval($jobPostId), 12, $applications);
 
         $pageTitle = 'Người lao động gợi ý: ' . $job['job_title'] . ' - JobLink';
         require_once __DIR__ . '/employer_job_candidates.php';

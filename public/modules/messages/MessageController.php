@@ -205,11 +205,14 @@ class MessageController {
     }
 
     /**
-     * API AJAX: Lấy toàn bộ luồng chat với một đối tác
+     * API AJAX: Lấy toàn bộ luồng chat với một đối tác (hỗ trợ poll=1&after_id=X siêu nhẹ, nhả session lock sớm)
      */
     public function getThreadAjax() {
         header('Content-Type: application/json; charset=UTF-8');
         $user = $_SESSION['user'] ?? null;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         if (!$user) {
             http_response_code(401);
             echo json_encode(['success' => false, 'message' => 'Chưa đăng nhập']);
@@ -219,6 +222,18 @@ class MessageController {
         $partnerId = intval($_GET['partner_id'] ?? 0);
         if ($partnerId <= 0) {
             echo json_encode(['success' => false, 'message' => 'Đối tác không hợp lệ']);
+            exit();
+        }
+
+        $isPoll = !empty($_GET['poll']) || isset($_GET['after_id']);
+        if ($isPoll) {
+            $afterId = intval($_GET['after_id'] ?? 0);
+            $newMessages = Message::getNewMessages($user['account_id'], $partnerId, $afterId);
+            echo json_encode([
+                'success' => true,
+                'my_account_id' => $user['account_id'],
+                'messages' => $newMessages
+            ], JSON_UNESCAPED_UNICODE);
             exit();
         }
 
@@ -240,6 +255,9 @@ class MessageController {
     public function getConversationsAjax() {
         header('Content-Type: application/json; charset=UTF-8');
         $user = $_SESSION['user'] ?? null;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         if (!$user) {
             http_response_code(401);
             echo json_encode(['success' => false, 'message' => 'Chưa đăng nhập']);
@@ -260,6 +278,9 @@ class MessageController {
     public function sendAjax() {
         header('Content-Type: application/json; charset=UTF-8');
         $user = $_SESSION['user'] ?? null;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         if (!$user) {
             http_response_code(401);
             echo json_encode(['success' => false, 'message' => 'Chưa đăng nhập']);
