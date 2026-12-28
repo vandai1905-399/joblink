@@ -9,7 +9,52 @@
     let isOpen = false;
     let chatHistory = [];
 
-    // Helper: Parse markdown đơn giản sang HTML
+    // Helper: Làm sạch HTML trả về từ AI (chống XSS, vẫn giữ nguyên khung thẻ .ai-card-frame hợp lệ)
+    function sanitizeAiHtml(rawHtml) {
+        if (!rawHtml) return '';
+        const tpl = document.createElement('template');
+        tpl.innerHTML = rawHtml;
+        const allowedTags = new Set([
+            'DIV', 'SPAN', 'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'CODE', 'PRE',
+            'UL', 'OL', 'LI', 'H3', 'H4', 'A', 'SVG', 'PATH', 'RECT', 'LINE', 'POLYLINE', 'POLYGON', 'CIRCLE'
+        ]);
+        const blockedTags = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'INPUT', 'TEXTAREA', 'LINK', 'META', 'BASE']);
+
+        function cleanNode(node) {
+            const children = Array.from(node.childNodes);
+            children.forEach(child => {
+                if (child.nodeType !== Node.ELEMENT_NODE) return;
+                const tag = child.tagName.toUpperCase();
+                if (blockedTags.has(tag)) {
+                    child.remove();
+                    return;
+                }
+                if (!allowedTags.has(tag)) {
+                    const textNode = document.createTextNode(child.textContent || '');
+                    child.replaceWith(textNode);
+                    return;
+                }
+                Array.from(child.attributes).forEach(attr => {
+                    const name = attr.name.toLowerCase();
+                    const val = (attr.value || '').trim();
+                    if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+                        child.removeAttribute(attr.name);
+                        return;
+                    }
+                    if (name === 'href' || name === 'src' || name === 'xlink:href') {
+                        if (/^(javascript|vbscript|data):/i.test(val)) {
+                            child.removeAttribute(attr.name);
+                        }
+                    }
+                });
+                cleanNode(child);
+            });
+        }
+        cleanNode(tpl.content);
+        return tpl.innerHTML;
+    }
+
+    // Helper: Parse markdown đơn giản sang HTML (an toàn XSS)
     function parseMarkdown(text) {
         if (!text) return '';
         let html = text
@@ -19,7 +64,13 @@
             .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
             .replace(/\*(.*?)\*/gim, '<em>$1</em>')
             .replace(/`([^`]+)`/gim, '<code>$1</code>')
-            .replace(/\[(.*?)\]\((.*?)\)/gim, '<a href="$2" style="color:#0d9488;font-weight:700;text-decoration:underline;">$1</a>')
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/gim, function (_m, label, url) {
+                const cleanUrl = String(url || '').trim();
+                if (/^(https?:\/\/|\/)/i.test(cleanUrl)) {
+                    return `<a href="${escapeHtml(cleanUrl)}" style="color:#0d9488;font-weight:700;text-decoration:underline;">${label}</a>`;
+                }
+                return label;
+            })
             .replace(/^\s*-\s+(.*$)/gim, '<li>$1</li>')
             .replace(/^\s*•\s+(.*$)/gim, '<li>$1</li>')
             .replace(/^\s*\d+\.\s+(.*$)/gim, '<li>$1</li>');
@@ -36,7 +87,7 @@
         html = html.replace(/(<\/(?:div|span|ul|li|p|h3|button)>)(?:\s*<br\s*[\/]?>)+/gi, '$1');
         html = html.replace(/(<div[^>]*>)(?:\s*<br\s*[\/]?>)+/gi, '$1');
         html = html.replace(/(?:\s*<br\s*[\/]?>)+(<\/div>)/gi, '$1');
-        return html;
+        return sanitizeAiHtml(html);
     }
 
     // Helper: Render danh sách gợi ý hành động (Action chips)
@@ -49,18 +100,19 @@
         suggestions.forEach(s => {
             const trimmed = String(s).trim();
             if (!trimmed) return;
+            const safeText = escapeHtml(trimmed);
 
             if (trimmed.includes('Đăng nhập') || trimmed.includes('dang nhap')) {
-                html += `<span class="ai-chip ai-chip-action ai-chip-login" data-action="login">${trimmed}</span>`;
+                html += `<span class="ai-chip ai-chip-action ai-chip-login" data-action="login">${safeText}</span>`;
             } else if (trimmed.includes('Đăng ký') || trimmed.includes('dang ky')) {
-                html += `<span class="ai-chip ai-chip-action ai-chip-register" data-action="register">${trimmed}</span>`;
+                html += `<span class="ai-chip ai-chip-action ai-chip-register" data-action="register">${safeText}</span>`;
             } else if (trimmed.startsWith('action:')) {
                 const parts = trimmed.split(':');
-                const actionType = parts[1] || 'query';
-                const actionLabel = parts[2] || parts[1];
+                const actionType = escapeHtml(parts[1] || 'query');
+                const actionLabel = escapeHtml(parts[2] || parts[1]);
                 html += `<span class="ai-chip ai-chip-action" data-action="${actionType}">${actionLabel}</span>`;
             } else {
-                html += `<span class="ai-chip" data-query="${trimmed}">${trimmed}</span>`;
+                html += `<span class="ai-chip" data-query="${safeText}">${safeText}</span>`;
             }
         });
         html += '</div>';
@@ -150,8 +202,8 @@
                 lEl.style.display = visible ? '' : 'none';
             }
             if (!visible && isOpen) {
-                const chatbox = document.getElementById('joblink-ai-chatbox');
-                if (chatbox) chatbox.classList.remove('active');
+                const chatbox = document.getElementById('joblink-ai-window');
+                if (chatbox) chatbox.classList.remove('open');
                 isOpen = false;
             }
         };
@@ -217,7 +269,7 @@
             </div>
             <div class="ai-bubble-actions">
                 <span class="ai-bubble-countdown-wrap">Tự đóng sau <b id="ai-bubble-countdown-sec">6</b>s</span>
-                <button type="button" class="ai-bubble-chat-now">${bubbleBtnText}</button>
+                <button type="button" class="ai-bubble-chat-now" id="ai-bubble-chat-now">${bubbleBtnText}</button>
             </div>
             <div class="ai-bubble-progress" id="ai-bubble-progress">
                 <div class="ai-bubble-progress-bar" id="ai-bubble-progress-bar"></div>
@@ -1104,10 +1156,12 @@
                 if (rootPanel) targetDoc = rootPanel;
             }
 
+            const jobySelfSelector = '#joblink-ai-window, #joblink-ai-launcher, #joblink-ai-proactive-bubble';
+
             // 1. Tiêu đề các khối chính trên trang/tab (h1, h2, h3, class tiêu đề)
             const headings = [];
             targetDoc.querySelectorAll('h1, h2, h3, .dashboard-title, .page-header-title, .section-title, .card-title, .page-title').forEach(el => {
-                if (el.closest('#ai-chat-window, #ai-chat-launcher')) return;
+                if (el.closest(jobySelfSelector)) return;
                 const txt = el.innerText.trim();
                 if (txt && !headings.includes(txt) && txt.length < 100) {
                     headings.push(txt);
@@ -1117,7 +1171,7 @@
             // 2. Các chỉ số thống kê trên màn hình
             const stats = [];
             targetDoc.querySelectorAll('.stat-card, .metric-card, .stat-badge, [class*="stat-"], [class*="metric-"]').forEach(el => {
-                if (el.closest('#ai-chat-window, #ai-chat-launcher')) return;
+                if (el.closest(jobySelfSelector)) return;
                 const txt = el.innerText.replace(/\s+/g, ' ').trim();
                 if (txt && txt.length < 80 && !stats.includes(txt)) {
                     stats.push(txt);
@@ -1127,7 +1181,7 @@
             // 3. Khối thông báo nổi bật (Banner trúng tuyển, Cảnh báo chưa lưu, AI Matching alert, Empty state...)
             const highlights = [];
             targetDoc.querySelectorAll('.alert, .banner, .announcement, .congrats-card, [class*="congrat"], [class*="notification"], [class*="unsaved"], [class*="empty"]').forEach(el => {
-                if (el.closest('#ai-chat-window, #ai-chat-launcher')) return;
+                if (el.closest(jobySelfSelector)) return;
                 const txt = el.innerText.replace(/\s+/g, ' ').trim();
                 if (txt && txt.length < 200 && !highlights.includes(txt)) {
                     highlights.push(txt);
@@ -1137,7 +1191,7 @@
             // 4. Các bộ lọc hoặc ô nhập liệu (inputs, selects, placeholder)
             const formFilters = [];
             targetDoc.querySelectorAll('input, select, textarea').forEach(el => {
-                if (el.closest('#ai-chat-window, #ai-chat-launcher')) return;
+                if (el.closest(jobySelfSelector)) return;
                 if (el.type === 'hidden') return;
                 const label = el.closest('.form-group, .filter-item, div')?.querySelector('label')?.innerText?.trim() || el.getAttribute('placeholder') || el.name || '';
                 const val = el.value?.trim() || '';
@@ -1150,7 +1204,7 @@
             // 5. Các nút thao tác chính trên màn hình (để hướng dẫn người dùng bấm vào đâu)
             const actionButtons = [];
             targetDoc.querySelectorAll('button, a.btn, a[class*="btn"], .action-btn, input[type="submit"]').forEach(el => {
-                if (el.closest('#ai-chat-window, #ai-chat-launcher')) return;
+                if (el.closest(jobySelfSelector)) return;
                 const txt = (el.innerText || el.value || '').trim();
                 if (txt && txt.length < 40 && !actionButtons.includes(txt)) {
                     actionButtons.push(txt);
@@ -1160,7 +1214,7 @@
             // 6. Thẻ hoặc danh sách đang hiển thị
             const visibleItems = [];
             targetDoc.querySelectorAll('.job-card, .applicant-card, .application-item, [class*="card-name"]').forEach(el => {
-                if (el.closest('#ai-chat-window, #ai-chat-launcher')) return;
+                if (el.closest(jobySelfSelector)) return;
                 const txt = el.innerText.replace(/\s+/g, ' ').trim();
                 if (txt && txt.length < 100 && !visibleItems.includes(txt)) {
                     visibleItems.push(txt);

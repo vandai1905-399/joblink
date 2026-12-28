@@ -356,7 +356,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         row.innerHTML = `
-            <img src="${avatarUrl || '/images/logo.png'}" alt="avatar" class="bubble-sender-avatar" onerror="this.src='/images/logo.png'">
+            <img src="${avatarUrl || '/uploads/avatars/logo.png'}" alt="avatar" class="bubble-sender-avatar" onerror="this.onerror=null;this.src='/uploads/avatars/logo.png';">
             <div class="chat-bubble-wrap">
                 <div class="chat-bubble bubble-incoming ${isInvite ? 'bubble-invitation' : ''} ${isOnboarding ? 'bubble-onboarding' : ''}">${titleHtml}<div class="bubble-content">${escaped}</div></div>
 
@@ -1254,6 +1254,22 @@ document.addEventListener('DOMContentLoaded', function () {
         if (aiJobyInput) aiJobyInput.focus();
     };
 
+    function pushJobyHistory(role, rawContent) {
+        let clean = String(rawContent || '')
+            .replace(/<div class=["']ai-card-frame["'][\s\S]*?<\/div>\s*<\/div>/gi, '[Danh sách thẻ trực quan]')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (clean.length > 500) {
+            clean = clean.substring(0, 500) + '...';
+        }
+        if (!clean) return;
+        jobyLocalHistory.push({ role, content: clean });
+        if (jobyLocalHistory.length > 10) {
+            jobyLocalHistory = jobyLocalHistory.slice(-10);
+        }
+    }
+
     // Tải lịch sử trò chuyện cùng Joby AI từ máy chủ
     function loadJobyHistory() {
         if (!config.routes.aiChatHistory || !aiJobyContainer) return;
@@ -1269,11 +1285,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     const timeStr = item.created_at ? item.created_at.substring(11, 16) : 'Vừa xong';
                     if (userMsg) {
                         appendJobyUserBubble(userMsg, timeStr);
-                        jobyLocalHistory.push({ role: 'user', content: userMsg });
+                        pushJobyHistory('user', userMsg);
                     }
                     if (aiReply) {
                         appendJobyBotBubble(aiReply, timeStr, item.suggestions);
-                        jobyLocalHistory.push({ role: 'assistant', content: aiReply });
+                        pushJobyHistory('assistant', aiReply);
                     }
                 });
                 scrollAiStreamToBottom(false);
@@ -1339,7 +1355,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         appendJobyUserBubble(text, 'Vừa xong');
-        jobyLocalHistory.push({ role: 'user', content: text });
+        pushJobyHistory('user', text);
 
         // Hiển thị indicator đang soạn
         const typingEl = document.createElement('div');
@@ -1376,13 +1392,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const reply = data.reply || data.response || 'Joby đã tiếp nhận thông tin của bạn.';
             const suggestions = data.suggestions || [];
-            jobyLocalHistory.push({ role: 'assistant', content: reply });
+            pushJobyHistory('assistant', reply);
             appendJobyBotBubble(reply, 'Vừa xong', suggestions);
 
             // Cập nhật snippet ở sidebar
             const snippet = document.getElementById('jobySidebarSnippet');
             if (snippet) {
-                snippet.textContent = reply.replace(/[*_#`]/g, '').substring(0, 45) + '...';
+                snippet.textContent = reply.replace(/<[^>]+>/g, ' ').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim().substring(0, 45) + '...';
             }
         })
         .catch(err => {
@@ -1469,6 +1485,84 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
+    // Xử lý click vào các thẻ trực quan (.ai-grid-card / .ai-list-card) trong khung chat Joby AI
+    if (aiJobyContainer) {
+        aiJobyContainer.addEventListener('click', function (e) {
+            const card = e.target.closest('.ai-grid-card, .ai-list-card');
+            if (!card) return;
+
+            const actionBtn = e.target.closest('.ai-card-action-btn, .ai-card-action-pill, .ai-card-arrow-btn');
+            const jobId = card.getAttribute('data-job-id');
+            const empId = card.getAttribute('data-employer-id');
+            const actionUrl = card.getAttribute('data-action-url');
+            const query = card.getAttribute('data-query');
+
+            let baseUrl = (typeof window.APP_URL !== 'undefined' ? window.APP_URL : '');
+            if (!baseUrl) {
+                const segments = window.location.pathname.split('/').filter(Boolean);
+                if (segments.length > 0 && segments[0].toLowerCase() === 'joblink') {
+                    baseUrl = '/' + segments[0];
+                }
+            }
+
+            if (actionBtn && actionUrl && actionUrl.startsWith('/')) {
+                window.location.href = baseUrl + actionUrl;
+                return;
+            }
+            if (actionBtn && jobId && parseInt(jobId, 10) > 0) {
+                window.open(baseUrl + '/jobs/' + jobId, '_blank');
+                return;
+            }
+            if (actionBtn && empId && parseInt(empId, 10) > 0) {
+                window.open(baseUrl + '/employers/' + empId, '_blank');
+                return;
+            }
+            if (query) {
+                sendJobyMessage(query);
+            }
+        });
+    }
+
+    function sanitizeJobyHtml(rawHtml) {
+        if (!rawHtml) return '';
+        const tpl = document.createElement('template');
+        tpl.innerHTML = rawHtml;
+        const allowedTags = new Set([
+            'DIV', 'SPAN', 'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'CODE', 'PRE',
+            'UL', 'OL', 'LI', 'H3', 'H4', 'A', 'SVG', 'PATH', 'RECT', 'LINE', 'POLYLINE', 'POLYGON', 'CIRCLE'
+        ]);
+        const blockedTags = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'INPUT', 'TEXTAREA', 'LINK', 'META', 'BASE']);
+
+        function cleanNode(node) {
+            Array.from(node.childNodes).forEach(child => {
+                if (child.nodeType !== Node.ELEMENT_NODE) return;
+                const tag = child.tagName.toUpperCase();
+                if (blockedTags.has(tag)) {
+                    child.remove();
+                    return;
+                }
+                if (!allowedTags.has(tag)) {
+                    child.replaceWith(document.createTextNode(child.textContent || ''));
+                    return;
+                }
+                Array.from(child.attributes).forEach(attr => {
+                    const name = attr.name.toLowerCase();
+                    const val = (attr.value || '').trim();
+                    if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+                        child.removeAttribute(attr.name);
+                        return;
+                    }
+                    if ((name === 'href' || name === 'src' || name === 'xlink:href') && /^(javascript|vbscript|data):/i.test(val)) {
+                        child.removeAttribute(attr.name);
+                    }
+                });
+                cleanNode(child);
+            });
+        }
+        cleanNode(tpl.content);
+        return tpl.innerHTML;
+    }
+
     function parseMarkdownSimple(text) {
         if (!text) return '';
         let html = text
@@ -1478,7 +1572,13 @@ document.addEventListener('DOMContentLoaded', function () {
             .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
             .replace(/\*(.*?)\*/gim, '<em>$1</em>')
             .replace(/`([^`]+)`/gim, '<code style="background:#f1f5f9;padding:2px 4px;border-radius:4px;font-size:0.85em;">$1</code>')
-            .replace(/\[(.*?)\]\((.*?)\)/gim, '<a href="$2" target="_blank" style="color:#0d9488;font-weight:700;text-decoration:underline;">$1</a>')
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/gim, function (_m, label, url) {
+                const cleanUrl = String(url || '').trim();
+                if (/^(https?:\/\/|\/)/i.test(cleanUrl)) {
+                    return `<a href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0d9488;font-weight:700;text-decoration:underline;">${label}</a>`;
+                }
+                return label;
+            })
             .replace(/^\s*-\s+(.*$)/gim, '<li>$1</li>')
             .replace(/^\s*•\s+(.*$)/gim, '<li>$1</li>')
             .replace(/^\s*\d+\.\s+(.*$)/gim, '<li>$1</li>');
@@ -1487,7 +1587,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return '<ul style="margin:4px 0;padding-left:18px;">' + m + '</ul>';
         });
         html = html.replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
-        return html;
+        html = html.replace(/(?:<br\s*[\/]?>\s*)+(<\/?(?:div|span|ul|li|p|h3|h4|strong|em))/gi, '$1');
+        html = html.replace(/(<\/(?:div|span|ul|li|p|h3|h4)>)(?:\s*<br\s*[\/]?>)+/gi, '$1');
+        html = html.replace(/(<div[^>]*>)(?:\s*<br\s*[\/]?>)+/gi, '$1');
+        html = html.replace(/(?:\s*<br\s*[\/]?>)+(<\/div>)/gi, '$1');
+        return sanitizeJobyHtml(html);
     }
 
     // =========================================================================
@@ -1690,12 +1794,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (partnerId && partnerId !== currentPartnerId) {
                     count++;
                     const name = item.getAttribute('data-partner-display') || 'Thành viên';
-                    const avatar = item.getAttribute('data-partner-avatar') || '/images/logo.png';
+                    const avatar = item.getAttribute('data-partner-avatar') || '/uploads/avatars/logo.png';
                     const div = document.createElement('div');
                     div.className = 'forward-contact-item';
                     div.innerHTML = `
                         <div class="forward-contact-left">
-                            <img src="${avatar}" alt="avatar" class="forward-contact-avatar" onerror="this.src='/images/logo.png'">
+                            <img src="${avatar}" alt="avatar" class="forward-contact-avatar" onerror="this.onerror=null;this.src='/uploads/avatars/logo.png';">
                             <span class="forward-contact-name">${escapeHtml(name)}</span>
                         </div>
                         <button type="button" class="btn-forward-send" onclick="sendForwardToPartner(${partnerId}, ${JSON.stringify(text)})">Gửi</button>

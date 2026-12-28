@@ -31,9 +31,9 @@ class AIDatabaseQueryService {
         'password_hash', 'remember_token'
     ];
 
-    // Bảng tuyệt mật cấm truy cập tuyệt đối ở mọi vai trò (Zero-Knowledge privacy)
+    // Bảng tuyệt mật cấm truy cập tuyệt đối ở mọi vai trò (Zero-Knowledge privacy & Secrets protection)
     private const STRICTLY_FORBIDDEN_TABLES = [
-        'ai_chat_logs'
+        'ai_chat_logs', 'system_settings'
     ];
 
     /**
@@ -50,7 +50,7 @@ class AIDatabaseQueryService {
                     'job_posts', 'job_requests', 'user_employers', 'user_seekers',
                     'user_accounts', 'user_staffs', 'user_roles',
                     'candidate_meetings', 'digital_signatures', 'platform_contracts',
-                    'reviews', 'review_criteria', 'system_settings',
+                    'reviews', 'review_criteria',
                     'messages', 'job_saved'
                 ],
                 'forbidden_columns' => self::ALWAYS_MASKED_COLUMNS,
@@ -115,11 +115,11 @@ class AIDatabaseQueryService {
             ],
             'job_requests' => [
                 'desc' => 'Đơn / Hồ sơ ứng tuyển việc làm',
-                'cols' => 'request_id, seeker_id, job_post_id, applied_at, request_status (applied/reviewing/interview_scheduled/accepted/rejected), available_work_dates'
+                'cols' => 'request_id, seeker_id, job_post_id, applied_at, request_status (pending/viewed/accepted/rejected/invited/invitation_accepted/invitation_rejected), available_work_dates'
             ],
             'user_employers' => [
                 'desc' => 'Doanh nghiệp / Nhà tuyển dụng',
-                'cols' => 'employer_id, employer_name, employer_type, representative_name, address, business_field, verification_status (unverified/pending/verified), digital_signature_status (unregistered/pending/verified), avg_rating, total_reviews, created_at'
+                'cols' => 'employer_id, employer_name, employer_type, representative_name, address, business_field, verification_status (pending/verified/failed), digital_signature_status (unregistered/pending/verified/expired), avg_rating, total_reviews, created_at'
             ],
             'user_seekers' => [
                 'desc' => 'Người tìm việc / Lao động',
@@ -136,10 +136,6 @@ class AIDatabaseQueryService {
             'reviews' => [
                 'desc' => 'Đánh giá doanh nghiệp / lao động',
                 'cols' => 'review_id, employer_id, seeker_id, overall_rating, review_content, approval_status (approved/pending)'
-            ],
-            'system_settings' => [
-                'desc' => 'Cài đặt hệ thống sàn',
-                'cols' => 'setting_key, setting_value, setting_group, description, updated_at'
             ]
         ];
 
@@ -191,19 +187,32 @@ class AIDatabaseQueryService {
         $perm = self::getRolePermissions($userRole);
         $allowedTables = $perm['allowed_tables'];
 
-        // Trích xuất các bảng sau FROM và JOIN
-        preg_match_all('/\b(?:FROM|JOIN)\s+`?([a-zA-Z0-9_]+)`?/i', $cleanSql, $matches);
-        $referencedTables = array_map('strtolower', $matches[1] ?? []);
+        // Trích xuất các bảng và alias sau FROM và JOIN
+        preg_match_all('/\b(?:FROM|JOIN)\s+`?([a-zA-Z0-9_]+)`?(?:\s+(?:AS\s+)?`?([a-zA-Z0-9_]+)`?)?/i', $cleanSql, $matches, PREG_SET_ORDER);
+        $referencedTables = [];
+        $tableAliases = [];
+        $sqlClauses = ['WHERE', 'ON', 'JOIN', 'LEFT', 'RIGHT', 'INNER', 'OUTER', 'CROSS', 'ORDER', 'GROUP', 'HAVING', 'LIMIT', 'UNION', 'SET'];
+        foreach ($matches as $m) {
+            $tbl = strtolower($m[1]);
+            $referencedTables[] = $tbl;
+            $alias = isset($m[2]) ? $m[2] : '';
+            if ($alias !== '' && !in_array(strtoupper($alias), $sqlClauses, true)) {
+                $tableAliases[$tbl] = $alias;
+            } elseif (!isset($tableAliases[$tbl])) {
+                $tableAliases[$tbl] = $tbl;
+            }
+        }
+        $referencedTables = array_values(array_unique($referencedTables));
 
         foreach ($referencedTables as $table) {
-            if (in_array($table, self::STRICTLY_FORBIDDEN_TABLES)) {
+            if (in_array($table, self::STRICTLY_FORBIDDEN_TABLES, true)) {
                 return [
                     'valid' => false,
                     'sanitized_sql' => '',
-                    'error' => "Bảo mật quyền riêng tư: Bảng '{$table}' là dữ liệu hội thoại tuyệt mật, không một bên nào được phép đọc."
+                    'error' => "Bảo mật quyền riêng tư: Bảng '{$table}' là dữ liệu hệ thống/hội thoại tuyệt mật, không được phép đọc."
                 ];
             }
-            if (!in_array($table, $allowedTables)) {
+            if (!in_array($table, $allowedTables, true)) {
                 return [
                     'valid' => false,
                     'sanitized_sql' => '',
@@ -212,18 +221,24 @@ class AIDatabaseQueryService {
             }
         }
 
-        // 6. Áp đặt phạm vi bảo vệ dữ liệu (Data scope guard)
+        // 6. Áp đặt phạm vi bảo vệ dữ liệu (Data scope guard) dùng đúng alias bảng để tránh lỗi ambiguous column
         $scope = $perm['scope'];
+        $injectWhere = function ($sqlStr, $condition) {
+            if (stripos($sqlStr, 'WHERE') !== false) {
+                return preg_replace('/\bWHERE\b/i', "WHERE ({$condition}) AND ", $sqlStr, 1);
+            }
+            if (preg_match('/\b(GROUP\s+BY|ORDER\s+BY|LIMIT)\b/i', $sqlStr)) {
+                return preg_replace('/\b(GROUP\s+BY|ORDER\s+BY|LIMIT)\b/i', "WHERE {$condition} $1", $sqlStr, 1);
+            }
+            return $sqlStr . " WHERE {$condition}";
+        };
 
         // Với KHÁCH VÃNG LAI: Nếu truy vấn job_posts, bắt buộc chỉ xem tin đã duyệt approved
         if ($scope === 'public_minimal') {
-            if (in_array('job_posts', $referencedTables)) {
+            if (in_array('job_posts', $referencedTables, true)) {
                 if (stripos($cleanSql, 'post_status') === false) {
-                    if (stripos($cleanSql, 'WHERE') !== false) {
-                        $cleanSql = preg_replace('/WHERE/i', "WHERE post_status = 'approved' AND ", $cleanSql, 1);
-                    } else {
-                        $cleanSql .= " WHERE post_status = 'approved'";
-                    }
+                    $jpAlias = $tableAliases['job_posts'] ?? 'job_posts';
+                    $cleanSql = $injectWhere($cleanSql, "{$jpAlias}.post_status = 'approved'");
                 }
             }
         }
@@ -231,29 +246,30 @@ class AIDatabaseQueryService {
         // Với NGƯỜI LAO ĐỘNG: Nếu truy vấn job_requests hoặc candidate_meetings, chỉ xem của chính mình
         if ($scope === 'seeker') {
             $seekerId = (int)($contextInfo['seeker_id'] ?? 0);
-            if (in_array('job_requests', $referencedTables) && $seekerId > 0) {
-                if (stripos($cleanSql, 'seeker_id') === false) {
-                    if (stripos($cleanSql, 'WHERE') !== false) {
-                        $cleanSql = preg_replace('/WHERE/i', "WHERE seeker_id = {$seekerId} AND ", $cleanSql, 1);
-                    } else {
-                        $cleanSql .= " WHERE seeker_id = {$seekerId}";
-                    }
+            if (in_array('job_requests', $referencedTables, true) && $seekerId > 0) {
+                $jrAlias = $tableAliases['job_requests'] ?? 'job_requests';
+                if (!preg_match('/\bseeker_id\s*=\s*' . $seekerId . '\b/i', $cleanSql)) {
+                    $cleanSql = $injectWhere($cleanSql, "{$jrAlias}.seeker_id = {$seekerId}");
                 }
+            } elseif (in_array('candidate_meetings', $referencedTables, true) && $seekerId > 0) {
+                $cmAlias = $tableAliases['candidate_meetings'] ?? 'candidate_meetings';
+                $cleanSql = $injectWhere($cleanSql, "{$cmAlias}.request_id IN (SELECT request_id FROM job_requests WHERE seeker_id = {$seekerId})");
             }
         }
 
         // Với DOANH NGHIỆP: Nếu truy vấn job_requests hoặc candidate_meetings, chỉ xem của doanh nghiệp mình
         if ($scope === 'employer') {
             $employerId = (int)($contextInfo['employer_id'] ?? 0);
-            if (in_array('job_requests', $referencedTables) && $employerId > 0) {
-                if (stripos($cleanSql, 'employer_id') === false) {
-                    $scopeCondition = "job_post_id IN (SELECT job_post_id FROM job_posts WHERE employer_id = {$employerId})";
-                    if (stripos($cleanSql, 'WHERE') !== false) {
-                        $cleanSql = preg_replace('/WHERE/i', "WHERE {$scopeCondition} AND ", $cleanSql, 1);
-                    } else {
-                        $cleanSql .= " WHERE {$scopeCondition}";
-                    }
+            if (in_array('job_requests', $referencedTables, true) && $employerId > 0) {
+                $jrAlias = $tableAliases['job_requests'] ?? 'job_requests';
+                if (!preg_match('/\bemployer_id\s*=\s*' . $employerId . '\b/i', $cleanSql)) {
+                    $scopeCondition = "{$jrAlias}.job_post_id IN (SELECT job_post_id FROM job_posts WHERE employer_id = {$employerId})";
+                    $cleanSql = $injectWhere($cleanSql, $scopeCondition);
                 }
+            } elseif (in_array('candidate_meetings', $referencedTables, true) && $employerId > 0) {
+                $cmAlias = $tableAliases['candidate_meetings'] ?? 'candidate_meetings';
+                $scopeCondition = "{$cmAlias}.request_id IN (SELECT r2.request_id FROM job_requests r2 JOIN job_posts p2 ON r2.job_post_id = p2.job_post_id WHERE p2.employer_id = {$employerId})";
+                $cleanSql = $injectWhere($cleanSql, $scopeCondition);
             }
         }
 
@@ -429,7 +445,7 @@ SQL:";
 
         $apiKey = class_exists('AIConfig') ? AIConfig::getApiKey() : '';
         if (!empty($apiKey) && class_exists('AIService')) {
-            $generatedSql = AIService::callGeminiAPI($prompt, false);
+            $generatedSql = AIService::callGeminiAPI($prompt, false, null, null, 'text_to_sql');
             if (!empty($generatedSql) && is_string($generatedSql)) {
                 $res = self::executeSafeQuery(trim($generatedSql), $userRole, $contextInfo);
                 if ($res['success'] && !empty($res['data'])) {
@@ -456,7 +472,7 @@ SQL:";
 
         // Pattern 1: Tìm doanh nghiệp Becamex
         if (strpos($lowerMsg, 'becamex') !== false) {
-            if (preg_match('/(ai ứng tuyển|ứng tuyển|hồ sơ|nộp)/ui', $lowerMsg)) {
+            if (($isAdmin || ($isEmployer && (int)($contextInfo['employer_id'] ?? 0) === 1)) && preg_match('/(ai ứng tuyển|ứng tuyển|hồ sơ|nộp)/ui', $lowerMsg)) {
                 return "SELECT r.request_id, r.applied_at, r.request_status, p.job_title, s.full_name
                         FROM job_requests r
                         JOIN job_posts p ON r.job_post_id = p.job_post_id
@@ -485,7 +501,7 @@ SQL:";
         if ($isAdmin && preg_match('/(chờ xác minh|chờ duyệt|gpkd|chữ ký số|doanh nghiệp)/ui', $lowerMsg)) {
             return "SELECT employer_id, employer_name, representative_name, business_field, verification_status, digital_signature_status, created_at
                     FROM user_employers
-                    WHERE verification_status IN ('unverified', 'pending')
+                    WHERE verification_status = 'pending'
                     ORDER BY created_at DESC LIMIT 5";
         }
 
@@ -860,7 +876,7 @@ SQL:";
 
                 if ($isFewItems) {
                     // DẠNG THẺ NGANG (Row card)
-                    $cardsHtml .= "<div class=\"ai-list-card ai-app-row\" data-action-url=\"/seeker/applications\" data-query=\"Xem chi tiết đơn {$titleText}\" title=\"Bấm để mở trang Quản lý đơn ứng tuyển\">"
+                    $cardsHtml .= "<div class=\"ai-list-card ai-app-row\" data-action-url=\"/seeker/applied-jobs\" data-query=\"Xem chi tiết đơn {$titleText}\" title=\"Bấm để mở trang Quản lý đơn ứng tuyển\">"
                         . "<div class=\"ai-card-logo-box ai-card-logo-sm\" style=\"background:#e0f2fe;color:#0284c7;\"><span><svg class=\"icon-svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"></path><polyline points=\"14 2 14 8 20 8\"></polyline><line x1=\"16\" y1=\"13\" x2=\"8\" y2=\"13\"></line><line x1=\"16\" y1=\"17\" x2=\"8\" y2=\"17\"></line></svg></span></div>"
                         . "<div class=\"ai-card-content\">"
                         . "<div class=\"ai-card-top-row\"><span class=\"ai-card-name\">{$titleText}</span><span class=\"ai-card-meta\">Nộp: {$appliedAt}</span></div>"
@@ -870,7 +886,7 @@ SQL:";
                         . "</div>";
                 } else {
                     // DẠNG LƯỚI THẺ VUÔNG (Grid card)
-                    $cardsHtml .= "<div class=\"ai-grid-card ai-app-card\" data-action-url=\"/seeker/applications\" data-query=\"Xem chi tiết đơn {$titleText}\" title=\"Bấm để mở trang Quản lý đơn ứng tuyển\">"
+                    $cardsHtml .= "<div class=\"ai-grid-card ai-app-card\" data-action-url=\"/seeker/applied-jobs\" data-query=\"Xem chi tiết đơn {$titleText}\" title=\"Bấm để mở trang Quản lý đơn ứng tuyển\">"
                         . "<div class=\"ai-card-logo-box\" style=\"background:#e0f2fe;color:#0284c7;\"><span><svg class=\"icon-svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"></path><polyline points=\"14 2 14 8 20 8\"></polyline><line x1=\"16\" y1=\"13\" x2=\"8\" y2=\"13\"></line></svg></span></div>"
                         . "<div class=\"ai-card-name\">{$titleText}</div>"
                         . "<div class=\"ai-card-sub\">{$empName}</div>"

@@ -127,8 +127,6 @@ Router::get('/jobs', 'JobPostController@search');
 Router::get('/jobs/{id}', 'JobPostController@detail');
 Router::get('/employers', 'JobPostController@employers');
 Router::get('/employers/{id}', 'JobPostController@employerDetail');
-Router::get('/test-db', function() { require __DIR__ . '/../config/test_db.php'; exit; });
-Router::get('/test_db.php', function() { require __DIR__ . '/../config/test_db.php'; exit; });
 
 // 2. AUTHENTICATION và PROFILES (AuthController)
 Router::get('/auth/login', 'AuthController@showLogin');

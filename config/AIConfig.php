@@ -164,12 +164,22 @@ class AIConfig {
     }
 
     /**
-     * Lấy danh sách candidate model để gọi theo thứ tự phiên bản lớn nhất -> thấp hơn
+     * Lấy danh sách candidate model để gọi theo thứ tự ưu tiên.
+     * Mặc định ưu tiên model vừa phản hồi thành công gần nhất để tránh bị kẹt timeout ở các model preview/hết quota.
      */
-    public static function getCandidateModels($forceRefresh = false) {
+    public static function getCandidateModels($forceRefresh = false, $prioritizeLastActive = true) {
         $models = self::resolveAutoModels($forceRefresh);
         $defaults = self::getDefaultCandidateModels();
-        return array_values(array_unique(array_merge($models, $defaults)));
+        $merged = array_values(array_unique(array_merge($models, $defaults)));
+
+        if ($prioritizeLastActive) {
+            $lastActive = trim((string)self::get('ai_last_active_model', ''));
+            if ($lastActive !== '' && self::isTextChatModel($lastActive)) {
+                $merged = array_values(array_unique(array_merge([$lastActive], $merged)));
+            }
+        }
+
+        return $merged;
     }
 
     /**
@@ -274,6 +284,9 @@ class AIConfig {
 
                 if (!empty($rows)) {
                     foreach ($rows as $k => $v) {
+                        if ($k === 'gemini_api_key') {
+                            continue; // API key chỉ đọc từ biến môi trường / file .env
+                        }
                         self::$cachedSettings[$k] = $v;
                     }
                 }

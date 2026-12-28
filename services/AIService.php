@@ -50,13 +50,17 @@ class AIService {
     }
 
     /**
-     * Đánh dấu cooldown tạm thời cho model khi gặp 404/429/503
+     * Đánh dấu cooldown tạm thời cho model khi gặp 404/429/503/timeout
      */
     private static function markModelCooldown($model, $httpCode) {
+        $model = trim((string)$model);
+        if ($model === '') return;
+
         $ttl = 0;
         if ($httpCode === 404) $ttl = 86400;      // Model không còn tồn tại -> bỏ qua 24h
         elseif ($httpCode === 429) $ttl = 3600;   // Hết quota / limit: 0 -> thử lại sau 1 giờ
-        elseif ($httpCode === 503 || $httpCode === 0) $ttl = 120; // Quá tải / timeout -> thử lại sau 2 phút
+        elseif ($httpCode === 0) $ttl = 1800;     // Timeout / không phản hồi -> bỏ qua 30 phút để tránh treo chat
+        elseif ($httpCode === 503) $ttl = 300;    // Quá tải tạm thời -> thử lại sau 5 phút
         if ($ttl <= 0) return;
 
         $cooldowns = self::getModelCooldowns();
@@ -99,12 +103,23 @@ class AIService {
         if (!empty($customModel)) {
             $candidateModels = [trim($customModel)];
         } else {
-            $allCandidates = AIConfig::getCandidateModels();
+            $allCandidates = AIConfig::getCandidateModels(false, true);
             $cooldowns = self::getModelCooldowns();
             $healthy = array_values(array_filter($allCandidates, function ($m) use ($cooldowns) {
                 return !isset($cooldowns[$m]);
             }));
-            $candidateModels = !empty($healthy) ? array_slice($healthy, 0, 12) : array_slice($allCandidates, 0, 12);
+            $pool = !empty($healthy) ? $healthy : $allCandidates;
+
+            // Đảm bảo có ít nhất 1 model flash-lite/ổn định nằm trong 3 lượt thử đầu nếu chưa có last_active
+            $fastFallbacks = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+            $lastActive = trim((string)AIConfig::get('ai_last_active_model', ''));
+            if ($lastActive === '' || !in_array($lastActive, $pool, true)) {
+                $topTwo = array_slice($pool, 0, 2);
+                $fastInPool = array_values(array_intersect($fastFallbacks, $pool));
+                $pool = array_values(array_unique(array_merge($topTwo, $fastInPool, $pool)));
+            }
+
+            $candidateModels = array_slice($pool, 0, 12);
         }
 
         $temperature = floatval(AIConfig::get('gemini_temperature', 0.2));
@@ -238,8 +253,10 @@ class AIService {
         if ($apiKey === 'local' || $apiKey === '__local__') {
             $startTime = microtime(true);
             try {
-                $db = Database::getInstance()->getConnection();
-                $db->query("SELECT 1");
+                $db = Database::getConnection();
+                if ($db) {
+                    $db->query("SELECT 1");
+                }
                 $latency = round((microtime(true) - $startTime) * 1000);
             } catch (Throwable $e) {
                 $latency = 1;
@@ -264,15 +281,33 @@ class AIService {
 
         // Xóa cooldown cũ và làm mới danh sách model từ Google API để kiểm tra ver cao nhất thực tế
         AIConfig::set('ai_model_cooldowns', '{}', 'Reset cooldown khi kiểm tra API');
-        $candidates = !empty($model)
-            ? [str_replace('models/', '', trim($model))]
-            : array_slice(AIConfig::getCandidateModels(true), 0, 12);
+        if (!empty($model)) {
+            $candidates = [str_replace('models/', '', trim($model))];
+        } else {
+            $freshList = AIConfig::getCandidateModels(true, false);
+            $lastActive = trim((string)AIConfig::get('ai_last_active_model', ''));
+            $fastFallbacks = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+            $ordered = array_slice($freshList, 0, 2);
+            if ($lastActive !== '' && AIConfig::isTextChatModel($lastActive)) {
+                $ordered[] = $lastActive;
+            }
+            foreach ($fastFallbacks as $fb) {
+                if (in_array($fb, $freshList, true)) {
+                    $ordered[] = $fb;
+                }
+            }
+            $candidates = array_slice(array_values(array_unique(array_merge($ordered, $freshList))), 0, 12);
+        }
 
         $prompt = "Reply concisely: 'JobLink AI Connection OK'";
         $lastError = 'Không nhận được phản hồi từ Google Gemini API.';
         $lastHttpCode = 0;
+        $probeLoopStart = microtime(true);
 
         foreach ($candidates as $candModel) {
+            if ((microtime(true) - $probeLoopStart) > 25) {
+                break;
+            }
             $startTime = microtime(true);
             $url = AIConfig::API_BASE_URL . $candModel . ':generateContent?key=' . urlencode($apiKey);
             $payload = [
@@ -286,8 +321,8 @@ class AIService {
                 CURLOPT_POST           => true,
                 CURLOPT_POSTFIELDS     => json_encode($payload),
                 CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-                CURLOPT_TIMEOUT        => 8,
-                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT        => 5,
+                CURLOPT_CONNECTTIMEOUT => 4,
                 CURLOPT_SSL_VERIFYPEER => false,
             ]);
 
@@ -407,16 +442,14 @@ class AIService {
             foreach ($result['models'] as $m) {
                 $methods = $m['supportedGenerationMethods'] ?? [];
                 if (!in_array('generateContent', $methods, true)) {
-                    self::markModelCooldown($candModel, 0);
-                continue;
+                    continue;
                 }
 
                 $rawName = $m['name'] ?? '';
                 $cleanId = str_replace('models/', '', $rawName);
 
                 if (!AIConfig::isTextChatModel($cleanId)) {
-                    self::markModelCooldown($candModel, 0);
-                continue;
+                    continue;
                 }
 
                 $geminiModels[] = [
@@ -2176,31 +2209,20 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
             }
 
             // Nếu tìm thấy doanh nghiệp được hỏi
+            $isAdminRole = in_array($userRole, ['SUPER_ADMIN', 'SUB_ADMIN', 'CSKH_STAFF'], true);
+            $isEmployerRole = ($userRole === 'EMPLOYER_ADMIN');
+            $viewerEmployerId = (int)($contextInfo['employer_id'] ?? 0);
+
             if ($matchedEmployer) {
                 $matchedTopic = 'employer_inquiry';
                 $eid = (int)$matchedEmployer['employer_id'];
                 $empName = $matchedEmployer['employer_name'];
+                $canViewEmployerApps = ($isAdminRole || ($isEmployerRole && $viewerEmployerId === $eid));
 
-                // Tin tuyển dụng đang hoạt động
+                // Tin tuyển dụng đang hoạt động (công khai)
                 $stmtJobs = $db->prepare("SELECT COUNT(*) FROM job_posts WHERE employer_id = :eid AND post_status = 'approved'");
                 $stmtJobs->execute([':eid' => $eid]);
                 $activeJobs = (int)$stmtJobs->fetchColumn();
-
-                // Ứng tuyển Hôm nay cho doanh nghiệp này
-                $stmtToday = $db->prepare("SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND DATE(r.applied_at) = CURDATE()");
-                $stmtToday->execute([':eid' => $eid]);
-                $todayApps = (int)$stmtToday->fetchColumn();
-
-                // Các ứng tuyển gần đây
-                $stmtRecent = $db->prepare("SELECT r.request_id, r.applied_at, r.request_status, p.job_title, s.full_name
-                    FROM job_requests r
-                    JOIN job_posts p ON r.job_post_id = p.job_post_id
-                    LEFT JOIN user_seekers s ON r.seeker_id = s.seeker_id
-                    WHERE p.employer_id = :eid
-                    ORDER BY r.applied_at DESC
-                    LIMIT 3");
-                $stmtRecent->execute([':eid' => $eid]);
-                $recentApps = $stmtRecent->fetchAll(PDO::FETCH_ASSOC);
 
                 $sigStatus = ($matchedEmployer['digital_signature_status'] === 'verified') ? 'Đã ký số hợp lệ (Đã ký số)' : 'Chưa ký số';
                 $verStatus = ($matchedEmployer['verification_status'] === 'verified') ? 'Đã xác thực GPKD' : 'Chưa xác thực';
@@ -2208,23 +2230,41 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                 $contextLines[] = "[DỮ LIỆU THỰC TẾ DOANH NGHIỆP]: {$empName}";
                 $contextLines[] = "- Pháp lý và Ký số: {$verStatus}, {$sigStatus}";
                 $contextLines[] = "- Số tin tuyển dụng đang hoạt động: {$activeJobs} tin";
-                $contextLines[] = "- Số lượt ứng tuyển Hôm nay (" . date('d/m/Y') . "): {$todayApps} hồ sơ";
 
-                if (!empty($recentApps)) {
-                    $contextLines[] = "- Lịch sử ứng tuyển gần đây nhất:";
-                    foreach ($recentApps as $ra) {
-                        $appDate = date('d/m/Y', strtotime($ra['applied_at']));
-                        $st = ($ra['request_status'] === 'accepted') ? 'Trúng tuyển' : (($ra['request_status'] === 'rejected') ? 'Từ chối' : 'Chờ duyệt');
-                        $candName = !empty($ra['full_name']) ? $ra['full_name'] : 'Người lao động';
-                        $contextLines[] = "  + {$candName} nộp vị trí '{$ra['job_title']}' ngày {$appDate} (Trạng thái: {$st})";
+                // Chỉ Admin hoặc chính doanh nghiệp sở hữu mới được đọc thông tin hồ sơ ứng viên nộp vào
+                if ($canViewEmployerApps) {
+                    $stmtToday = $db->prepare("SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND DATE(r.applied_at) = CURDATE()");
+                    $stmtToday->execute([':eid' => $eid]);
+                    $todayApps = (int)$stmtToday->fetchColumn();
+
+                    $stmtRecent = $db->prepare("SELECT r.request_id, r.applied_at, r.request_status, p.job_title, s.full_name
+                        FROM job_requests r
+                        JOIN job_posts p ON r.job_post_id = p.job_post_id
+                        LEFT JOIN user_seekers s ON r.seeker_id = s.seeker_id
+                        WHERE p.employer_id = :eid
+                        ORDER BY r.applied_at DESC
+                        LIMIT 3");
+                    $stmtRecent->execute([':eid' => $eid]);
+                    $recentApps = $stmtRecent->fetchAll(PDO::FETCH_ASSOC);
+
+                    $contextLines[] = "- Số lượt ứng tuyển Hôm nay (" . date('d/m/Y') . "): {$todayApps} hồ sơ";
+
+                    if (!empty($recentApps)) {
+                        $contextLines[] = "- Lịch sử ứng tuyển gần đây nhất:";
+                        foreach ($recentApps as $ra) {
+                            $appDate = date('d/m/Y', strtotime($ra['applied_at']));
+                            $st = ($ra['request_status'] === 'accepted') ? 'Trúng tuyển' : (($ra['request_status'] === 'rejected') ? 'Từ chối' : 'Chờ duyệt');
+                            $candName = !empty($ra['full_name']) ? $ra['full_name'] : 'Người lao động';
+                            $contextLines[] = "  + {$candName} nộp vị trí '{$ra['job_title']}' ngày {$appDate} (Trạng thái: {$st})";
+                        }
+                    } else {
+                        $contextLines[] = "- Doanh nghiệp hiện chưa có người lao động nào từng nộp hồ sơ.";
                     }
-                } else {
-                    $contextLines[] = "- Doanh nghiệp hiện chưa có người lao động nào từng nộp hồ sơ.";
                 }
             }
 
-            // 2. Nếu hỏi về ứng tuyển / hồ sơ hôm nay chung trên toàn sàn
-            if (!$matchedEmployer && preg_match('/(ứng tuyển|nộp đơn|hồ sơ|người lao động|trúng tuyển)/ui', $lowerMsg)) {
+            // 2. Nếu hỏi về ứng tuyển / hồ sơ hôm nay chung trên toàn sàn (CHỈ ADMIN mới có quyền xem)
+            if ($isAdminRole && !$matchedEmployer && preg_match('/(ứng tuyển|nộp đơn|hồ sơ|người lao động|trúng tuyển)/ui', $lowerMsg)) {
                 $matchedTopic = 'general_applications';
                 $stmtTodayAll = $db->query("SELECT COUNT(*) FROM job_requests WHERE DATE(applied_at) = CURDATE()");
                 $todayAllCount = (int)$stmtTodayAll->fetchColumn();
@@ -2480,7 +2520,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
             try {
                 if ($isAdmin) {
                     $pendingJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'pending'")->fetchColumn();
-                    $unverifiedEmps = (int)$db->query("SELECT COUNT(*) FROM user_employers WHERE verification_status IN ('unverified', 'pending')")->fetchColumn();
+                    $unverifiedEmps = (int)$db->query("SELECT COUNT(*) FROM user_employers WHERE verification_status = 'pending'")->fetchColumn();
                     $totalJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
                     $totalSeekers = (int)$db->query("SELECT COUNT(*) FROM user_seekers")->fetchColumn();
                     $roleContextData = "[DỮ LIỆU ĐIỀU HÀNH HỆ THỐNG HIỆN TẠI]:
@@ -2498,7 +2538,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                     $activeJobs = 0;
                     $upcomingMeetings = 0;
                     if ($eid > 0) {
-                        $stmt1 = $db->prepare("SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND r.request_status = 'applied'");
+                        $stmt1 = $db->prepare("SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid AND r.request_status = 'pending'");
                         $stmt1->execute([':eid' => $eid]);
                         $pendingApps = (int)$stmt1->fetchColumn();
 
@@ -2524,7 +2564,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                     $activeApps = 0;
                     if ($sid > 0) {
                         $trustScore = (int)($sk['trust_score'] ?? 100);
-                        $stmtApp = $db->prepare("SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('applied', 'reviewing', 'interview_scheduled')");
+                        $stmtApp = $db->prepare("SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('pending', 'viewed', 'invited', 'invitation_accepted')");
                         $stmtApp->execute([':sid' => $sid]);
                         $activeApps = (int)$stmtApp->fetchColumn();
                     }
@@ -2954,8 +2994,8 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
                 return ['reply' => $reply, 'suggestions' => $suggestions];
             }
 
-            // ƯU TIÊN 4: Tab "Quản lý Đơn ứng tuyển" (/seeker/applications)
-            if (strpos($pageUrl, 'applications') !== false || strpos($activeTabTitle, 'ứng tuyển') !== false || strpos($pageTitle, 'ứng tuyển') !== false) {
+            // ƯU TIÊN 4: Tab "Quản lý Đơn ứng tuyển" (/seeker/applied-jobs)
+            if (strpos($pageUrl, 'applied-jobs') !== false || strpos($pageUrl, 'applications') !== false || strpos($activeTabTitle, 'ứng tuyển') !== false || strpos($pageTitle, 'ứng tuyển') !== false) {
                 $reply = "Chào {$userSalutation}! Bạn đang ở trang **Quản lý Đơn ứng tuyển**.\n\n"
                        . "• **Theo dõi tiến độ**: Xem từng bước xét duyệt của nhà tuyển dụng (*Đang xét duyệt* ➔ *Đã xem hồ sơ* ➔ *Mời phỏng vấn* ➔ *Trúng tuyển*).\n"
                        . "• **Bấm vào đơn**: Xem thông tin chi tiết phản hồi từ doanh nghiệp hoặc lịch nhận việc.";

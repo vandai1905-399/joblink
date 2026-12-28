@@ -36,11 +36,9 @@ spl_autoload_register(function ($class) {
         'UserAccount'             => '/public/modules/auth/UserAccount.php',
         'UserRole'                => '/public/modules/auth/UserRole.php',
         'UserStaff'               => '/public/modules/admin/UserStaff.php',
-        'DigitalSignature'        => '/public/modules/admin/DigitalSignature.php',
         'PlatformContract'        => '/public/modules/admin/PlatformContract.php',
         'JobPostController'       => '/public/modules/jobs/JobPostController.php',
         'JobPost'                 => '/public/modules/jobs/JobPost.php',
-        'Job'                     => '/public/modules/jobs/Job.php',
         'JobRequestController'    => '/public/modules/applications/JobRequestController.php',
         'JobRequest'              => '/public/modules/applications/JobRequest.php',
         'JobSaved'                => '/public/modules/applications/JobSaved.php',
@@ -1292,7 +1290,7 @@ function getJobyRoleMetrics($user = null) {
             $row = $db->query("
                 SELECT
                     (SELECT COUNT(*) FROM job_posts WHERE post_status = 'pending') AS pending_jobs,
-                    (SELECT COUNT(*) FROM user_employers WHERE verification_status IN ('unverified', 'pending')) AS pending_employers
+                    (SELECT COUNT(*) FROM user_employers WHERE verification_status = 'pending') AS pending_employers
             ")->fetch(PDO::FETCH_ASSOC);
             if ($row) {
                 $metrics['pending_jobs'] = (int)($row['pending_jobs'] ?? 0);
@@ -1307,7 +1305,7 @@ function getJobyRoleMetrics($user = null) {
             if ($eid > 0) {
                 $stmt = $db->prepare("
                     SELECT
-                        (SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid1 AND r.request_status IN ('applied', 'pending')) AS pending_apps,
+                        (SELECT COUNT(*) FROM job_requests r JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid1 AND r.request_status = 'pending') AS pending_apps,
                         (SELECT COUNT(*) FROM job_posts WHERE employer_id = :eid2 AND post_status = 'approved') AS active_jobs,
                         (SELECT COUNT(*) FROM candidate_meetings m JOIN job_requests r ON m.request_id = r.request_id JOIN job_posts p ON r.job_post_id = p.job_post_id WHERE p.employer_id = :eid3 AND m.meeting_status = 'scheduled' AND m.meeting_date >= CURDATE()) AS upcoming_meetings
                 ");
@@ -1331,7 +1329,7 @@ function getJobyRoleMetrics($user = null) {
             $stmt = $db->prepare("
                 SELECT
                     (SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved') AS new_jobs,
-                    (SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('applied', 'pending', 'reviewing', 'interview_scheduled')) AS active_apps
+                    (SELECT COUNT(*) FROM job_requests WHERE seeker_id = :sid AND request_status IN ('pending', 'viewed', 'invited', 'invitation_accepted')) AS active_apps
             ");
             $stmt->execute([':sid' => $sid]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
