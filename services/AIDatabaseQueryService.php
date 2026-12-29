@@ -388,7 +388,13 @@ class AIDatabaseQueryService {
             return null;
         }
 
-        // 1. ƯU TIÊN 1: Phục vụ nhanh các mẫu truy vấn phổ biến (Fast pattern matcher) để đạt độ trễ siêu tốc (< 5ms)
+        // 1. ƯU TIÊN 0: Tìm kiếm việc làm thông minh theo Địa điểm & Ngành nghề (hỗ trợ cả trường hợp KHÔNG CÓ kết quả)
+        $jobSearchRes = self::searchJobsByLocationAndKeyword($userMessage, $lowerMsg, $userRole);
+        if ($jobSearchRes !== null) {
+            return $jobSearchRes;
+        }
+
+        // 2. ƯU TIÊN 1: Phục vụ nhanh các mẫu truy vấn phổ biến (Fast pattern matcher) để đạt độ trễ siêu tốc (< 5ms)
         $fastSql = self::matchFastSqlPattern($lowerMsg, $userRole, $contextInfo);
         if ($fastSql) {
             $res = self::executeSafeQuery($fastSql, $userRole, $contextInfo);
@@ -460,6 +466,441 @@ SQL:";
         }
 
         return null;
+    }
+
+    /**
+     * Trích xuất địa điểm (tỉnh/thành/quận/huyện/phường) từ câu hỏi tìm việc tiếng Việt
+     * Trả về: ['display' => string, 'aliases' => string[], 'matched_raw' => string] hoặc null
+     */
+    private static function extractLocationFromMessage($rawMsg, $lowerMsg) {
+        // Từ điển các tỉnh/thành phố & đô thị lớn tại Việt Nam kèm alias tìm kiếm
+        $locationMap = [
+            'đà lạt' => ['display' => 'Đà Lạt', 'aliases' => ['Đà Lạt', 'Da Lat']],
+            'da lat' => ['display' => 'Đà Lạt', 'aliases' => ['Đà Lạt', 'Da Lat']],
+            'lâm đồng' => ['display' => 'Lâm Đồng', 'aliases' => ['Lâm Đồng', 'Đà Lạt', 'Bảo Lộc']],
+            'bảo lộc' => ['display' => 'Bảo Lộc', 'aliases' => ['Bảo Lộc']],
+            'bình dương' => ['display' => 'Bình Dương', 'aliases' => ['Bình Dương', 'Thủ Dầu Một', 'Thuận An', 'Dĩ An', 'Bến Cát', 'Tân Uyên', 'Bàu Bàng', 'Dầu Tiếng', 'Phú Giáo', 'Bắc Tân Uyên', 'TDM']],
+            'thủ dầu một' => ['display' => 'Thủ Dầu Một', 'aliases' => ['Thủ Dầu Một', 'TDM']],
+            'tdm' => ['display' => 'Thủ Dầu Một', 'aliases' => ['Thủ Dầu Một', 'TDM']],
+            'thuận an' => ['display' => 'Thuận An', 'aliases' => ['Thuận An']],
+            'dĩ an' => ['display' => 'Dĩ An', 'aliases' => ['Dĩ An']],
+            'bến cát' => ['display' => 'Bến Cát', 'aliases' => ['Bến Cát']],
+            'tân uyên' => ['display' => 'Tân Uyên', 'aliases' => ['Tân Uyên']],
+            'bàu bàng' => ['display' => 'Bàu Bàng', 'aliases' => ['Bàu Bàng']],
+            'dầu tiếng' => ['display' => 'Dầu Tiếng', 'aliases' => ['Dầu Tiếng']],
+            'phú giáo' => ['display' => 'Phú Giáo', 'aliases' => ['Phú Giáo']],
+            'bắc tân uyên' => ['display' => 'Bắc Tân Uyên', 'aliases' => ['Bắc Tân Uyên']],
+            'tp.hcm' => ['display' => 'TP.HCM', 'aliases' => ['Hồ Chí Minh', 'TP.HCM', 'TPHCM', 'TP HCM', 'Sài Gòn']],
+            'tphcm' => ['display' => 'TP.HCM', 'aliases' => ['Hồ Chí Minh', 'TP.HCM', 'TPHCM', 'TP HCM', 'Sài Gòn']],
+            'tp hcm' => ['display' => 'TP.HCM', 'aliases' => ['Hồ Chí Minh', 'TP.HCM', 'TPHCM', 'TP HCM', 'Sài Gòn']],
+            'hồ chí minh' => ['display' => 'TP.HCM', 'aliases' => ['Hồ Chí Minh', 'TP.HCM', 'TPHCM', 'TP HCM', 'Sài Gòn']],
+            'sài gòn' => ['display' => 'TP.HCM', 'aliases' => ['Hồ Chí Minh', 'TP.HCM', 'TPHCM', 'TP HCM', 'Sài Gòn']],
+            'thủ đức' => ['display' => 'Thủ Đức', 'aliases' => ['Thủ Đức']],
+            'hà nội' => ['display' => 'Hà Nội', 'aliases' => ['Hà Nội', 'Ha Noi']],
+            'ha noi' => ['display' => 'Hà Nội', 'aliases' => ['Hà Nội', 'Ha Noi']],
+            'đà nẵng' => ['display' => 'Đà Nẵng', 'aliases' => ['Đà Nẵng', 'Da Nang']],
+            'da nang' => ['display' => 'Đà Nẵng', 'aliases' => ['Đà Nẵng', 'Da Nang']],
+            'cần thơ' => ['display' => 'Cần Thơ', 'aliases' => ['Cần Thơ', 'Can Tho']],
+            'hải phòng' => ['display' => 'Hải Phòng', 'aliases' => ['Hải Phòng', 'Hai Phong']],
+            'nha trang' => ['display' => 'Nha Trang', 'aliases' => ['Nha Trang']],
+            'khánh hòa' => ['display' => 'Khánh Hòa', 'aliases' => ['Khánh Hòa', 'Nha Trang', 'Cam Ranh']],
+            'vũng tàu' => ['display' => 'Vũng Tàu', 'aliases' => ['Vũng Tàu', 'Bà Rịa']],
+            'bà rịa' => ['display' => 'Bà Rịa - Vũng Tàu', 'aliases' => ['Bà Rịa', 'Vũng Tàu']],
+            'đồng nai' => ['display' => 'Đồng Nai', 'aliases' => ['Đồng Nai', 'Biên Hòa', 'Long Thành', 'Nhơn Trạch']],
+            'biên hòa' => ['display' => 'Biên Hòa', 'aliases' => ['Biên Hòa']],
+            'huế' => ['display' => 'Huế', 'aliases' => ['Huế', 'Thừa Thiên Huế']],
+            'phú quốc' => ['display' => 'Phú Quốc', 'aliases' => ['Phú Quốc']],
+            'quy nhơn' => ['display' => 'Quy Nhơn', 'aliases' => ['Quy Nhơn', 'Bình Định']],
+            'phan thiết' => ['display' => 'Phan Thiết', 'aliases' => ['Phan Thiết', 'Bình Thuận']],
+            'buôn ma thuột' => ['display' => 'Buôn Ma Thuột', 'aliases' => ['Buôn Ma Thuột', 'Đắk Lắk']],
+            'bắc ninh' => ['display' => 'Bắc Ninh', 'aliases' => ['Bắc Ninh']],
+            'bắc giang' => ['display' => 'Bắc Giang', 'aliases' => ['Bắc Giang']],
+            'quảng ninh' => ['display' => 'Quảng Ninh', 'aliases' => ['Quảng Ninh', 'Hạ Long']],
+            'hạ long' => ['display' => 'Hạ Long', 'aliases' => ['Hạ Long', 'Quảng Ninh']],
+            'hải dương' => ['display' => 'Hải Dương', 'aliases' => ['Hải Dương']],
+            'hưng yên' => ['display' => 'Hưng Yên', 'aliases' => ['Hưng Yên']],
+            'nam định' => ['display' => 'Nam Định', 'aliases' => ['Nam Định']],
+            'ninh bình' => ['display' => 'Ninh Bình', 'aliases' => ['Ninh Bình']],
+            'thanh hóa' => ['display' => 'Thanh Hóa', 'aliases' => ['Thanh Hóa']],
+            'nghệ an' => ['display' => 'Nghệ An', 'aliases' => ['Nghệ An', 'Vinh']],
+            'hà tĩnh' => ['display' => 'Hà Tĩnh', 'aliases' => ['Hà Tĩnh']],
+            'quảng nam' => ['display' => 'Quảng Nam', 'aliases' => ['Quảng Nam', 'Hội An', 'Tam Kỳ']],
+            'quảng ngãi' => ['display' => 'Quảng Ngãi', 'aliases' => ['Quảng Ngãi']],
+            'bình định' => ['display' => 'Bình Định', 'aliases' => ['Bình Định', 'Quy Nhơn']],
+            'phú yên' => ['display' => 'Phú Yên', 'aliases' => ['Phú Yên', 'Tuy Hòa']],
+            'bình thuận' => ['display' => 'Bình Thuận', 'aliases' => ['Bình Thuận', 'Phan Thiết']],
+            'gia lai' => ['display' => 'Gia Lai', 'aliases' => ['Gia Lai', 'Pleiku']],
+            'đắk lắk' => ['display' => 'Đắk Lắk', 'aliases' => ['Đắk Lắk', 'Buôn Ma Thuột']],
+            'tây ninh' => ['display' => 'Tây Ninh', 'aliases' => ['Tây Ninh']],
+            'bình phước' => ['display' => 'Bình Phước', 'aliases' => ['Bình Phước', 'Đồng Xoài']],
+            'long an' => ['display' => 'Long An', 'aliases' => ['Long An', 'Tân An']],
+            'tiền giang' => ['display' => 'Tiền Giang', 'aliases' => ['Tiền Giang', 'Mỹ Tho']],
+            'bến tre' => ['display' => 'Bến Tre', 'aliases' => ['Bến Tre']],
+            'vĩnh long' => ['display' => 'Vĩnh Long', 'aliases' => ['Vĩnh Long']],
+            'đồng tháp' => ['display' => 'Đồng Tháp', 'aliases' => ['Đồng Tháp', 'Cao Lãnh']],
+            'an giang' => ['display' => 'An Giang', 'aliases' => ['An Giang', 'Long Xuyên']],
+            'kiên giang' => ['display' => 'Kiên Giang', 'aliases' => ['Kiên Giang', 'Rạch Giá', 'Phú Quốc']],
+            'cà mau' => ['display' => 'Cà Mau', 'aliases' => ['Cà Mau']],
+            'sóc trăng' => ['display' => 'Sóc Trăng', 'aliases' => ['Sóc Trăng']],
+            'bạc liêu' => ['display' => 'Bạc Liêu', 'aliases' => ['Bạc Liêu']],
+            'trà vinh' => ['display' => 'Trà Vinh', 'aliases' => ['Trà Vinh']],
+            'hậu giang' => ['display' => 'Hậu Giang', 'aliases' => ['Hậu Giang']],
+            'lào cai' => ['display' => 'Lào Cai', 'aliases' => ['Lào Cai', 'Sa Pa']],
+            'sa pa' => ['display' => 'Sa Pa', 'aliases' => ['Sa Pa', 'Sapa']],
+            'thái nguyên' => ['display' => 'Thái Nguyên', 'aliases' => ['Thái Nguyên']],
+            'phú thọ' => ['display' => 'Phú Thọ', 'aliases' => ['Phú Thọ', 'Việt Trì']],
+            'vĩnh phúc' => ['display' => 'Vĩnh Phúc', 'aliases' => ['Vĩnh Phúc']],
+            'thái bình' => ['display' => 'Thái Bình', 'aliases' => ['Thái Bình']],
+            'hà nam' => ['display' => 'Hà Nam', 'aliases' => ['Hà Nam']],
+            'lạng sơn' => ['display' => 'Lạng Sơn', 'aliases' => ['Lạng Sơn']],
+            'cao bằng' => ['display' => 'Cao Bằng', 'aliases' => ['Cao Bằng']],
+            'tuyên quang' => ['display' => 'Tuyên Quang', 'aliases' => ['Tuyên Quang']],
+            'hà giang' => ['display' => 'Hà Giang', 'aliases' => ['Hà Giang']],
+            'sơn la' => ['display' => 'Sơn La', 'aliases' => ['Sơn La']],
+            'điện biên' => ['display' => 'Điện Biên', 'aliases' => ['Điện Biên']],
+            'hòa bình' => ['display' => 'Hòa Bình', 'aliases' => ['Hòa Bình']],
+        ];
+
+        // 1. Ưu tiên khớp theo từ điển tên địa danh chuẩn (dài nhất trước để tránh 'huế' khớp sai)
+        uksort($locationMap, function ($a, $b) {
+            return mb_strlen($b, 'UTF-8') <=> mb_strlen($a, 'UTF-8');
+        });
+        foreach ($locationMap as $key => $info) {
+            if (preg_match('/(?<![a-zA-ZÀ-ỹ0-9])' . preg_quote($key, '/') . '(?![a-zA-ZÀ-ỹ0-9])/ui', $lowerMsg)) {
+                return [
+                    'display' => $info['display'],
+                    'aliases' => $info['aliases'],
+                    'matched_raw' => $key,
+                ];
+            }
+        }
+
+        // 2. Bắt địa điểm tùy ý sau giới từ độc lập "tại / ở / khu vực / vùng / trên địa bàn" (VD: "tại Quận 7", "ở P. Phú Hòa")
+        if (preg_match('/(?<![a-zA-ZÀ-ỹ0-9])(?:tại|ở|khu vực|vùng|trên địa bàn)\s+([a-zA-Z0-9À-ỹ\.\-\s]{2,38})/ui', $rawMsg, $m)) {
+            $rawLoc = trim($m[1]);
+            // Cắt bỏ phần đuôi không phải địa danh
+            $rawLoc = preg_replace('/\b(không|ko|k|nhỉ|nhé|nè|nha|ạ|vậy|thế|chưa|được không|nào|gì|part-?time|full-?time|lương cao|lương tốt|mới nhất|đang tuyển|hiện tại|hôm nay|nhiều không|bao nhiêu).*$/ui', '', $rawLoc);
+            $rawLoc = trim($rawLoc, " \t\n\r\0\x0B?,.;:!");
+            $cleanLower = mb_strtolower($rawLoc, 'UTF-8');
+
+            // Bỏ qua các danh từ chung / nơi làm việc không phải địa chỉ địa lý
+            $nonLocations = [
+                'đây', 'đó', 'này', 'đâu', 'gần', 'gần đây', 'gần tôi', 'quanh đây', 'khu vực khác', 'khu vực nào',
+                'khu vực gần', 'trên sàn', 'sàn', 'joblink', 'hệ thống', 'trang này', 'màn hình này', 'công ty',
+                'doanh nghiệp', 'nhà', 'nhà hàng', 'khách sạn', 'bệnh viện', 'cửa hàng', 'quán', 'quán cafe',
+                'văn phòng', 'nhà máy', 'kcn', 'khu công nghiệp', 'toàn quốc', 'toàn tỉnh', 'lân cận', 'xa hơn',
+                'gần hơn', 'mọi nơi', 'nơi khác', 'chỗ khác', 'nhiều nơi', 'khu đó', 'khu này', 'địa chỉ khác',
+                'công ty nào', 'doanh nghiệp nào', 'trường học', 'trung tâm'
+            ];
+            if (mb_strlen($cleanLower, 'UTF-8') >= 2 && !in_array($cleanLower, $nonLocations, true)) {
+                // Bỏ tiền tố hành chính khi tìm LIKE để khớp linh hoạt hơn (VD: "TP. Đà Lạt" -> "Đà Lạt")
+                $coreLoc = trim(preg_replace('/^(tp\.?\s*|thành phố\s+|tỉnh\s+|thị xã\s+|tx\.?\s*)/ui', '', $rawLoc));
+                $aliases = array_values(array_unique(array_filter([$rawLoc, $coreLoc])));
+                return [
+                    'display' => $rawLoc,
+                    'aliases' => $aliases,
+                    'matched_raw' => $cleanLower,
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Trích xuất ngành nghề / từ khóa vị trí công việc từ câu hỏi (sau khi bỏ phần địa điểm & từ nối)
+     * Trả về: ['display' => string, 'synonyms' => string[]] hoặc null
+     */
+    private static function extractJobKeywordFromMessage($rawMsg, $lowerMsg, $locationInfo = null) {
+        $text = $lowerMsg;
+
+        // Xóa phần cụm địa điểm đã nhận diện
+        if ($locationInfo && !empty($locationInfo['matched_raw'])) {
+            $locEsc = preg_quote($locationInfo['matched_raw'], '/');
+            $text = preg_replace('/(?:tại|ở|khu vực|vùng|trên địa bàn)?\s*(?:tp\.?\s*|thành phố\s+|tỉnh\s+|thị xã\s+|tx\.?\s*)?' . $locEsc . '/ui', ' ', $text);
+        }
+
+        // Bảng từ khóa ngành nghề chuẩn và từ đồng nghĩa
+        $roleSynonyms = [
+            'khách sạn' => ['display' => 'khách sạn', 'synonyms' => ['khách sạn', 'hotel', 'lễ tân', 'buồng phòng', 'resort', 'lưu trú']],
+            'lễ tân' => ['display' => 'lễ tân', 'synonyms' => ['lễ tân', 'khách sạn', 'receptionist']],
+            'lập trình' => ['display' => 'IT / Lập trình', 'synonyms' => ['IT', 'CNTT', 'Lập trình', 'Phần mềm', 'Developer', 'Coder']],
+            'công nghệ thông tin' => ['display' => 'IT / CNTT', 'synonyms' => ['IT', 'CNTT', 'Lập trình', 'Phần mềm']],
+            'cntt' => ['display' => 'IT / CNTT', 'synonyms' => ['IT', 'CNTT', 'Lập trình', 'Phần mềm']],
+            'developer' => ['display' => 'IT / Lập trình', 'synonyms' => ['IT', 'CNTT', 'Lập trình', 'Developer', 'Phần mềm']],
+            'coder' => ['display' => 'IT / Lập trình', 'synonyms' => ['IT', 'CNTT', 'Lập trình', 'Coder', 'Phần mềm']],
+            'it' => ['display' => 'IT / CNTT', 'synonyms' => ['IT', 'CNTT', 'Lập trình', 'Phần mềm']],
+            'pha chế' => ['display' => 'pha chế / Barista', 'synonyms' => ['Pha chế', 'Barista', 'Cà phê', 'Cafe']],
+            'barista' => ['display' => 'pha chế / Barista', 'synonyms' => ['Pha chế', 'Barista', 'Cà phê', 'Cafe']],
+            'cà phê' => ['display' => 'pha chế / Cà phê', 'synonyms' => ['Pha chế', 'Barista', 'Cà phê', 'Cafe', 'Phục vụ']],
+            'cafe' => ['display' => 'pha chế / Cà phê', 'synonyms' => ['Pha chế', 'Barista', 'Cà phê', 'Cafe', 'Phục vụ']],
+            'phục vụ' => ['display' => 'phục vụ', 'synonyms' => ['Phục vụ', 'Pha chế', 'Nhà hàng']],
+            'đầu bếp' => ['display' => 'đầu bếp', 'synonyms' => ['Đầu bếp', 'Phụ bếp', 'Bếp', 'Món Việt']],
+            'phụ bếp' => ['display' => 'phụ bếp / đầu bếp', 'synonyms' => ['Phụ bếp', 'Đầu bếp', 'Bếp']],
+            'phở bò' => ['display' => 'đầu bếp / nấu ăn', 'synonyms' => ['Đầu bếp', 'Bếp', 'Phở', 'Món Việt']],
+            'bán hàng' => ['display' => 'bán hàng / thu ngân', 'synonyms' => ['Bán hàng', 'Thu ngân', 'Tư vấn bán hàng', 'Kinh doanh']],
+            'thu ngân' => ['display' => 'thu ngân / bán hàng', 'synonyms' => ['Thu ngân', 'Bán hàng']],
+            'tư vấn bán hàng' => ['display' => 'tư vấn bán hàng', 'synonyms' => ['Tư vấn bán hàng', 'Bán hàng', 'Tư vấn']],
+            'kinh doanh' => ['display' => 'kinh doanh / CSKH', 'synonyms' => ['Kinh doanh', 'Chăm sóc Khách hàng', 'Sales', 'Bán hàng']],
+            'chăm sóc khách hàng' => ['display' => 'chăm sóc khách hàng', 'synonyms' => ['Chăm sóc Khách hàng', 'CSKH', 'Kinh doanh']],
+            'giáo viên' => ['display' => 'giáo viên', 'synonyms' => ['Giáo viên', 'Giảng viên', 'Tiếng Anh', 'Giáo dục']],
+            'tiếng anh' => ['display' => 'giáo viên tiếng Anh', 'synonyms' => ['Tiếng Anh', 'Giáo viên']],
+            'hành chính' => ['display' => 'hành chính / văn phòng', 'synonyms' => ['Hành chính', 'Văn phòng', 'Nhân sự']],
+            'nhân sự' => ['display' => 'nhân sự / hành chính', 'synonyms' => ['Nhân sự', 'Hành chính', 'HR']],
+            'kế toán' => ['display' => 'kế toán', 'synonyms' => ['Kế toán', 'Tài chính', 'Kiểm toán']],
+            'quản lý chất lượng' => ['display' => 'QA/QC - Quản lý chất lượng', 'synonyms' => ['Chất lượng', 'QA', 'QC']],
+            'qa' => ['display' => 'QA/QC', 'synonyms' => ['QA', 'QC', 'Chất lượng']],
+            'qc' => ['display' => 'QA/QC', 'synonyms' => ['QC', 'QA', 'Chất lượng']],
+            'chế biến gỗ' => ['display' => 'kỹ thuật chế biến gỗ', 'synonyms' => ['chế biến gỗ', 'gỗ', 'kỹ thuật']],
+            'kỹ thuật' => ['display' => 'kỹ thuật', 'synonyms' => ['Kỹ thuật', 'Hạ tầng', 'Cơ khí']],
+            'điều phối dự án' => ['display' => 'điều phối dự án', 'synonyms' => ['Điều phối Dự án', 'Dự án']],
+            'sự kiện' => ['display' => 'sự kiện', 'synonyms' => ['Sự kiện', 'Event']],
+            'điều dưỡng' => ['display' => 'điều dưỡng / y tế', 'synonyms' => ['Điều dưỡng', 'Y tá', 'Bệnh viện', 'Y tế']],
+            'y tá' => ['display' => 'y tá / điều dưỡng', 'synonyms' => ['Y tá', 'Điều dưỡng', 'Y tế']],
+            'bác sĩ' => ['display' => 'bác sĩ / y tế', 'synonyms' => ['Bác sĩ', 'Y tế', 'Bệnh viện']],
+            'dược sĩ' => ['display' => 'dược sĩ', 'synonyms' => ['Dược sĩ', 'Nhà thuốc', 'Dược']],
+            'tài xế' => ['display' => 'tài xế / lái xe', 'synonyms' => ['Tài xế', 'Lái xe', 'Giao hàng']],
+            'lái xe' => ['display' => 'lái xe / tài xế', 'synonyms' => ['Lái xe', 'Tài xế', 'Giao hàng']],
+            'giao hàng' => ['display' => 'giao hàng / shipper', 'synonyms' => ['Giao hàng', 'Shipper', 'Tài xế']],
+            'bảo vệ' => ['display' => 'bảo vệ', 'synonyms' => ['Bảo vệ', 'An ninh']],
+            'marketing' => ['display' => 'Marketing', 'synonyms' => ['Marketing', 'Truyền thông', 'Digital']],
+            'thiết kế' => ['display' => 'thiết kế / Design', 'synonyms' => ['Thiết kế', 'Design', 'Đồ họa']],
+            'công nhân' => ['display' => 'công nhân / sản xuất', 'synonyms' => ['Công nhân', 'Sản xuất', 'Nhà máy']],
+            'kho' => ['display' => 'kho vận / thủ kho', 'synonyms' => ['Kho', 'Thủ kho', 'Logistics']],
+            'nhà hàng' => ['display' => 'nhà hàng / F&B', 'synonyms' => ['Nhà hàng', 'Đầu bếp', 'Phục vụ', 'Pha chế']],
+        ];
+
+        uksort($roleSynonyms, function ($a, $b) {
+            return mb_strlen($b, 'UTF-8') <=> mb_strlen($a, 'UTF-8');
+        });
+        foreach ($roleSynonyms as $k => $info) {
+            if (preg_match('/(?<![a-zA-ZÀ-ỹ0-9])' . preg_quote($k, '/') . '(?![a-zA-ZÀ-ỹ0-9])/ui', $text)) {
+                return $info;
+            }
+        }
+
+        // Fallback: tách cụm từ khóa ngành nghề tự do còn lại sau khi loại các từ nối phổ biến
+        $cleaned = preg_replace('/\b(tìm kiếm|tìm|kiếm|xem|cho tôi|giúp tôi|gợi ý|danh sách|tổng hợp|các|những|có|nào|không|ko|vậy|nhé|nè|nha|ạ|hiện tại|hiện nay|hôm nay|mới nhất|mới|hot|đang tuyển|tuyển dụng|cần tuyển|tuyển|việc làm|công việc|việc|vị trí|ngành nghề|ngành|nghề|nhân viên|chuyên viên|part-?time|full-?time|bán thời gian|toàn thời gian|chính thức|thời vụ|theo ca|lương cao|lương tốt|lương khủng|thu nhập cao|có chữ ký số|đã ký số|uy tín|tại|ở|khu vực|trên sàn|joblink|gần đây|gần hơn|xa hơn|lân cận|mở rộng|khu vực khác|toàn tỉnh)\b/ui', ' ', $text);
+        $cleaned = trim(preg_replace('/[\?\!\.,;:]+/', ' ', $cleaned));
+        $cleaned = trim(preg_replace('/\s+/', ' ', $cleaned));
+
+        if (mb_strlen($cleaned, 'UTF-8') >= 2 && mb_strlen($cleaned, 'UTF-8') <= 40) {
+            return [
+                'display' => $cleaned,
+                'synonyms' => [$cleaned],
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Suy ra nhãn khu vực ngắn gọn từ danh sách tin tuyển dụng thực tế (tránh gắn cứng Bình Dương / TP.HCM)
+     */
+    private static function inferLocationLabelFromJobs(array $rows) {
+        $found = [];
+        foreach ($rows as $row) {
+            $addr = trim((string)($row['workplace_address'] ?? ''));
+            if ($addr === '') continue;
+            $parts = array_values(array_filter(array_map('trim', explode(',', $addr))));
+            if (!empty($parts)) {
+                $tail = end($parts);
+                $tail = preg_replace('/^(TP\.?\s*|Tỉnh\s+|Thành phố\s+)/ui', '', $tail);
+                if ($tail !== '' && !in_array($tail, $found, true)) {
+                    $found[] = $tail;
+                }
+            }
+        }
+        if (empty($found)) return 'JobLink Việt Nam';
+        return implode(' / ', array_slice($found, 0, 2));
+    }
+
+    /**
+     * Tìm kiếm việc làm theo Địa điểm và/hoặc Ngành nghề bằng Prepared Statement an toàn.
+     * - Nếu có việc làm khớp -> trả về khung thẻ trực quan với đúng địa điểm thực tế.
+     * - Nếu người dùng hỏi địa điểm/ngành cụ thể mà KHÔNG CÓ -> trả về kết quả not_found rõ ràng, không trộn việc nơi khác.
+     */
+    private static function searchJobsByLocationAndKeyword($userMessage, $lowerMsg, $userRole) {
+        // Chỉ kích hoạt khi người dùng đang hỏi tìm việc / việc làm / tuyển vị trí (không dính tới quản trị, đơn cá nhân, lịch hẹn, doanh nghiệp, ứng viên)
+        if (!preg_match('/(tìm việc|kiếm việc|có việc|việc làm|công việc|tuyển dụng|cần tuyển|tuyển\s|làm thêm|part-?time|full-?time|lương cao)/ui', $lowerMsg)) {
+            return null;
+        }
+        if ($userRole === 'EMPLOYER_ADMIN' && preg_match('/^(tôi muốn tuyển|tôi cần tuyển|muốn tuyển|cần tuyển)/ui', $lowerMsg)) {
+            return null;
+        }
+        if (preg_match('/(đơn ứng tuyển|ứng tuyển của tôi|đơn của tôi|hồ sơ đã nộp|lịch phỏng vấn|lịch hẹn|chờ duyệt|chờ xác minh|đăng tin|quy trình|chữ ký số|điểm uy tín|mức lương cơ bản|lương tối thiểu|tìm người lao động|tìm ứng viên|danh sách ứng viên|danh sách công ty|danh sách doanh nghiệp|công ty nào|doanh nghiệp nào|becamex|mây coffee|điện máy xanh|minh dương)/ui', $lowerMsg)) {
+            return null;
+        }
+
+        $locationInfo = self::extractLocationFromMessage($userMessage, $lowerMsg);
+        $keywordInfo = self::extractJobKeywordFromMessage($userMessage, $lowerMsg, $locationInfo);
+
+        // Nếu không có cả địa điểm cụ thể lẫn từ khóa ngành cụ thể -> nhường lại cho các pattern tổng quát (lương cao, part-time, mới nhất...)
+        if ($locationInfo === null && $keywordInfo === null) {
+            return null;
+        }
+
+        // Tránh kích hoạt nếu là câu hỏi rất chung kiểu "tìm việc giúp tôi" mà không có địa điểm hay ngành thật
+        $db = Database::getConnection();
+        if (!$db) return null;
+
+        $empType = null;
+        if (preg_match('/(part-?time|bán thời gian|làm thêm|theo ca)/ui', $lowerMsg)) {
+            $empType = 'part_time';
+        } elseif (preg_match('/(full-?time|toàn thời gian|chính thức)/ui', $lowerMsg)) {
+            $empType = 'full_time';
+        } elseif (preg_match('/(thời vụ|ngắn hạn)/ui', $lowerMsg)) {
+            $empType = 'temporary';
+        }
+
+        try {
+            $where = ["p.post_status = 'approved'"];
+            $params = [];
+
+            if ($empType !== null) {
+                $where[] = "p.employment_type = :emp_type";
+                $params[':emp_type'] = $empType;
+            }
+
+            if ($locationInfo !== null) {
+                $locConds = [];
+                foreach ($locationInfo['aliases'] as $idx => $alias) {
+                    $pKey = ":loc_{$idx}";
+                    $locConds[] = "(p.workplace_address LIKE {$pKey} OR e.address LIKE {$pKey})";
+                    $params[$pKey] = '%' . $alias . '%';
+                }
+                if (!empty($locConds)) {
+                    $where[] = '(' . implode(' OR ', $locConds) . ')';
+                }
+            }
+
+            if ($keywordInfo !== null) {
+                $kwConds = [];
+                foreach ($keywordInfo['synonyms'] as $idx => $syn) {
+                    $pKey = ":kw_{$idx}";
+                    $kwConds[] = "(p.job_title LIKE {$pKey} OR p.job_requirements LIKE {$pKey} OR e.business_field LIKE {$pKey})";
+                    $params[$pKey] = '%' . $syn . '%';
+                }
+                if (!empty($kwConds)) {
+                    $where[] = '(' . implode(' OR ', $kwConds) . ')';
+                }
+            }
+
+            $orderBy = preg_match('/(lương cao|thu nhập cao|lương khủng)/ui', $lowerMsg)
+                ? "p.salary_amount DESC, p.posted_at DESC"
+                : "p.priority_level DESC, p.posted_at DESC";
+
+            $sql = "SELECT p.job_post_id, p.job_title, p.salary_amount, p.employment_type, p.workplace_address, e.employer_name, e.digital_signature_status
+                    FROM job_posts p
+                    JOIN user_employers e ON p.employer_id = e.employer_id
+                    WHERE " . implode(' AND ', $where) . "
+                    ORDER BY {$orderBy}
+                    LIMIT 6";
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $locDisplay = $locationInfo ? $locationInfo['display'] : '';
+            $kwDisplay = $keywordInfo ? $keywordInfo['display'] : '';
+
+            if (!empty($rows)) {
+                $frameLoc = $locDisplay !== '' ? $locDisplay : self::inferLocationLabelFromJobs($rows);
+                if ($kwDisplay !== '' && $locDisplay !== '') {
+                    $frameTitle = 'Việc làm <span class="highlight">' . htmlspecialchars($kwDisplay) . '</span> tại ' . htmlspecialchars($locDisplay);
+                } elseif ($locDisplay !== '') {
+                    $frameTitle = 'Việc làm đang tuyển tại <span class="highlight">' . htmlspecialchars($locDisplay) . '</span>';
+                } else {
+                    $frameTitle = 'Việc làm phù hợp: <span class="highlight">' . htmlspecialchars($kwDisplay) . '</span>';
+                }
+
+                return [
+                    'source' => 'direct_db_job_search',
+                    'not_found' => false,
+                    'search_location' => $locDisplay,
+                    'search_keyword' => $kwDisplay,
+                    'employment_type' => $empType,
+                    'data' => $rows,
+                    'formatted_text' => self::renderVisualCardFrame($rows, 'jobs', $frameTitle, '', $frameLoc),
+                ];
+            }
+
+            // KHÔNG TÌM THẤY -> Thu thập thêm thông tin thực tế (cùng địa điểm khác ngành / cùng ngành nơi khác / các khu vực đang có việc)
+            $otherCountAtLocation = 0;
+            if ($locationInfo !== null && $keywordInfo !== null) {
+                $locOnlyConds = [];
+                $locOnlyParams = [];
+                foreach ($locationInfo['aliases'] as $idx => $alias) {
+                    $pKey = ":oloc_{$idx}";
+                    $locOnlyConds[] = "(p.workplace_address LIKE {$pKey} OR e.address LIKE {$pKey})";
+                    $locOnlyParams[$pKey] = '%' . $alias . '%';
+                }
+                $stmtLoc = $db->prepare("SELECT COUNT(*) FROM job_posts p JOIN user_employers e ON p.employer_id = e.employer_id WHERE p.post_status = 'approved' AND (" . implode(' OR ', $locOnlyConds) . ")");
+                $stmtLoc->execute($locOnlyParams);
+                $otherCountAtLocation = (int)$stmtLoc->fetchColumn();
+            }
+
+            $sameKeywordOtherCount = 0;
+            $sameKeywordOtherLocs = [];
+            if ($locationInfo !== null && $keywordInfo !== null) {
+                $kwOnlyConds = [];
+                $kwOnlyParams = [];
+                foreach ($keywordInfo['synonyms'] as $idx => $syn) {
+                    $pKey = ":okw_{$idx}";
+                    $kwOnlyConds[] = "(p.job_title LIKE {$pKey} OR p.job_requirements LIKE {$pKey} OR e.business_field LIKE {$pKey})";
+                    $kwOnlyParams[$pKey] = '%' . $syn . '%';
+                }
+                $stmtKw = $db->prepare("SELECT p.workplace_address FROM job_posts p JOIN user_employers e ON p.employer_id = e.employer_id WHERE p.post_status = 'approved' AND (" . implode(' OR ', $kwOnlyConds) . ") LIMIT 10");
+                $stmtKw->execute($kwOnlyParams);
+                $kwRows = $stmtKw->fetchAll(PDO::FETCH_ASSOC);
+                $sameKeywordOtherCount = count($kwRows);
+                if ($sameKeywordOtherCount > 0) {
+                    $sameKeywordOtherLocs[] = self::inferLocationLabelFromJobs($kwRows);
+                }
+            }
+
+            $allAddrRows = $db->query("SELECT workplace_address FROM job_posts WHERE post_status = 'approved' AND workplace_address IS NOT NULL AND workplace_address <> '' LIMIT 30")->fetchAll(PDO::FETCH_ASSOC);
+            $availableLocLabel = self::inferLocationLabelFromJobs($allAddrRows);
+
+            $searchDescParts = [];
+            if ($kwDisplay !== '') $searchDescParts[] = "vị trí/ngành \"{$kwDisplay}\"";
+            if ($locDisplay !== '') $searchDescParts[] = "khu vực \"{$locDisplay}\"";
+            if ($empType === 'part_time') $searchDescParts[] = "hình thức Part-time";
+            elseif ($empType === 'full_time') $searchDescParts[] = "hình thức Full-time";
+            $searchDesc = implode(' tại ', $searchDescParts);
+
+            $noteLines = [
+                "[KẾT QUẢ TRA CỨU CSDL THỰC TẾ - KHÔNG CÓ KẾT QUẢ]:",
+                "- Yêu cầu tìm kiếm của người dùng: {$searchDesc}.",
+                "- Kết quả thực tế trong CSDL JobLink: 0 tin tuyển dụng phù hợp (KHÔNG CÓ).",
+            ];
+            if ($otherCountAtLocation > 0 && $locDisplay !== '') {
+                $noteLines[] = "- Thông tin bổ sung: Tại {$locDisplay} hiện có {$otherCountAtLocation} việc làm ở các ngành nghề khác.";
+            }
+            if ($sameKeywordOtherCount > 0 && $kwDisplay !== '') {
+                $otherLocText = !empty($sameKeywordOtherLocs) ? implode(', ', $sameKeywordOtherLocs) : $availableLocLabel;
+                $noteLines[] = "- Thông tin bổ sung: Vị trí/ngành {$kwDisplay} hiện có {$sameKeywordOtherCount} tin tuyển dụng ở khu vực khác ({$otherLocText}).";
+            }
+            $noteLines[] = "- Khu vực hiện đang có nhiều việc làm trên sàn: {$availableLocLabel}.";
+            $noteLines[] = "- QUY TẮC BẮT BUỘC: Phải trả lời TRUNG THỰC và RÕ RÀNG rằng hiện tại trên sàn JobLink CHƯA CÓ việc làm phù hợp với yêu cầu ({$searchDesc}). TUYỆT ĐỐI KHÔNG tự ý hiển thị hay liệt kê danh sách việc làm ở tỉnh/thành khác như thể là kết quả tìm kiếm tại {$locDisplay}. Chỉ được gợi ý ngắn gọn hỏi người dùng có muốn mở rộng xem ở khu vực khác đang có trên sàn hay không.";
+
+            return [
+                'source' => 'direct_db_job_search',
+                'not_found' => true,
+                'search_location' => $locDisplay,
+                'search_keyword' => $kwDisplay,
+                'employment_type' => $empType,
+                'other_count_at_location' => $otherCountAtLocation,
+                'same_keyword_other_count' => $sameKeywordOtherCount,
+                'same_keyword_other_locs' => $sameKeywordOtherLocs,
+                'available_locations' => $availableLocLabel,
+                'data' => [],
+                'formatted_text' => implode("\n", $noteLines),
+            ];
+        } catch (Throwable $e) {
+            error_log("[AIDatabaseQueryService::searchJobsByLocationAndKeyword Error] " . $e->getMessage());
+            return null;
+        }
     }
 
     /**
@@ -585,7 +1026,7 @@ SQL:";
         }
 
         // Pattern 8: Mở rộng bán kính / khu vực lân cận ("xa hơn đi", "khu vực khác", "lân cận", "toàn tỉnh")
-        if (preg_match('/(xa hơn|xa hơn đi|xa hơn chút|khu vực khác|lân cận|mở rộng|tp\.?hcm|sài gòn|toàn tỉnh|bình dương)/ui', $lowerMsg)) {
+        if (preg_match('/(xa hơn|xa hơn đi|xa hơn chút|khu vực khác|lân cận|mở rộng|toàn tỉnh)/ui', $lowerMsg)) {
             return "SELECT p.job_post_id, p.job_title, p.salary_amount, p.employment_type, p.workplace_address, e.employer_name, e.digital_signature_status
                     FROM job_posts p
                     JOIN user_employers e ON p.employer_id = e.employer_id
@@ -735,7 +1176,7 @@ SQL:";
      * - Khi số lượng ít (<= 4): Hiển thị dạng THẺ NGANG (DÒNG - ai-list-card) để gọn gàng, không chiếm chiều cao.
      * - Khi số lượng nhiều (> 4): Hiển thị dạng LƯỚI THẺ VUÔNG (GRID - ai-grid-card).
      */
-    public static function renderVisualCardFrame($data, $category = 'jobs', $title = '', $tag = '', $loc = 'Bình Dương / TP.HCM') {
+    public static function renderVisualCardFrame($data, $category = 'jobs', $title = '', $tag = '', $loc = '') {
         if (empty($data) || !is_array($data)) return '';
 
         $totalCount = count($data);
@@ -744,6 +1185,9 @@ SQL:";
 
         $currentDatePill = 'BẢN TIN ' . date('d/m/Y');
         $tag = !empty($tag) ? $tag : $currentDatePill;
+        if (empty($loc)) {
+            $loc = ($category === 'jobs') ? self::inferLocationLabelFromJobs($data) : 'JobLink Việt Nam';
+        }
 
         $cardsHtml = '';
 
@@ -753,10 +1197,15 @@ SQL:";
                 $jobId = (int)($row['job_post_id'] ?? 0);
                 $titleText = htmlspecialchars($row['job_title'] ?? 'Việc làm');
                 $empName = htmlspecialchars($row['employer_name'] ?? 'Doanh nghiệp uy tín');
-                $rawSalary = $row['salary_amount'] ?? 0;
-                $salary = ($rawSalary > 0) ? (number_format((float)$rawSalary / 1000000, 1) . ' Tr/tháng') : 'Thỏa thuận';
-                $salary = str_replace('.0 Tr', ' Tr', $salary);
-                $empType = ($row['employment_type'] ?? '') === 'part_time' ? 'Part-time' : 'Full-time';
+                $rawSalary = (float)($row['salary_amount'] ?? 0);
+                if ($rawSalary <= 0) {
+                    $salary = 'Thỏa thuận';
+                } elseif ($rawSalary < 500000) {
+                    $salary = number_format($rawSalary, 0, ',', '.') . 'đ/giờ';
+                } else {
+                    $salary = str_replace('.0 Tr', ' Tr', number_format($rawSalary / 1000000, 1) . ' Tr/tháng');
+                }
+                $empType = ($row['employment_type'] ?? '') === 'part_time' ? 'Part-time' : (($row['employment_type'] ?? '') === 'temporary' ? 'Thời vụ' : 'Full-time');
                 $isSigned = ($row['digital_signature_status'] ?? '') === 'verified';
                 $icon = self::getJobIconByTitle($titleText);
 

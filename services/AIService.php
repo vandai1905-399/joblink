@@ -57,10 +57,11 @@ class AIService {
         if ($model === '') return;
 
         $ttl = 0;
-        if ($httpCode === 404) $ttl = 86400;      // Model không còn tồn tại -> bỏ qua 24h
-        elseif ($httpCode === 429) $ttl = 3600;   // Hết quota / limit: 0 -> thử lại sau 1 giờ
-        elseif ($httpCode === 0) $ttl = 1800;     // Timeout / không phản hồi -> bỏ qua 30 phút để tránh treo chat
-        elseif ($httpCode === 503) $ttl = 300;    // Quá tải tạm thời -> thử lại sau 5 phút
+        $isLiteModel = (stripos($model, 'flash-lite') !== false);
+        if ($httpCode === 404) $ttl = 86400;                                // Model không còn tồn tại -> bỏ qua 24h
+        elseif ($httpCode === 429) $ttl = 3600;                             // Hết quota / limit: 0 -> thử lại sau 1 giờ
+        elseif ($httpCode === 0) $ttl = $isLiteModel ? 120 : 1800;          // Model lite chỉ tạm nghỉ 2 phút; model hay treo nghỉ 30 phút
+        elseif ($httpCode === 503) $ttl = $isLiteModel ? 90 : 300;          // Quá tải tạm thời
         if ($ttl <= 0) return;
 
         $cooldowns = self::getModelCooldowns();
@@ -110,26 +111,32 @@ class AIService {
             }));
             $pool = !empty($healthy) ? $healthy : $allCandidates;
 
-            // Đảm bảo có ít nhất 1 model flash-lite/ổn định nằm trong 3 lượt thử đầu nếu chưa có last_active
-            $fastFallbacks = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+            // Luôn ưu tiên nhóm model flash-lite đang hoạt động nhanh & ổn định ngay sau model vừa thành công gần nhất
+            $fastFallbacks = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest'];
             $lastActive = trim((string)AIConfig::get('ai_last_active_model', ''));
-            if ($lastActive === '' || !in_array($lastActive, $pool, true)) {
-                $topTwo = array_slice($pool, 0, 2);
-                $fastInPool = array_values(array_intersect($fastFallbacks, $pool));
-                $pool = array_values(array_unique(array_merge($topTwo, $fastInPool, $pool)));
+            $prioritized = [];
+            if ($lastActive !== '' && in_array($lastActive, $pool, true)) {
+                $prioritized[] = $lastActive;
             }
+            foreach ($fastFallbacks as $fb) {
+                if (in_array($fb, $pool, true)) {
+                    $prioritized[] = $fb;
+                }
+            }
+            $pool = array_values(array_unique(array_merge($prioritized, $pool)));
 
-            $candidateModels = array_slice($pool, 0, 12);
+            $candidateModels = array_slice($pool, 0, 10);
         }
 
         $temperature = floatval(AIConfig::get('gemini_temperature', 0.2));
-        $timeout = min(10, max(6, intval(AIConfig::get('gemini_timeout', 8))));
+        $baseTimeout = min(10, max(6, intval(AIConfig::get('gemini_timeout', 8))));
         $loopStart = microtime(true);
 
         foreach ($candidateModels as $model) {
             if ((microtime(true) - $loopStart) > 22) {
                 break; // Tránh chờ quá lâu nếu nhiều model cùng lỗi/timeout
             }
+            $timeout = (stripos($model, 'flash-lite') !== false) ? max(12, $baseTimeout) : min(6, $baseTimeout);
             $url = AIConfig::API_BASE_URL . $model . ':generateContent?key=' . urlencode($apiKey);
             $reqStart = microtime(true);
 
@@ -286,7 +293,7 @@ class AIService {
         } else {
             $freshList = AIConfig::getCandidateModels(true, false);
             $lastActive = trim((string)AIConfig::get('ai_last_active_model', ''));
-            $fastFallbacks = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+            $fastFallbacks = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest'];
             $ordered = array_slice($freshList, 0, 2);
             if ($lastActive !== '' && AIConfig::isTextChatModel($lastActive)) {
                 $ordered[] = $lastActive;
@@ -2290,8 +2297,9 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                 }
             }
 
-            // 3. Nếu hỏi về việc làm
-            if (!$matchedEmployer && preg_match('/(tìm việc|tuyển dụng|việc làm|lương|chức danh)/ui', $lowerMsg)) {
+            // 3. Nếu hỏi về việc làm (chỉ bổ sung danh sách mẫu khi bộ tìm kiếm có địa điểm/ngành chưa xử lý)
+            $jobSearchHandled = ($dynamicDbResult && ($dynamicDbResult['source'] ?? '') === 'direct_db_job_search');
+            if (!$matchedEmployer && !$jobSearchHandled && preg_match('/(tìm việc|tuyển dụng|việc làm|lương|chức danh)/ui', $lowerMsg)) {
                 $matchedTopic = 'job_search';
                 $stmtSample = $db->query("SELECT p.job_title, p.salary_amount, p.employment_type, e.employer_name, e.digital_signature_status
                     FROM job_posts p
@@ -2515,6 +2523,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
         $db = Database::getConnection();
         $roleContextData = "";
         $sampleJobs = [];
+        $isJobSearchNotFound = !empty($queryContext['dynamic_db_data']['not_found']);
 
         if ($db) {
             try {
@@ -2569,15 +2578,17 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                         $activeApps = (int)$stmtApp->fetchColumn();
                     }
 
-                    $stmtJ = $db->query("
-                        SELECT p.job_title, p.salary_amount, p.employment_type, e.employer_name, e.digital_signature_status
-                        FROM job_posts p
-                        JOIN user_employers e ON p.employer_id = e.employer_id
-                        WHERE p.post_status = 'approved'
-                        ORDER BY p.priority_level DESC, p.posted_at DESC
-                        LIMIT 3
-                    ");
-                    $sampleJobs = $stmtJ->fetchAll(PDO::FETCH_ASSOC);
+                    if (!$isJobSearchNotFound) {
+                        $stmtJ = $db->query("
+                            SELECT p.job_title, p.salary_amount, p.employment_type, e.employer_name, e.digital_signature_status
+                            FROM job_posts p
+                            JOIN user_employers e ON p.employer_id = e.employer_id
+                            WHERE p.post_status = 'approved'
+                            ORDER BY p.priority_level DESC, p.posted_at DESC
+                            LIMIT 3
+                        ");
+                        $sampleJobs = $stmtJ->fetchAll(PDO::FETCH_ASSOC);
+                    }
                     $jobsListStr = "";
                     foreach ($sampleJobs as $j) {
                         $verifiedTag = ($j['digital_signature_status'] === 'verified') ? '[Đã ký số]' : '';
@@ -2586,21 +2597,21 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
 
                     $roleContextData = "[DỮ LIỆU CỦA NGƯỜI LAO ĐỘNG]:
 - Điểm uy tín: {$trustScore}/100.
-- Hồ sơ đang ứng tuyển: {$activeApps} hồ sơ.
-- Việc làm nổi bật trên sàn:
-{$jobsListStr}";
+- Hồ sơ đang ứng tuyển: {$activeApps} hồ sơ." . ($jobsListStr !== '' ? "\n- Việc làm nổi bật trên sàn:\n{$jobsListStr}" : "");
                 } else {
                     // Khách vãng lai (Guest)
                     $totalJobs = (int)$db->query("SELECT COUNT(*) FROM job_posts WHERE post_status = 'approved'")->fetchColumn();
-                    $stmtJ = $db->query("
-                        SELECT p.job_title, p.salary_amount, p.employment_type, e.employer_name, e.digital_signature_status
-                        FROM job_posts p
-                        JOIN user_employers e ON p.employer_id = e.employer_id
-                        WHERE p.post_status = 'approved'
-                        ORDER BY p.priority_level DESC, p.posted_at DESC
-                        LIMIT 3
-                    ");
-                    $sampleJobs = $stmtJ->fetchAll(PDO::FETCH_ASSOC);
+                    if (!$isJobSearchNotFound) {
+                        $stmtJ = $db->query("
+                            SELECT p.job_title, p.salary_amount, p.employment_type, e.employer_name, e.digital_signature_status
+                            FROM job_posts p
+                            JOIN user_employers e ON p.employer_id = e.employer_id
+                            WHERE p.post_status = 'approved'
+                            ORDER BY p.priority_level DESC, p.posted_at DESC
+                            LIMIT 3
+                        ");
+                        $sampleJobs = $stmtJ->fetchAll(PDO::FETCH_ASSOC);
+                    }
                     $jobsListStr = "";
                     foreach ($sampleJobs as $j) {
                         $verifiedTag = ($j['digital_signature_status'] === 'verified') ? '[Đã ký số]' : '';
@@ -2608,9 +2619,7 @@ Trả về DUY NHẤT một JSON hợp lệ với cấu trúc sau:
                     }
 
                     $roleContextData = "[THÔNG TIN SÀN JOBLINK]:
-- Hiện có hơn {$totalJobs} việc làm đang tuyển dụng có Chữ ký số và xác thực pháp lý.
-- Cơ hội việc làm mẫu:
-{$jobsListStr}";
+- Hiện có hơn {$totalJobs} việc làm đang tuyển dụng có Chữ ký số và xác thực pháp lý." . ($jobsListStr !== '' ? "\n- Cơ hội việc làm mẫu:\n{$jobsListStr}" : "");
                 }
             } catch (Exception $e) {
                 error_log("[AIService Context error] " . $e->getMessage());
@@ -2903,10 +2912,59 @@ GỢI Ý HÀNH ĐỘNG TIẾP THEO (BẮT BUỘC ĐÚNG 2 ĐẾN 3 CÂU):
             return ['reply' => $reply, 'suggestions' => $suggestions];
         }
 
+        // -0.92. Nếu tìm kiếm theo địa điểm / ngành nghề cụ thể nhưng KHÔNG CÓ kết quả trong CSDL -> báo trung thực là không có
+        if (!empty($queryContext['dynamic_db_data']['not_found'])) {
+            $nf = $queryContext['dynamic_db_data'];
+            $nfLoc = trim((string)($nf['search_location'] ?? ''));
+            $nfKw = trim((string)($nf['search_keyword'] ?? ''));
+            $otherAtLoc = (int)($nf['other_count_at_location'] ?? 0);
+            $sameKwOther = (int)($nf['same_keyword_other_count'] ?? 0);
+            $sameKwLocs = $nf['same_keyword_other_locs'] ?? [];
+            $availLoc = trim((string)($nf['available_locations'] ?? 'Bình Dương'));
+
+            if ($nfKw !== '' && $nfLoc !== '') {
+                $reply = "Hiện tại trên sàn JobLink **chưa có** tin tuyển dụng nào cho vị trí **{$nfKw}** tại **{$nfLoc}** nhé {$userSalutation}.\n\n";
+                if ($otherAtLoc > 0) {
+                    $reply .= "• Tại **{$nfLoc}** hiện đang có **{$otherAtLoc} việc làm** ở các ngành nghề khác.\n";
+                }
+                if ($sameKwOther > 0) {
+                    $otherLocStr = !empty($sameKwLocs) ? implode(', ', $sameKwLocs) : $availLoc;
+                    $reply .= "• Vị trí **{$nfKw}** hiện có **{$sameKwOther} tin tuyển dụng** tại khu vực **{$otherLocStr}**.\n";
+                }
+                if ($otherAtLoc === 0 && $sameKwOther === 0) {
+                    $reply .= "• Hiện các việc làm đang tuyển trên hệ thống tập trung chủ yếu tại **{$availLoc}**.\n";
+                }
+                $reply .= "\nBạn có muốn mình gợi ý việc làm ở khu vực khác đang mở trên sàn không?";
+                $suggestions = $otherAtLoc > 0
+                    ? ["Việc làm tại {$nfLoc}", 'Tìm việc làm mới nhất', 'Việc làm lương cao nhất']
+                    : ['Tìm việc làm mới nhất', "Việc làm tại {$availLoc}", 'Việc làm lương cao nhất'];
+            } elseif ($nfLoc !== '') {
+                $reply = "Hiện tại trên sàn JobLink **chưa có** tin tuyển dụng nào tại khu vực **{$nfLoc}** nhé {$userSalutation}.\n\n"
+                       . "• Các việc làm đang mở trên sàn hiện tập trung chủ yếu tại **{$availLoc}**.\n\n"
+                       . "Bạn có muốn mình gửi danh sách việc làm mới nhất đang tuyển trên sàn để tham khảo không?";
+                $suggestions = ['Tìm việc làm mới nhất', "Việc làm tại {$availLoc}", 'Việc làm lương cao nhất'];
+            } else {
+                $reply = "Hiện tại trên sàn JobLink **chưa có** tin tuyển dụng nào phù hợp với vị trí/ngành **{$nfKw}** nhé {$userSalutation}.\n\n"
+                       . "Bạn có muốn xem các ngành nghề khác đang tuyển dụng trên sàn không?";
+                $suggestions = ['Tìm việc làm mới nhất', 'Việc làm lương cao nhất', 'Việc làm Part-time'];
+            }
+
+            return ['reply' => $reply, 'suggestions' => $suggestions];
+        }
+
         // -0.9. Nếu có dữ liệu thực tế từ AIDatabaseQueryService:
         if (!empty($queryContext['dynamic_db_data']['data'])) {
+            $dyn = $queryContext['dynamic_db_data'];
+            $dynLoc = trim((string)($dyn['search_location'] ?? ''));
+            $dynKw = trim((string)($dyn['search_keyword'] ?? ''));
             $intro = "Joby đã tra cứu dữ liệu thực tế cho {$userSalutation}:\n\n";
-            if (preg_match('/(người lao động|ứng viên|lao động)/ui', $lower)) {
+            if ($dynKw !== '' && $dynLoc !== '') {
+                $intro = "Joby đã tìm thấy các việc làm **{$dynKw}** tại **{$dynLoc}** phù hợp cho {$userSalutation} nè:\n\n";
+            } elseif ($dynLoc !== '') {
+                $intro = "Joby đã tìm thấy các việc làm đang tuyển tại **{$dynLoc}** cho {$userSalutation} nè:\n\n";
+            } elseif ($dynKw !== '') {
+                $intro = "Joby đã tìm thấy các việc làm ngành **{$dynKw}** đang tuyển cho {$userSalutation} nè:\n\n";
+            } elseif (preg_match('/(người lao động|ứng viên|lao động)/ui', $lower)) {
                 $intro = "Joby gửi {$userSalutation} danh sách hồ sơ người lao động / ứng viên tiêu biểu trên sàn JobLink nè:\n\n";
             } elseif (preg_match('/(nhà tuyển dụng|doanh nghiệp|công ty)/ui', $lower)) {
                 $intro = "Joby gửi {$userSalutation} danh sách doanh nghiệp tuyển dụng uy tín đã xác thực trên JobLink nè:\n\n";
