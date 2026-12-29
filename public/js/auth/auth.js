@@ -552,8 +552,12 @@ const AuthController = {
             } else {
                 Toast.show(data.message || 'Đăng nhập thất bại!', 'error');
                 if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerText = 'Đăng nhập ngay';
+                    if ((res.status === 429 || data.locked) && data.retry_after > 0) {
+                        this.startLoginLockCountdown(submitBtn, parseInt(data.retry_after, 10), data.message);
+                    } else {
+                        submitBtn.disabled = false;
+                        submitBtn.innerText = 'Đăng nhập ngay';
+                    }
                 }
             }
         } catch (err) {
@@ -564,6 +568,60 @@ const AuthController = {
             }
             form.submit();
         }
+    },
+
+    _loginLockTimer: null,
+
+    /**
+     * Hiển thị bộ đếm ngược khóa tạm khi đăng nhập sai mật khẩu quá nhiều lần
+     */
+    startLoginLockCountdown(submitBtn, seconds, message) {
+        if (this._loginLockTimer) {
+            clearInterval(this._loginLockTimer);
+            this._loginLockTimer = null;
+        }
+        let remaining = Math.max(1, parseInt(seconds, 10) || 60);
+        const form = document.querySelector('form[action*="/auth/login"]');
+        let banner = document.getElementById('login-lockout-banner');
+        if (!banner && form) {
+            banner = document.createElement('div');
+            banner.id = 'login-lockout-banner';
+            banner.className = 'alert alert-danger';
+            banner.style.cssText = 'margin-bottom: 1.15rem; font-size: 0.88rem; border-radius: 8px; padding: 0.75rem 1rem; line-height: 1.45;';
+            form.parentNode.insertBefore(banner, form);
+        }
+
+        const renderTick = () => {
+            const mins = Math.floor(remaining / 60);
+            const secs = String(remaining % 60).padStart(2, '0');
+            const clock = `${mins}:${secs}`;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerText = `Tạm khóa (${clock})`;
+            }
+            if (banner) {
+                banner.style.display = 'block';
+                banner.textContent = (message || 'Bạn đã nhập sai mật khẩu quá nhiều lần.') + ` Thử lại sau ${clock}.`;
+            }
+        };
+
+        renderTick();
+        this._loginLockTimer = setInterval(() => {
+            remaining--;
+            if (remaining <= 0) {
+                clearInterval(this._loginLockTimer);
+                this._loginLockTimer = null;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Đăng nhập ngay';
+                }
+                if (banner) {
+                    banner.style.display = 'none';
+                }
+            } else {
+                renderTick();
+            }
+        }, 1000);
     },
 
     _submittingStep1: false,

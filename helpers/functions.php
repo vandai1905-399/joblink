@@ -30,6 +30,7 @@ spl_autoload_register(function ($class) {
         'MailService'             => '/services/MailService.php',
         'PermissionService'       => '/services/PermissionService.php',
         'ProfileHistoryService'   => '/services/ProfileHistoryService.php',
+        'RateLimitService'        => '/services/RateLimitService.php',
         'SalaryBenchmarkService'  => '/services/SalaryBenchmarkService.php',
         'AuthController'          => '/public/modules/auth/AuthController.php',
         'Auth'                    => '/public/modules/auth/AuthController.php',

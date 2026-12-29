@@ -410,6 +410,24 @@ class JobRequest {
                 return ['success' => false, 'message' => 'Không tìm thấy hồ sơ hoặc bạn không có quyền thực hiện.'];
             }
 
+            // Chống spam nhắc nhà tuyển dụng (tối đa 1 lần / 24 giờ cho mỗi đơn ứng tuyển)
+            if (class_exists('RateLimitService')) {
+                $remindLimit = RateLimitService::hit(
+                    'remind_employer',
+                    'req_' . intval($requestId) . '_acc_' . intval($seekerAccountId),
+                    1,
+                    86400,
+                    86400,
+                    'nhắc phản hồi nhà tuyển dụng'
+                );
+                if (!$remindLimit['allowed']) {
+                    return [
+                        'success' => false,
+                        'message' => 'Bạn đã gửi lời nhắc cho đơn này rồi. Vui lòng chờ ' . RateLimitService::formatWaitTime($remindLimit['retry_after']) . ' trước khi nhắc lại!'
+                    ];
+                }
+            }
+
             $meetingDateStr = !empty($info['meeting_date']) ? date('d/m/Y', strtotime($info['meeting_date'])) : 'vừa qua';
             $msgTitle = "⏰ Nhắc phản hồi kết quả PV: " . $info['seeker_name'] . " - " . $info['job_title'];
             $msgContent = "Kính gửi Ban tuyển dụng **" . $info['employer_name'] . "**,\n\nTôi là **" . $info['seeker_name'] . "**, đã tham gia buổi phỏng vấn vị trí **" . $info['job_title'] . "** vào ngày " . $meetingDateStr . ".\n\nDo đã qua thời gian phản hồi cam kết (3 ngày làm việc), tôi xin phép liên hệ để hỏi thăm tiến độ đánh giá và kết quả phỏng vấn. Tôi rất mong muốn có cơ hội làm việc và cống hiến cho quý công ty.\n\nRất mong sớm nhận được phản hồi từ công ty. Trân trọng cảm ơn!";

@@ -6,22 +6,24 @@
  */
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../config/Environment.php';
 
 class MailService {
 
     /**
-     * Lấy cấu hình SMTP từ database system_settings
+     * Lấy cấu hình SMTP từ database system_settings (fallback từ .env, không hardcode mật khẩu trong mã nguồn)
      */
     public static function getConfig() {
         $db = Database::getConnection();
+        $envUser = EnvironmentConfig::get('MAIL_USERNAME', '');
         $defaults = [
             'mail_driver'       => 'smtp',
-            'mail_host'         => 'smtp.gmail.com',
-            'mail_port'         => '587',
-            'mail_username'     => 'joblink.system.notify@gmail.com',
-            'mail_password'     => 'akxj wqey plza qbvc',
-            'mail_encryption'   => 'tls',
-            'mail_from_address' => 'joblink.system.notify@gmail.com',
+            'mail_host'         => EnvironmentConfig::get('MAIL_HOST', 'smtp.gmail.com'),
+            'mail_port'         => EnvironmentConfig::get('MAIL_PORT', '587'),
+            'mail_username'     => $envUser,
+            'mail_password'     => EnvironmentConfig::get('MAIL_PASSWORD', ''),
+            'mail_encryption'   => EnvironmentConfig::get('MAIL_ENCRYPTION', 'tls'),
+            'mail_from_address' => EnvironmentConfig::get('MAIL_FROM_ADDRESS', $envUser),
             'mail_from_name'    => 'JobLink - Cổng kết nối việc làm',
             'mail_enabled'      => '1'
         ];

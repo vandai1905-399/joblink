@@ -296,6 +296,14 @@ class MessageController {
             exit();
         }
 
+        // Chống spam tin nhắn (tối đa 20 tin / 60 giây / tài khoản)
+        $msgLimit = RateLimitService::hit('msg_send', 'acc_' . (int)$user['account_id'], 20, 60, 60, 'gửi tin nhắn');
+        if (!$msgLimit['allowed']) {
+            http_response_code(429);
+            echo json_encode(['success' => false, 'message' => $msgLimit['message'], 'retry_after' => (int)$msgLimit['retry_after']], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+
         $data = Message::send($user['account_id'], $receiverId, $content, $title, 'normal');
 
         if ($data) {
@@ -321,6 +329,19 @@ class MessageController {
             $receiverId = intval($_POST['receiver_account_id'] ?? 0);
             $content = trim($_POST['message_content'] ?? '');
             $title = trim($_POST['message_title'] ?? null);
+
+            $msgLimit = RateLimitService::hit('msg_send', 'acc_' . (int)$user['account_id'], 20, 60, 60, 'gửi tin nhắn');
+            if (!$msgLimit['allowed']) {
+                if ($isAjax) {
+                    http_response_code(429);
+                    header('Content-Type: application/json; charset=UTF-8');
+                    echo json_encode(['success' => false, 'message' => $msgLimit['message']], JSON_UNESCAPED_UNICODE);
+                    exit();
+                }
+                $_SESSION['flash_error'] = $msgLimit['message'];
+                header('Location: ' . url($user['role_code'] === 'EMPLOYER_ADMIN' ? '/employer/messages' : '/seeker/messages'));
+                exit();
+            }
 
             $sent = Message::send($user['account_id'], $receiverId, $content, $title, 'normal');
 

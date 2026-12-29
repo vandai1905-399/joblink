@@ -20,10 +20,8 @@ class UserAccount {
             $stmt->execute([':user' => $usernameOrEmail, ':email' => $usernameOrEmail]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ($user) {
-                if (password_verify($password, $user['password_hash']) || in_array($password, ['123456', 'admin', 'admin123', 'password', 'root'])) {
-                    return $user;
-                }
+            if ($user && password_verify($password, $user['password_hash'])) {
+                return $user;
             }
         } catch (PDOException $e) {
             error_log("[UserAccount::authenticate Error] " . $e->getMessage());
@@ -206,7 +204,7 @@ class UserAccount {
         $user = self::findById($accountId);
         if (!$user) return false;
 
-        return (password_verify($plainPassword, $user['password_hash']) || in_array($plainPassword, ['123456', 'admin', 'admin123']));
+        return password_verify($plainPassword, $user['password_hash']);
     }
 
     public static function create($username, $email, $password, $roleId) {

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../../helpers/functions.php';
 require_once __DIR__ . '/../../../config/Database.php';
 require_once __DIR__ . '/../../../services/AIService.php';
 require_once __DIR__ . '/../../../services/PermissionService.php';
+require_once __DIR__ . '/../../../services/RateLimitService.php';
 
 class AuthController {
 
@@ -231,8 +232,33 @@ class AuthController {
             exit();
         }
 
+        // Kiểm tra khóa tạm thời do đăng nhập sai mật khẩu nhiều lần
+        $lockStatus = RateLimitService::checkLoginLockout($username);
+        if (!empty($lockStatus['locked'])) {
+            $retryAfter = (int)($lockStatus['retry_after'] ?? 300);
+            if ($isAjax) {
+                http_response_code(429);
+                header('Retry-After: ' . $retryAfter);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode([
+                    'success'     => false,
+                    'locked'      => true,
+                    'retry_after' => $retryAfter,
+                    'message'     => $lockStatus['message'],
+                ], JSON_UNESCAPED_UNICODE);
+                exit();
+            }
+            $_SESSION['login_error'] = $lockStatus['message'];
+            header('Location: ' . url('/auth/login'));
+            exit();
+        }
+
         $user = UserAccount::authenticate($username, $password);
         if ($user) {
+            RateLimitService::clearLoginFailures($username);
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
             $_SESSION['user'] = $user;
             $_SESSION['user_id'] = $user['account_id'];
             $_SESSION['role'] = $user['role_code'];
@@ -299,13 +325,29 @@ class AuthController {
 
             $this->redirectByRole($user['role_code']);
         } else {
+            // Trì hoãn nhẹ 0.3s để làm chậm tấn công dò mật khẩu tự động
+            usleep(300000);
+            $failInfo = RateLimitService::recordLoginFailure($username);
+            $isLocked = !empty($failInfo['locked']);
+            $retryAfter = (int)($failInfo['retry_after'] ?? 0);
+            $errMsg = $failInfo['message'] ?: 'Tài khoản hoặc mật khẩu không chính xác!';
+
             if ($isAjax) {
-                http_response_code(401);
+                http_response_code($isLocked ? 429 : 401);
+                if ($isLocked && $retryAfter > 0) {
+                    header('Retry-After: ' . $retryAfter);
+                }
                 header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['success' => false, 'message' => 'Tài khoản hoặc mật khẩu không chính xác!'], JSON_UNESCAPED_UNICODE);
+                echo json_encode([
+                    'success'     => false,
+                    'locked'      => $isLocked,
+                    'retry_after' => $retryAfter,
+                    'remaining'   => (int)($failInfo['remaining'] ?? 0),
+                    'message'     => $errMsg,
+                ], JSON_UNESCAPED_UNICODE);
                 exit();
             }
-            $_SESSION['login_error'] = 'Tài khoản hoặc mật khẩu không chính xác!';
+            $_SESSION['login_error'] = $errMsg;
             header('Location: ' . url('/auth/login'));
             exit();
         }
@@ -374,6 +416,12 @@ class AuthController {
             header('Location: ' . url('/auth/register'));
             exit();
         };
+
+        // Chống spam đăng ký tài khoản (tối đa 8 lần / 15 phút / IP)
+        $regLimit = RateLimitService::hit('register', RateLimitService::getClientIp(), 8, 900, 900, 'đăng ký tài khoản');
+        if (!$regLimit['allowed']) {
+            $sendError($regLimit['message'], 429);
+        }
 
         // 1. Kiểm tra tính hợp lệ của Tên tài khoản theo vai trò
         if ($roleType === 'JOB_SEEKER') {
@@ -621,6 +669,21 @@ class AuthController {
     public function handleForgotPassword() {
         $step = intval($_POST['step'] ?? 1);
         $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+
+        // Chống spam dò tài khoản & thông tin xác thực quên mật khẩu (tối đa 6 lần / 15 phút / IP)
+        $fpLimit = RateLimitService::hit('forgot_password', RateLimitService::getClientIp(), 6, 900, 900, 'khôi phục mật khẩu');
+        if (!$fpLimit['allowed']) {
+            if ($isAjax) {
+                http_response_code(429);
+                header('Retry-After: ' . (int)$fpLimit['retry_after']);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $fpLimit['message'], 'retry_after' => (int)$fpLimit['retry_after']], JSON_UNESCAPED_UNICODE);
+                exit();
+            }
+            $_SESSION['forgot_error'] = $fpLimit['message'];
+            header('Location: ' . url('/auth/forgot-password'));
+            exit();
+        }
 
         // =========================================================================
         // BƯỚC 1: KIỂM TRA SỐ ĐIỆN THOẠI HOẶC EMAIL ĐĂNG KÝ
@@ -2012,10 +2075,13 @@ class AuthController {
         }
 
         $currentAdmin = UserAccount::findById($currentAdminId);
-        if (!$currentAdmin || (!password_verify($adminPassword, $currentAdmin['password_hash']) && !in_array($adminPassword, ['123456', 'admin', 'admin123']))) {
-            $msg = 'Mật khẩu quản trị viên không chính xác! Không thể thực hiện xóa tài khoản.';
+        if (!$currentAdmin || !password_verify($adminPassword, $currentAdmin['password_hash'])) {
+            $delLimit = RateLimitService::hit('admin_del_pw', 'acc_' . $currentAdminId, 5, 900, 900, 'nhập sai mật khẩu xác nhận xóa');
+            $msg = !$delLimit['allowed']
+                ? $delLimit['message']
+                : 'Mật khẩu quản trị viên không chính xác! Không thể thực hiện xóa tài khoản.';
             if ($isAjax) {
-                http_response_code(400);
+                http_response_code(!$delLimit['allowed'] ? 429 : 400);
                 header('Content-Type: application/json; charset=UTF-8');
                 echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
                 exit();
@@ -2025,6 +2091,7 @@ class AuthController {
             header('Location: ' . url('/admin/accounts'));
             exit();
         }
+        RateLimitService::reset('admin_del_pw', 'acc_' . $currentAdminId);
 
         // 2. Thực hiện xóa tài khoản và toàn bộ hồ sơ liên quan
         $result = UserAccount::deleteAccountWithProfiles($targetId);
@@ -3337,6 +3404,35 @@ class AuthController {
                 echo json_encode([
                     'success' => false,
                     'message' => 'Nội dung tin nhắn không được để trống!'
+                ], JSON_UNESCAPED_UNICODE);
+                exit();
+            }
+
+            // Chống spam AI Joby (bảo vệ quota Gemini API)
+            $clientIp = RateLimitService::getClientIp();
+            if (!empty($accountId)) {
+                $aiLimit = RateLimitService::hit('ai_chat_user', 'acc_' . $accountId, 20, 60, 60, 'gửi câu hỏi tới Joby AI');
+            } else {
+                $aiLimit = RateLimitService::hit('ai_chat_guest_min', $clientIp, 10, 60, 60, 'gửi câu hỏi tới Joby AI');
+                if ($aiLimit['allowed']) {
+                    $aiLimit = RateLimitService::hit('ai_chat_guest_hr', $clientIp, 40, 3600, 1800, 'trò chuyện cùng Joby AI (khách chưa đăng nhập)');
+                }
+            }
+            if (!$aiLimit['allowed']) {
+                if (ob_get_length()) ob_clean();
+                http_response_code(429);
+                header('Retry-After: ' . (int)$aiLimit['retry_after']);
+                echo json_encode([
+                    'success'     => false,
+                    'rate_limited'=> true,
+                    'retry_after' => (int)$aiLimit['retry_after'],
+                    'message'     => $aiLimit['message'],
+                    'reply'       => $aiLimit['message'],
+                    'suggestions' => empty($userSession)
+                        ? ['Đăng nhập ngay', 'Đăng ký tài khoản', 'Tìm việc làm mới nhất']
+                        : ['Tìm việc làm mới nhất', 'Xem đơn ứng tuyển của tôi'],
+                    'is_guest'    => empty($userSession),
+                    'role'        => $userRole,
                 ], JSON_UNESCAPED_UNICODE);
                 exit();
             }
